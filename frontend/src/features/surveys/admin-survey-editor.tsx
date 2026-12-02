@@ -14,6 +14,8 @@ import {
   adminSurveyKey,
   adminSurveysKey,
   AUDIENCE_LABELS,
+  communitySurveysKey,
+  LARGE_MAILING,
   deleteQuestion,
   deleteSurvey,
   fromLocalInput,
@@ -34,7 +36,7 @@ import {
   type AdminSurvey,
   type MutationResult,
 } from "./admin-surveys-api";
-import { audienceOf } from "./admin-event-surveys";
+import { SurveyAudienceFields } from "./admin-survey-audience";
 
 const fieldClass = "min-h-9 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground";
 
@@ -56,7 +58,7 @@ function useSurveyAction(survey: AdminSurvey) {
     setPending(false);
     setError(result.ok ? null : result.message);
     await queryClient.invalidateQueries({ queryKey: adminSurveyKey(survey.id) });
-    await queryClient.invalidateQueries({ queryKey: adminSurveysKey(survey.eventId) });
+    await queryClient.invalidateQueries({ queryKey: survey.eventId === null ? communitySurveysKey : adminSurveysKey(survey.eventId) });
     return result.ok;
   }
 
@@ -69,6 +71,7 @@ export function AdminSurveyEditor({ survey }: { survey: AdminSurvey }) {
   const { error, pending, run } = useSurveyAction(survey);
   const [confirm, setConfirm] = useState<"publish" | "delete" | null>(null);
   const published = survey.status === "published";
+  const largeMailing = survey.sendEmail && survey.audienceSize > LARGE_MAILING;
 
   async function move(index: number, delta: -1 | 1) {
     const ids = survey.questions.map((question) => question.id);
@@ -124,8 +127,8 @@ export function AdminSurveyEditor({ survey }: { survey: AdminSurvey }) {
       )}
 
       <ConfirmDialog
-        confirmLabel="Publier"
-        description={`Il apparaîtra sur la page de l'événement pour le public « ${AUDIENCE_LABELS[survey.audience]} » pendant sa période. Le public, l'anonymat et le type des questions ne changeront plus.`}
+        confirmLabel={largeMailing ? `Publier et prévenir ${survey.audienceSize} comptes` : "Publier"}
+        description={publishNotice(survey)}
         onConfirm={() => {
           void run(() => publishSurvey(survey.id)).then(() => setConfirm(null));
         }}
@@ -140,7 +143,7 @@ export function AdminSurveyEditor({ survey }: { survey: AdminSurvey }) {
         onConfirm={() => {
           void run(() => deleteSurvey(survey.id)).then((ok) => {
             setConfirm(null);
-            if (ok) router.push(`/admin/evenements/${survey.eventId}/sondages`);
+            if (ok) router.push(survey.eventId === null ? "/admin/sondages" : `/admin/evenements/${survey.eventId}/sondages`);
           });
         }}
         onOpenChange={(open) => setConfirm(open ? "delete" : null)}
@@ -153,12 +156,33 @@ export function AdminSurveyEditor({ survey }: { survey: AdminSurvey }) {
   );
 }
 
+/**
+ * What publishing does, said before it is done. Story 51.7: a community survey says how many accounts it reaches, and
+ * warns when it e-mails more than {@link LARGE_MAILING} of them.
+ */
+export function publishNotice(survey: AdminSurvey): string {
+  const audience = AUDIENCE_LABELS[survey.audience];
+  const fixed = "Le public, l'anonymat et le type des questions ne changeront plus.";
+  if (survey.eventId !== null) {
+    return `Il apparaîtra sur la page de l'événement pour le public « ${audience} » pendant sa période. ${fixed}`;
+  }
+  const reach = `Il s'adresse à « ${audience} », soit ${survey.audienceSize} compte${survey.audienceSize > 1 ? "s" : ""} aujourd'hui.`;
+  const mail =
+    survey.sendEmail && survey.audienceSize > LARGE_MAILING
+      ? ` Un mail partira à chacun d'eux à l'ouverture (adresses vérifiées seulement) : c'est un envoi massif.`
+      : survey.sendEmail
+        ? " Un mail partira à l'ouverture."
+        : " Pas de mail : seulement la notification sur le site.";
+  return `${reach}${mail} ${fixed}`;
+}
+
 type Run = (action: () => Promise<MutationResult>) => Promise<boolean>;
 
 function SurveySettings({ survey, published, run }: { survey: AdminSurvey; published: boolean; run: Run }) {
   const [title, setTitle] = useState(survey.title);
   const [intro, setIntro] = useState(survey.intro);
   const [audience, setAudience] = useState(survey.audience);
+  const [audienceEventIds, setAudienceEventIds] = useState(survey.audienceEventIds);
   const [anonymous, setAnonymous] = useState(survey.anonymous);
   const [sendEmail, setSendEmail] = useState(survey.sendEmail);
   const [opensAt, setOpensAt] = useState(() => toLocalInput(survey.opensAt));
@@ -174,7 +198,7 @@ function SurveySettings({ survey, published, run }: { survey: AdminSurvey; publi
         sendEmail,
         opensAt: fromLocalInput(opensAt),
         closesAt: fromLocalInput(closesAt),
-        ...(published ? {} : { audience, anonymous }),
+        ...(published ? {} : { audience, anonymous, ...(audience === "alumni" ? { audienceEventIds } : {}) }),
       }),
     );
     setSaved(ok);
@@ -204,14 +228,17 @@ function SurveySettings({ survey, published, run }: { survey: AdminSurvey; publi
           Fermeture
           <input className={fieldClass} onChange={(event) => setClosesAt(event.target.value)} type="datetime-local" value={closesAt} />
         </label>
-        <label className="grid gap-1 text-sm text-foreground">
-          Public
-          <select className={fieldClass} disabled={published} onChange={(event) => setAudience(audienceOf(event.target.value))} value={audience}>
-            <option value="registrants">Inscrits (avant l&apos;événement)</option>
-            <option value="participants">Participants (après l&apos;événement)</option>
-            <option value="registration">{AUDIENCE_LABELS.registration}</option>
-          </select>
-        </label>
+        <SurveyAudienceFields
+          audience={audience}
+          community={survey.eventId === null}
+          disabled={published}
+          eventIds={audienceEventIds}
+          onAudience={setAudience}
+          onEventIds={(ids) => {
+            setAudienceEventIds(ids);
+            setSaved(false);
+          }}
+        />
         <div className="grid content-end gap-2">
           <label className="flex items-center gap-2 text-sm text-foreground">
             <input checked={anonymous} className="size-4" disabled={published} onChange={(event) => setAnonymous(event.target.checked)} type="checkbox" />

@@ -8,6 +8,7 @@ use App\Communications\Application\Message\SurveyNoticeMessage;
 use App\Community\Application\Support\Notifier;
 use App\Surveys\Application\Port\SurveyEventInterface;
 use App\Surveys\Application\Query\SurveyAudienceQueryInterface;
+use App\Surveys\Application\Support\SurveyScope;
 use App\Surveys\Domain\Entity\Survey;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -35,15 +36,18 @@ final readonly class SurveyAnnouncer
     /** How many members were told. */
     public function announce(Survey $survey, bool $reminder): int
     {
-        $recipients = $this->audience->unanswered($survey->getAudience(), $survey->getEventId(), $survey->getId());
-        $event = $this->events->period($survey->getEventId());
-        $eventTitle = $event->title ?? '';
-        $answerUrl = sprintf('%s/evenements/%s/sondages/%s', rtrim($this->siteUrl, '/'), $survey->getEventId(), $survey->getId());
+        $recipients = $this->audience->unanswered(SurveyScope::of($survey), $survey->getId());
+        $eventId = $survey->getEventId();
+        // A community survey (story 51.7) has no event: no event title, and its own answer page (story 51.8).
+        $eventTitle = null === $eventId ? '' : ($this->events->period($eventId)->title ?? '');
+        $answerUrl = null === $eventId
+            ? sprintf('%s/sondages/%s', rtrim($this->siteUrl, '/'), $survey->getId())
+            : sprintf('%s/evenements/%s/sondages/%s', rtrim($this->siteUrl, '/'), $eventId, $survey->getId());
         $closesAt = $survey->getClosesAt()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('d/m/Y \à H\hi');
         $payload = [
             'surveyId' => $survey->getId(),
             'surveyTitle' => $survey->getTitle(),
-            'eventId' => $survey->getEventId(),
+            'eventId' => $eventId,
             'eventTitle' => $eventTitle,
             'closesAt' => $survey->getClosesAt()->format(\DateTimeInterface::ATOM),
             'anonymous' => $survey->isAnonymous(),

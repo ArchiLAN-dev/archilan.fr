@@ -31,7 +31,7 @@ const MOMENT = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle:
 
 type PanelProps = {
   surveyId: string;
-  eventId: string;
+  eventId: string | null;
   anonymous: boolean;
   questions: AdminQuestion[];
   /** Story 51.3: undefined for a draft, which is not reminded; null when no reminder went out yet. */
@@ -80,7 +80,7 @@ type ViewsProps = {
   questions: AdminQuestion[];
   respondents: RespondentAnswers[] | null;
   missing: NonRespondent[] | null;
-  eventId: string;
+  eventId: string | null;
   view: View;
   onView: (view: View) => void;
   remind?: React.ReactNode;
@@ -93,7 +93,7 @@ type ViewsProps = {
 export function ResultsViews({ results, questions, respondents, missing, eventId, view, onView, remind }: ViewsProps) {
   const views: { value: View; label: string }[] = [
     { value: "questions", label: "Par question" },
-    ...(results.anonymous ? [] : [{ value: "respondents" as const, label: `Par inscrit (${results.respondentCount})` }]),
+    ...(results.anonymous ? [] : [{ value: "respondents" as const, label: `${eventId === null ? "Par membre" : "Par inscrit"} (${results.respondentCount})` }]),
     { value: "missing", label: `Pas encore répondu (${missing === null ? "…" : missing.length})` },
   ];
   const shown = results.anonymous && view === "respondents" ? "questions" : view;
@@ -134,7 +134,7 @@ export function ResultsViews({ results, questions, respondents, missing, eventId
   );
 }
 
-type ResultsProps = { results: SurveyResults; respondents?: RespondentAnswers[] | null; eventId?: string };
+type ResultsProps = { results: SurveyResults; respondents?: RespondentAnswers[] | null; eventId?: string | null };
 
 export function SurveyResultsView({ results, respondents = null, eventId = results.eventId }: ResultsProps) {
   return (
@@ -196,7 +196,7 @@ export function answerGroups(question: QuestionResult, respondents: RespondentAn
   return texts.length > 0 ? [{ key: "texts", label: "Réponses", people: texts }] : [];
 }
 
-type CardProps = { question: QuestionResult; textsHidden: boolean; respondents: RespondentAnswers[] | null; eventId: string };
+type CardProps = { question: QuestionResult; textsHidden: boolean; respondents: RespondentAnswers[] | null; eventId: string | null };
 
 function QuestionResultCard({ question, textsHidden, respondents, eventId }: CardProps) {
   // Story 51.6: an option or a mark picked in the total narrows the detail to it, and opens it.
@@ -321,7 +321,7 @@ function Pickable({ enabled, active, label, onPick, children }: { enabled: boole
   );
 }
 
-function AnswerDetail({ groups, kind, eventId }: { groups: AnswerGroup[]; kind: QuestionResult["kind"]; eventId: string }) {
+function AnswerDetail({ groups, kind, eventId }: { groups: AnswerGroup[]; kind: QuestionResult["kind"]; eventId: string | null }) {
   if (groups.every((group) => group.people.length === 0)) return <p className="text-sm text-muted-foreground">Aucune réponse.</p>;
   if (kind === "text") {
     return (
@@ -363,8 +363,9 @@ function AnswerDetail({ groups, kind, eventId }: { groups: AnswerGroup[]; kind: 
   );
 }
 
-function PersonLink({ respondent, eventId }: { respondent: RespondentAnswers; eventId: string }) {
-  if (respondent.registrationId === null) return <span className="text-sm text-foreground">{respondent.displayName}</span>;
+function PersonLink({ respondent, eventId }: { respondent: RespondentAnswers; eventId: string | null }) {
+  // Story 51.7: a community survey has no registration to open.
+  if (respondent.registrationId === null || eventId === null) return <span className="text-sm text-foreground">{respondent.displayName}</span>;
   return (
     <Link className="text-sm text-accent-text hover:underline" href={`/admin/evenements/${eventId}/inscriptions/${respondent.registrationId}`}>
       {respondent.displayName}
@@ -380,7 +381,7 @@ function Bar({ value }: { value: number }) {
   );
 }
 
-export function NonRespondentList({ eventId, members, children }: { eventId: string; members: NonRespondent[]; children?: React.ReactNode }) {
+export function NonRespondentList({ eventId, members, children }: { eventId: string | null; members: NonRespondent[]; children?: React.ReactNode }) {
   return (
     <section aria-labelledby="missing-heading" className="grid gap-3">
       <h2 className="font-heading text-lg font-semibold text-foreground" id="missing-heading">
@@ -392,13 +393,17 @@ export function NonRespondentList({ eventId, members, children }: { eventId: str
       ) : (
         <ul className="flex flex-wrap gap-2">
           {members.map((member) => (
-            <li key={member.registrationId}>
-              <Link
-                className="inline-flex rounded-lg border border-border px-2.5 py-1 text-sm text-foreground hover:border-accent"
-                href={`/admin/evenements/${eventId}/inscriptions/${member.registrationId}`}
-              >
-                {member.displayName}
-              </Link>
+            <li key={member.userId}>
+              {member.registrationId === null || eventId === null ? (
+                <span className="inline-flex rounded-lg border border-border px-2.5 py-1 text-sm text-foreground">{member.displayName}</span>
+              ) : (
+                <Link
+                  className="inline-flex rounded-lg border border-border px-2.5 py-1 text-sm text-foreground hover:border-accent"
+                  href={`/admin/evenements/${eventId}/inscriptions/${member.registrationId}`}
+                >
+                  {member.displayName}
+                </Link>
+              )}
             </li>
           ))}
         </ul>
@@ -467,7 +472,7 @@ export function filterRespondents(respondents: RespondentAnswers[], { search, ch
 }
 
 /** Story 51.6: a compact table, one row per respondent and one column per question, with a search and a filter. */
-export function RespondentList({ eventId, questions, respondents }: { eventId: string; questions: AdminQuestion[]; respondents: RespondentAnswers[] }) {
+export function RespondentList({ eventId, questions, respondents }: { eventId: string | null; questions: AdminQuestion[]; respondents: RespondentAnswers[] }) {
   const [search, setSearch] = useState("");
   const [choice, setChoice] = useState<string | null>(null);
   const rows = filterRespondents(respondents, { search, choice });
@@ -476,7 +481,7 @@ export function RespondentList({ eventId, questions, respondents }: { eventId: s
   return (
     <section aria-labelledby="respondents-heading" className="grid gap-3">
       <h2 className="font-heading text-lg font-semibold text-foreground" id="respondents-heading">
-        Réponses par inscrit ({respondents.length})
+        Réponses par {eventId === null ? "membre" : "inscrit"} ({respondents.length})
       </h2>
       {respondents.length === 0 ? (
         <p className="text-sm text-muted-foreground">Personne n&apos;a encore répondu.</p>

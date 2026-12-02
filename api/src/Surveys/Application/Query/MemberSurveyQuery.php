@@ -8,7 +8,7 @@ use App\Shared\Application\Exception\ConflictException;
 use App\Shared\Application\Exception\ForbiddenException;
 use App\Shared\Application\Exception\NotFoundException;
 use App\Surveys\Application\Support\SurveyGate;
-use App\Surveys\Domain\Enum\SurveyAudience;
+use App\Surveys\Application\Support\SurveyScope;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -16,9 +16,10 @@ use Psr\Clock\ClockInterface;
  *
  * @phpstan-import-type FormQuestion from MemberSurveyQueryInterface
  * @phpstan-import-type MyAnswer from MemberSurveyQueryInterface
+ * @phpstan-import-type SurveyHeader from MemberSurveyQueryInterface
  *
  * @phpstan-type MySurvey array{id: string, title: string, audience: string, anonymous: bool, closesAt: string, answered: bool}
- * @phpstan-type SurveyForm array{id: string, eventId: string, title: string, intro: string, anonymous: bool, closesAt: string, answered: bool, questions: list<FormQuestion>, myAnswers: list<MyAnswer>|null}
+ * @phpstan-type SurveyForm array{id: string, eventId: string|null, title: string, intro: string, anonymous: bool, closesAt: string, answered: bool, questions: list<FormQuestion>, myAnswers: list<MyAnswer>|null}
  */
 final readonly class MemberSurveyQuery
 {
@@ -39,7 +40,7 @@ final readonly class MemberSurveyQuery
     {
         $mine = array_values(array_filter(
             $this->query->openForEvent($eventId, $this->clock->now()),
-            fn (array $survey): bool => $this->audience->includes(self::audienceOf($survey['audience']), $eventId, $userId),
+            fn (array $survey): bool => $this->audience->includes(self::scopeOf($survey), $userId),
         ));
         $answered = $this->query->answered(array_column($mine, 'id'), $userId);
 
@@ -65,7 +66,7 @@ final readonly class MemberSurveyQuery
     public function form(string $surveyId, string $userId): array
     {
         $survey = $this->query->header($surveyId) ?? throw new NotFoundException('Sondage introuvable.', 'survey_not_found');
-        $this->gate->assertAnswerable($survey['published'], $survey['opensAt'], $survey['closesAt'], self::audienceOf($survey['audience']), $survey['eventId'], $userId, $this->clock->now());
+        $this->gate->assertAnswerable($survey['published'], $survey['opensAt'], $survey['closesAt'], self::scopeOf($survey), $userId, $this->clock->now());
 
         return [
             'id' => $survey['id'],
@@ -80,9 +81,9 @@ final readonly class MemberSurveyQuery
         ];
     }
 
-    /** The audience is written by the survey's own enum: an unknown value would be a corrupt row, read as the narrowest audience. */
-    private static function audienceOf(string $value): SurveyAudience
+    /** @param SurveyHeader $survey */
+    private static function scopeOf(array $survey): SurveyScope
     {
-        return SurveyAudience::tryFrom($value) ?? SurveyAudience::Participants;
+        return SurveyScope::read($survey['audience'], $survey['eventId'], $survey['audienceEventIds']);
     }
 }

@@ -31,7 +31,7 @@ final class SurveyOpenedEmail extends ArchilanEmail
 
     public function subject(): string
     {
-        return "Un sondage pour toi - {$this->eventTitle}";
+        return '' === $this->eventTitle ? "Un sondage pour toi - {$this->surveyTitle}" : "Un sondage pour toi - {$this->eventTitle}";
     }
 
     public function textBody(): string
@@ -39,10 +39,13 @@ final class SurveyOpenedEmail extends ArchilanEmail
         $name = $this->recipientDisplayName ?? $this->recipientEmail;
         $anonymous = $this->anonymous ? "\n\nTes réponses sont anonymes : on saura que tu as répondu, pas ce que tu as répondu." : '';
 
+        // Story 51.7: a community survey has no event, the team asks.
+        $asker = '' === $this->eventTitle ? "L'équipe ArchiLAN" : "L'orga de \"{$this->eventTitle}\"";
+
         return <<<TEXT
         Bonjour {$name},
 
-        L'orga de "{$this->eventTitle}" a ouvert un sondage : "{$this->surveyTitle}". Il ne prend que quelques minutes.
+        {$asker} a ouvert un sondage : "{$this->surveyTitle}". Il ne prend que quelques minutes.
 
         Le sondage est ouvert jusqu'au {$this->closesAt}.{$anonymous}
 
@@ -57,7 +60,7 @@ final class SurveyOpenedEmail extends ArchilanEmail
     {
         $inner = self::heading("L'orga a une question pour toi")
             .self::greeting($this->recipientDisplayName ?? $this->recipientEmail)
-            .self::paragraph("L'orga de ".self::strong($this->eventTitle).' a ouvert un sondage. Il ne prend que quelques minutes.')
+            .self::paragraph(('' === $this->eventTitle ? "L'équipe ArchiLAN" : "L'orga de ".self::strong($this->eventTitle)).' a ouvert un sondage. Il ne prend que quelques minutes.')
             .self::infoBox([['Sondage', $this->surveyTitle], ["Ouvert jusqu'au", $this->closesAt]])
             .($this->anonymous ? self::paragraph('Tes réponses sont anonymes : on saura que tu as répondu, pas ce que tu as répondu.') : '')
             .self::button($this->answerUrl, 'Répondre')

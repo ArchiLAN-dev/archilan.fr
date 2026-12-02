@@ -19,7 +19,7 @@ use App\Surveys\Domain\Repository\SurveyRepositoryInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * Writes the surveys of an event (story 51.1): the survey, its questions and their options. Each call is one unit of
+ * Writes the surveys of an event (story 51.1), and the community surveys that have none (story 51.7): the survey, its questions and their options. Each call is one unit of
  * work. A draft changes freely; a published survey keeps its audience, its anonymity, its questions and their kinds,
  * and an option that has answers is retired rather than renamed or deleted.
  */
@@ -32,7 +32,8 @@ final readonly class ManageSurveys
         'survey_title_invalid' => 'Un titre de 1 à 120 caractères.',
         'survey_intro_invalid' => 'Une introduction de 1000 caractères au plus.',
         'survey_period_invalid' => 'Des dates valides, la fermeture après l\'ouverture.',
-        'survey_audience_invalid' => 'Public inconnu.',
+        'survey_audience_invalid' => 'Public inconnu, ou qui ne convient pas : un sondage d\'événement parle à ses inscrits, un sondage sans événement à la communauté.',
+        'survey_audience_events_invalid' => 'Choisis de 1 à 20 événements existants.',
         'survey_questions_missing' => 'Un sondage publié a au moins une question.',
         'survey_question_options_missing' => 'Une question à choix a au moins deux options.',
         'survey_question_label_invalid' => 'Une question de 1 à 200 caractères.',
@@ -69,7 +70,33 @@ final readonly class ManageSurveys
         $event = $this->events->period($eventId) ?? throw new NotFoundException('Événement introuvable.', 'event_not_found');
         $now = $this->clock->now();
         $audience = null === $draft->audience ? SurveyAudience::Registrants : self::audience($draft->audience);
-        [$defaultOpens, $defaultCloses] = self::defaultPeriod($audience, $event, $now);
+
+        return $this->draftSurvey($eventId, $audience, $draft, self::defaultPeriod($audience, $event, $now), $now);
+    }
+
+    /**
+     * Story 51.7: a survey with no event, to everyone unless the draft says otherwise, open for a week from now, with
+     * no e-mail unless the draft asks for it.
+     *
+     * @return string the id of the new survey, a draft
+     *
+     * @throws ValidationException when a field is invalid, or an event of an `alumni` audience does not exist
+     */
+    public function createForCommunity(SurveyDraft $draft): string
+    {
+        $now = $this->clock->now();
+        $audience = null === $draft->audience ? SurveyAudience::Members : self::audience($draft->audience);
+
+        return $this->draftSurvey(null, $audience, $draft, [$now, $now->modify(self::DEFAULT_LENGTH)], $now);
+    }
+
+    /**
+     * @param array{\DateTimeImmutable, \DateTimeImmutable} $defaultPeriod
+     */
+    private function draftSurvey(?string $eventId, SurveyAudience $audience, SurveyDraft $draft, array $defaultPeriod, \DateTimeImmutable $now): string
+    {
+        [$defaultOpens, $defaultCloses] = $defaultPeriod;
+        $audienceEventIds = $this->knownEvents($draft->audienceEventIds ?? []);
 
         $survey = $this->attempt(static fn () => Survey::draft(
             self::newId($now),
@@ -78,10 +105,12 @@ final readonly class ManageSurveys
             $draft->intro ?? '',
             $audience,
             $draft->anonymous ?? false,
-            $draft->sendEmail ?? true,
+            // A community survey can reach every account: its e-mail is asked for, never assumed (story 51.7).
+            $draft->sendEmail ?? null !== $eventId,
             null === $draft->opensAt ? $defaultOpens : self::moment($draft->opensAt),
             null === $draft->closesAt ? $defaultCloses : self::moment($draft->closesAt),
             $now,
+            $audienceEventIds,
         ));
         $this->surveys->save($survey);
 
@@ -100,7 +129,8 @@ final readonly class ManageSurveys
         $opensAt = null === $draft->opensAt ? null : self::moment($draft->opensAt);
         $closesAt = null === $draft->closesAt ? null : self::moment($draft->closesAt);
         $now = $this->clock->now();
-        $this->attempt(static fn () => $survey->revise($draft->title, $draft->intro, $audience, $draft->anonymous, $draft->sendEmail, $opensAt, $closesAt, $now));
+        $audienceEventIds = null === $draft->audienceEventIds ? null : $this->knownEvents($draft->audienceEventIds);
+        $this->attempt(static fn () => $survey->revise($draft->title, $draft->intro, $audience, $draft->anonymous, $draft->sendEmail, $opensAt, $closesAt, $now, $audienceEventIds));
         $this->surveys->save($survey);
     }
 
@@ -395,6 +425,25 @@ final readonly class ManageSurveys
     private static function ids(array $questions): array
     {
         return array_map(static fn (SurveyQuestion $q): string => $q->getId(), $questions);
+    }
+
+    /**
+     * Story 51.7: the events of an `alumni` audience must exist; how many and which audience takes them, the survey
+     * decides.
+     *
+     * @param list<string> $eventIds
+     *
+     * @return list<string>
+     */
+    private function knownEvents(array $eventIds): array
+    {
+        foreach ($eventIds as $eventId) {
+            if (null === $this->events->period($eventId)) {
+                throw new ValidationException(self::MESSAGES['survey_audience_events_invalid'], [], 'survey_audience_events_invalid');
+            }
+        }
+
+        return $eventIds;
     }
 
     private static function audience(string $value): SurveyAudience

@@ -220,11 +220,17 @@ final class PushMessageFactory
         $survey = self::text($payload, 'surveyTitle') ?? 'Un sondage';
         $eventId = self::text($payload, 'eventId');
         $surveyId = self::text($payload, 'surveyId');
+        // Story 51.7: a community survey has no event, it opens on its own page (story 51.8).
+        $url = match (true) {
+            null === $surveyId => '/compte',
+            null !== $eventId => sprintf('/evenements/%s/sondages/%s', $eventId, $surveyId),
+            default => sprintf('/sondages/%s', $surveyId),
+        };
 
         return new WebPushMessage(
             self::TITLE,
             'survey_reminder' === $type ? sprintf('Tu n\'as pas encore répondu : %s', $survey) : sprintf('Nouveau sondage : %s', $survey),
-            null !== $eventId && null !== $surveyId ? sprintf('/evenements/%s/sondages/%s', $eventId, $surveyId) : '/compte',
+            $url,
             sprintf('%s-%s', $type, $surveyId ?? 'survey'),
         );
     }

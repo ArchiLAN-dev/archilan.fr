@@ -1,6 +1,6 @@
 # Story 51.7 - Sondages sans événement, pour la communauté (API + admin)
 
-**Status:** ready-for-dev
+**Status:** review
 **Epic:** 51 - Sondages (`_bmad-output/planning-artifacts/epics/epic-51-sondages.md`)
 **Date:** 2026-12-02
 **Branche:** `feature/epic-51-story-7-sondages-communaute` (depuis `develop`)
@@ -34,7 +34,9 @@ afin de poser une question à la communauté sans passer par Discord.
 1. **`eventId` devient nullable.** Un sondage sans événement est un sondage « communauté ». Rien d'autre ne change
    dans le cycle de vie (brouillon, publication qui fige public et anonymat, période, relances).
 2. **Nouveaux publics** (énumération fermée `SurveyAudience`), réservés aux sondages communauté :
-   - `members` : tous les comptes actifs (non bannis, non supprimés, e-mail vérifié) ;
+   - `members` (« Tout le monde ») : tous les comptes non bannis et non supprimés, e-mail vérifié ou non (demande de
+     Jean : « pouvoir envoyer à tout le monde ») ; le mail ne part qu'aux adresses vérifiées, les autres voient la
+     notification et le sondage sur le site ;
    - `adherents` : comptes avec une adhésion à jour à l'instant de la lecture ;
    - `alumni` : comptes qui ont été « participants » (définition 51.2) d'au moins un des événements choisis par
      l'admin. La liste d'événements est stockée sur le sondage (`audience_event_ids`, JSON) et figée à la
@@ -77,15 +79,25 @@ afin de poser une question à la communauté sans passer par Discord.
 
 ## Tâches
 
-- [ ] Domaine : `eventId` nullable, `audienceEventIds`, règles de croisement public / événement, verrou à la
+- [x] Domaine : `eventId` nullable, `audienceEventIds`, règles de croisement public / événement, verrou à la
       publication (AC 2, 3)
-- [ ] Application : `SurveyScope`, `SurveyGate`, `SurveyAnnouncer` sans événement (titre du sondage seul) (AC 4)
-- [ ] Infrastructure : `DbalSurveyAudienceQuery` pour `members`, `adherents`, `alumni` ; migration (AC 4, 7)
-- [ ] Présentation : routes `/api/v1/admin/surveys`, `audienceSize` (AC 1, 5)
-- [ ] Front admin : `/admin/sondages`, création, réutilisation éditeur et résultats (AC 8)
-- [ ] Tests fonctionnels et unitaires, `composer gates` et `pnpm gates` verts (AC 6)
+- [x] Application : `SurveyScope`, `SurveyGate`, `SurveyAnnouncer` sans événement (titre du sondage seul) (AC 4)
+- [x] Infrastructure : `DbalSurveyAudienceQuery` pour `members`, `adherents`, `alumni` ; migration (AC 4, 7)
+- [x] Présentation : routes `/api/v1/admin/surveys`, `audienceSize` (AC 1, 5)
+- [x] Front admin : `/admin/sondages`, création, réutilisation éditeur et résultats (AC 8)
+- [x] Tests fonctionnels et unitaires, `composer gates` et `pnpm gates` verts (AC 6)
 
 ## Notes
+
+- **Écarts d'implémentation** :
+  - `GET /api/v1/admin/surveys` renvoie directement les sondages communauté (pas de filtre `?scope=`) ;
+  - `sendEmail` vaut `false` par défaut à la création d'un sondage communauté (`true` pour un sondage d'événement),
+    période proposée : maintenant + 7 jours ;
+  - `alumni` : 1 à 20 événements (`survey_audience_events_invalid`), participant = place dans une session lancée,
+    ou inscription réservée et soumise si l'événement n'a lancé aucune session (définition 51.2) ;
+  - vue « Par membre » : nom affiché sans lien (les réponses ne portent pas le slug du profil) ;
+  - la notification et le push d'un sondage communauté mènent à `/sondages/{id}`, page livrée par 51.8 : **51.7 ne
+    part pas en release sans 51.8**.
 
 - **Délivrabilité** : un envoi `members` part à tous les comptes par OVH en @dyosis.com (mémoire
   `email_deliverability`). Le mail reste une option du sondage (`sendEmail`) ; les envois passent par Messenger, un

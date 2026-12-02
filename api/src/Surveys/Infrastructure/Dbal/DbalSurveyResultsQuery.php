@@ -88,8 +88,9 @@ final readonly class DbalSurveyResultsQuery implements SurveyResultsQueryInterfa
         return $texts;
     }
 
-    public function respondents(string $surveyId, string $eventId): array
+    public function respondents(string $surveyId, ?string $eventId): array
     {
+        // A community survey has no registration to link (story 51.7).
         $registration = $this->connection->createQueryBuilder()
             ->select('r.id')
             ->from('registration', 'r')
@@ -100,19 +101,19 @@ final readonly class DbalSurveyResultsQuery implements SurveyResultsQueryInterfa
             ->setMaxResults(1);
 
         $qb = $this->connection->createQueryBuilder();
-        $rows = $qb
+        $qb
             ->select('p.user_id', 'u.display_name', 'p.responded_at')
-            ->addSelect('('.$registration->getSQL().') AS registration_id')
+            ->addSelect(null === $eventId ? 'NULL AS registration_id' : '('.$registration->getSQL().') AS registration_id')
             ->from('survey_participation', 'p')
             ->innerJoin('p', $this->connection->quoteSingleIdentifier('user'), 'u', 'u.id = p.user_id')
             ->where($qb->expr()->eq('p.survey_id', ':survey'))
             ->setParameter('survey', $surveyId)
-            ->setParameter('event', $eventId)
-            ->setParameter('reserved', Registration::STATUS_RESERVED)
             ->orderBy('LOWER(u.display_name)')
-            ->addOrderBy('p.user_id')
-            ->executeQuery()
-            ->fetchAllAssociative();
+            ->addOrderBy('p.user_id');
+        if (null !== $eventId) {
+            $qb->setParameter('event', $eventId)->setParameter('reserved', Registration::STATUS_RESERVED);
+        }
+        $rows = $qb->executeQuery()->fetchAllAssociative();
 
         return array_map(fn (array $row): array => [
             'userId' => self::string($row['user_id']),

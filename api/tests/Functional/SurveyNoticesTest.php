@@ -160,6 +160,36 @@ final class SurveyNoticesTest extends FunctionalTestCase
         self::assertSame('survey_closed', $this->errorCode());
     }
 
+    public function testACommunitySurveyTellsEveryoneAndMailsOnlyVerifiedAddresses(): void
+    {
+        $this->members['eve'] = $this->createUser('eve@example.org', ['ROLE_USER'], 'Eve', emailVerified: false);
+        $this->loginAs($this->admin);
+        $this->client->jsonRequest('POST', '/api/v1/admin/surveys', ['title' => 'Ton avis', 'sendEmail' => true, 'opensAt' => self::OPEN, 'closesAt' => self::CLOSE]);
+        self::assertResponseStatusCodeSame(201);
+        $id = $this->createdId();
+        $this->client->jsonRequest('POST', '/api/v1/admin/surveys/'.$id.'/questions', ['kind' => 'text', 'label' => 'Un mot ?', 'required' => true]);
+        self::assertResponseStatusCodeSame(201);
+        $this->client->request('POST', '/api/v1/admin/surveys/'.$id.'/publish');
+        self::assertResponseStatusCodeSame(204);
+        $this->client->getCookieJar()->clear();
+
+        $this->runPassAt('2027-01-01T00:00:00+00:00');
+
+        // Story 51.7: everyone is told, the admin included; the unverified address gets no e-mail.
+        self::assertCount(6, $this->notifier->sent);
+        self::assertArrayHasKey('eventId', $this->notifier->sent[0]['payload']);
+        self::assertNull($this->notifier->sent[0]['payload']['eventId']);
+        $mailed = [];
+        foreach ($this->mails as $mail) {
+            self::assertInstanceOf(SurveyNoticeMessage::class, $mail);
+            self::assertSame('', $mail->eventTitle);
+            self::assertSame('https://archilan.test/sondages/'.$id, $mail->answerUrl);
+            $mailed[] = $mail->userEmail;
+        }
+        sort($mailed);
+        self::assertSame(['admin@example.org', 'alice@example.org', 'bob@example.org', 'chloe@example.org', 'dave@example.org'], $mailed);
+    }
+
     /** @return array{id: string, question: string} */
     private function publishedSurvey(bool $anonymous = false, bool $sendEmail = true, string $closesAt = self::CLOSE): array
     {

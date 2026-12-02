@@ -8,7 +8,6 @@ use App\Shared\Application\Exception\ConflictException;
 use App\Shared\Application\Exception\ForbiddenException;
 use App\Shared\Application\Exception\NotFoundException;
 use App\Surveys\Application\Query\SurveyAudienceQueryInterface;
-use App\Surveys\Domain\Enum\SurveyAudience;
 
 /**
  * Whether a member may read and answer a survey (story 51.2). A draft does not exist for a member; a survey for
@@ -29,15 +28,14 @@ final readonly class SurveyGate
         bool $published,
         \DateTimeImmutable $opensAt,
         \DateTimeImmutable $closesAt,
-        SurveyAudience $audience,
-        string $eventId,
+        SurveyScope $scope,
         string $userId,
         \DateTimeImmutable $now,
     ): void {
         if (!$published) {
             throw new NotFoundException('Sondage introuvable.', 'survey_not_found');
         }
-        if (!$this->audience->includes($audience, $eventId, $userId)) {
+        if (!$this->audience->includes($scope, $userId)) {
             throw new ForbiddenException('Ce sondage ne s\'adresse pas à toi.', 'survey_not_eligible');
         }
         if ($now < $opensAt || $now >= $closesAt) {
