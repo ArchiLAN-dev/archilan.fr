@@ -63,7 +63,7 @@ final class ArchiveRunJobHandlerTest extends TestCase
         $saves = new MinioSessionSaveStorage(new NullMinioStorage(), 'sessions');
         self::assertInstanceOf(SessionSaveStorageInterface::class, $saves);
 
-        (new ArchiveRunJobHandler($callback, new NullLogger(), self::createStub(HttpClientInterface::class), $saves, 'runner-test'))(new ArchiveRunJob($sessionId));
+        new ArchiveRunJobHandler($callback, new NullLogger(), self::createStub(HttpClientInterface::class), $saves, 'runner-test')(new ArchiveRunJob($sessionId));
 
         return $callback->payload;
     }
