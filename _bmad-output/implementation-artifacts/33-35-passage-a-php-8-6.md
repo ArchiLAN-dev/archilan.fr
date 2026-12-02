@@ -47,8 +47,13 @@ Build local des deux images en échec, deux causes :
 - **`pecl` n'existe plus dans `php:8.6-cli-alpine`** (PEAR retiré de l'image officielle). Le worker doit installer
   amqp autrement : PIE, ou `install-php-extensions` comme l'image web.
 
-Reprise : dès qu'une version amqp > 2.2.0 sort sur PECL, remplacer `pecl install amqp` dans `api/Dockerfile`,
-rebuild des deux images, smoke test (`php -m`, `bin/console about --env=prod`).
+CI de la PR #1236 en PHP 8.6 : phpunit vert (4169 tests), mais **php-cs-fixer 3.95 refuse PHP 8.6** (syntaxe
+supportée jusqu'à 8.5). `setUnsupportedPhpVersionAllowed(true)` le contournerait, au prix d'un fixer donné instable :
+attendre une version qui supporte 8.6.
+
+Reprise : dès qu'une version amqp > 2.2.0 sort sur PECL et qu'un php-cs-fixer supporte 8.6, remplacer
+`pecl install amqp` dans `api/Dockerfile`, monter php-cs-fixer, rebuild des deux images, smoke test (`php -m`,
+`bin/console about --env=prod`).
 
 ## Notes de déploiement
 
