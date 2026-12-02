@@ -18,7 +18,7 @@ final class ApplicationFailureListenerTest extends TestCase
     {
         $event = $this->exceptionEvent(new NotFoundException('Article introuvable.'));
 
-        (new ApplicationFailureListener())($event);
+        new ApplicationFailureListener()($event);
 
         $response = $event->getResponse();
         self::assertNotNull($response);
@@ -35,7 +35,7 @@ final class ApplicationFailureListenerTest extends TestCase
             new ValidationException('Validation échouée.', ['email' => ['Adresse invalide.']]),
         );
 
-        (new ApplicationFailureListener())($event);
+        new ApplicationFailureListener()($event);
 
         $response = $event->getResponse();
         self::assertNotNull($response);
@@ -54,7 +54,7 @@ final class ApplicationFailureListenerTest extends TestCase
     {
         $event = $this->exceptionEvent(new \RuntimeException('boom'));
 
-        (new ApplicationFailureListener())($event);
+        new ApplicationFailureListener()($event);
 
         self::assertNull($event->getResponse());
     }

@@ -30,6 +30,6 @@ final class CleanupEventPrivateAccessLogHandlerTest extends TestCase
             ->method('info')
             ->with('data.cleanup_event_private_access_log', ['deleted' => 2]);
 
-        (new CleanupEventPrivateAccessLogHandler($repo, $logger, new MockClock(), 365))(new CleanupEventPrivateAccessLogMessage());
+        new CleanupEventPrivateAccessLogHandler($repo, $logger, new MockClock(), 365)(new CleanupEventPrivateAccessLogMessage());
     }
 }

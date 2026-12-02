@@ -55,6 +55,6 @@ final class ImageFramingTest extends TestCase
     public function testStoredValuesOutOfBoundsAreBroughtBackIn(): void
     {
         self::assertSame(['x' => 100, 'y' => 0, 'zoom' => 300], new ImageFraming(140, -5, 900)->toArray());
-        self::assertSame(100, (new ImageFraming(50, 50, 20))->zoom);
+        self::assertSame(100, new ImageFraming(50, 50, 20)->zoom);
     }
 }
