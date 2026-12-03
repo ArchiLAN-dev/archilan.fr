@@ -25,6 +25,7 @@ import {
   HomeThisWeek,
 } from "@/features/home/home-sections";
 import { buildPageMetadata } from "@/lib/seo";
+import { HomeSurveyBanner } from "@/features/surveys/home-survey-banner";
 
 // Keyword skeleton (Archipelago-in-France cluster); final copy is 34.6's scope.
 export const metadata = buildPageMetadata({
@@ -120,6 +121,10 @@ export default async function Home() {
             </div>
             <div className="mt-6">
               <HomeNow nextEvent={upcoming[0] ?? null} weeklyRuns={weeklyRuns.length} />
+            </div>
+            {/* Story 51.8: a logged-in member's survey waiting for an answer, loaded in the browser (SSR is anonymous). */}
+            <div className="mt-4 empty:hidden">
+              <HomeSurveyBanner />
             </div>
           </div>
         </div>

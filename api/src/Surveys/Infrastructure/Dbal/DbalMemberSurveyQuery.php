@@ -12,6 +12,7 @@ use Doctrine\DBAL\Connection;
 /**
  * @phpstan-import-type SurveyHeader from MemberSurveyQueryInterface
  * @phpstan-import-type FormOption from MemberSurveyQueryInterface
+ * @phpstan-import-type ListedSurvey from MemberSurveyQueryInterface
  */
 final readonly class DbalMemberSurveyQuery implements MemberSurveyQueryInterface
 {
@@ -40,6 +41,31 @@ final readonly class DbalMemberSurveyQuery implements MemberSurveyQueryInterface
             ->fetchAllAssociative();
 
         return array_map(self::headerOf(...), $rows);
+    }
+
+    public function openedClosingAfter(\DateTimeImmutable $since, \DateTimeImmutable $now): array
+    {
+        $qb = $this->connection->createQueryBuilder();
+        $rows = $qb
+            ->select(...self::HEADER_COLUMNS)
+            ->addSelect('e.title AS event_title')
+            ->from('survey', 's')
+            ->leftJoin('s', 'event', 'e', 'e.id = s.event_id')
+            ->where($qb->expr()->eq('s.status', ':published'))
+            ->andWhere($qb->expr()->lte('s.opens_at', ':now'))
+            ->andWhere($qb->expr()->gt('s.closes_at', ':since'))
+            ->setParameter('published', SurveyStatus::Published->value)
+            ->setParameter('now', $now->format('Y-m-d H:i:sP'))
+            ->setParameter('since', $since->format('Y-m-d H:i:sP'))
+            ->orderBy('s.closes_at')
+            ->addOrderBy('s.id')
+            ->executeQuery()
+            ->fetchAllAssociative();
+
+        return array_map(static fn (array $row): array => [
+            'header' => self::headerOf($row),
+            'eventTitle' => is_string($row['event_title']) ? $row['event_title'] : null,
+        ], $rows);
     }
 
     public function header(string $surveyId): ?array

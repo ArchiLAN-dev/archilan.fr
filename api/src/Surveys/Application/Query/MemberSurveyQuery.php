@@ -18,11 +18,15 @@ use Psr\Clock\ClockInterface;
  * @phpstan-import-type MyAnswer from MemberSurveyQueryInterface
  * @phpstan-import-type SurveyHeader from MemberSurveyQueryInterface
  *
+ * @phpstan-type MemberSurvey array{id: string, title: string, eventId: string|null, eventTitle: string|null, anonymous: bool, closesAt: string, closed: bool, answered: bool}
  * @phpstan-type MySurvey array{id: string, title: string, audience: string, anonymous: bool, closesAt: string, answered: bool}
  * @phpstan-type SurveyForm array{id: string, eventId: string|null, title: string, intro: string, anonymous: bool, closesAt: string, answered: bool, questions: list<FormQuestion>, myAnswers: list<MyAnswer>|null}
  */
 final readonly class MemberSurveyQuery
 {
+    /** Story 51.8: how long a closed survey the member answered stays in their list. */
+    public const int ANSWERED_KEPT_DAYS = 30;
+
     public function __construct(
         private MemberSurveyQueryInterface $query,
         private SurveyAudienceQueryInterface $audience,
@@ -52,6 +56,43 @@ final readonly class MemberSurveyQuery
             'closesAt' => $survey['closesAt']->format(\DateTimeInterface::ATOM),
             'answered' => in_array($survey['id'], $answered, true),
         ], $mine);
+    }
+
+    /**
+     * Story 51.8: the surveys asked of the member, community and event surveys alike: the open ones whose audience
+     * holds them, then those closed within the last {@see self::ANSWERED_KEPT_DAYS} days that they answered. Closing
+     * soonest first.
+     *
+     * @return list<MemberSurvey>
+     */
+    public function forMember(string $userId): array
+    {
+        $now = $this->clock->now();
+        $listed = $this->query->openedClosingAfter($now->modify(sprintf('-%d days', self::ANSWERED_KEPT_DAYS)), $now);
+        $answered = $this->query->answered(array_map(static fn (array $survey): string => $survey['header']['id'], $listed), $userId);
+
+        $mine = [];
+        foreach ($listed as $survey) {
+            $header = $survey['header'];
+            $closed = $header['closesAt'] <= $now;
+            $hasAnswered = in_array($header['id'], $answered, true);
+            // A closed survey stays listed only as a trace of an answer; an open one is listed when it speaks to them.
+            if ($closed ? !$hasAnswered : !$this->audience->includes(self::scopeOf($header), $userId)) {
+                continue;
+            }
+            $mine[] = [
+                'id' => $header['id'],
+                'title' => $header['title'],
+                'eventId' => $header['eventId'],
+                'eventTitle' => $survey['eventTitle'],
+                'anonymous' => $header['anonymous'],
+                'closesAt' => $header['closesAt']->format(\DateTimeInterface::ATOM),
+                'closed' => $closed,
+                'answered' => $hasAnswered,
+            ];
+        }
+
+        return $mine;
     }
 
     /**

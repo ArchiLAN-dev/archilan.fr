@@ -1,9 +1,9 @@
 # Story 51.8 - Le membre voit et répond aux sondages communauté (compte, accueil, mail)
 
-**Status:** ready-for-dev
+**Status:** review
 **Epic:** 51 - Sondages (`_bmad-output/planning-artifacts/epics/epic-51-sondages.md`)
 **Date:** 2026-12-02
-**Branche:** `feature/epic-51-story-8-repondre-sondage-communaute` (depuis la branche de 51.7)
+**Branche:** `feature/epic-51-story-8-repondre-sondage-communaute` (depuis develop, 51.7 mergée)
 **Dépend de:** 51.7.
 
 ## Story
@@ -54,11 +54,27 @@ afin que l'orga ait mon avis sans que j'aie à passer par un événement.
 
 ## Tâches
 
-- [ ] API `GET /api/v1/me/surveys` + requête DBAL (AC 1)
-- [ ] Page `/sondages/[surveyId]` et redirection des sondages d'événement (AC 2)
-- [ ] Page `/compte/sondages` + pastille du menu compte (AC 3)
-- [ ] Bandeau d'accueil (AC 4)
-- [ ] Mail / notification / push sans événement : gabarit et lien (AC 5). Lever le verrou de 51.7 :
+- [x] API `GET /api/v1/me/surveys` + requête DBAL (AC 1)
+- [x] Page `/sondages/[surveyId]` et redirection des sondages d'événement (AC 2)
+- [x] Page `/compte/sondages` + pastille du menu compte (AC 3)
+- [x] Bandeau d'accueil (AC 4)
+- [x] Mail / notification / push sans événement : gabarit et lien (AC 5). Lever le verrou de 51.7 :
       `SurveyAnnouncer::canAnnounce()` (passe */10 et relance 409 `survey_not_announced_yet`) et son test dans
       `SurveyNoticesTest`
-- [ ] Tests et gates (AC 6)
+- [x] Tests et gates (AC 6)
+
+## Notes de réalisation (2026-12-03)
+
+- `GET /api/v1/me/surveys` (`MemberSurveyQuery::forMember`) : une requête lit les sondages publiés déjà ouverts et
+  fermant après maintenant - 30 jours, avec le titre de l'événement (jointure gauche, nul pour la communauté). Un
+  sondage ouvert est gardé si le public inclut le membre (`SurveyAudienceQueryInterface::includes`, une lecture par
+  sondage) ; un sondage fermé seulement si le membre y a répondu. Champs : `id, title, eventId, eventTitle,
+  anonymous, closesAt, closed, answered`. Tests : `tests/Functional/MySurveysTest.php`.
+- Le mail, la cloche et le push savaient déjà traiter un sondage sans événement (51.7) : seul le verrou
+  `SurveyAnnouncer::canAnnounce()` est levé (passe */10 et relance manuelle). Le test 51.7 vérifie maintenant que la
+  passe prévient tout le monde, une seule fois.
+- Front : `/sondages/[surveyId]` réutilise `SurveyResponseGate` sans slug (retour vers `/compte/sondages`, un
+  sondage d'événement y est redirigé vers sa page), `SurveyResponseForm` prend un lien `back` au lieu du slug.
+  `/compte/sondages` (`MemberSurveysPanel`), entrée « Sondages » du menu compte avec pastille, bandeau d'accueil
+  (`HomeSurveyBanner`, masquable pour la session via sessionStorage). Une réponse invalide aussi `["me-surveys"]`.
+- Tests jest : `member-surveys.test.tsx`.

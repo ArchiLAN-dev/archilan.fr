@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 
 // ── Navigation model ────────────────────────────────────────────────────────
 
-type NavItem = { href: string; label: string; danger?: true; badgeKey?: "registrations" | "friends" };
+type NavItem = { href: string; label: string; danger?: true; badgeKey?: "registrations" | "friends" | "surveys" };
 type NavGroup = { id: string; label: string; icon: LucideIcon; items: NavItem[] };
 
 const OVERVIEW = "/compte";
@@ -20,6 +20,7 @@ const GROUPS: NavGroup[] = [
       { href: "/compte/profil", label: "Profil" },
       { href: "/compte/amis", label: "Amis", badgeKey: "friends" },
       { href: "/compte/activite", label: "Activité" },
+      { href: "/compte/sondages", label: "Sondages", badgeKey: "surveys" },
     ],
   },
   {
@@ -53,15 +54,18 @@ const GROUPS: NavGroup[] = [
 type AccountNavProps = {
   registrationsCount?: number;
   pendingFriends?: number;
+  /** Story 51.8: the surveys waiting for the member's answer. */
+  surveysToAnswer?: number;
 };
 
-export function AccountNav({ registrationsCount, pendingFriends }: AccountNavProps) {
+export function AccountNav({ registrationsCount, pendingFriends, surveysToAnswer }: AccountNavProps) {
   const pathname = usePathname();
   const router = useRouter();
 
   const badgeFor = (item: NavItem): number | undefined =>
     item.badgeKey === "registrations" ? registrationsCount
     : item.badgeKey === "friends" ? pendingFriends
+    : item.badgeKey === "surveys" ? surveysToAnswer
     : undefined;
 
   return (

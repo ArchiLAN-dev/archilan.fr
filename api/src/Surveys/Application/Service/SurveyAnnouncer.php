@@ -33,15 +33,6 @@ final readonly class SurveyAnnouncer
     ) {
     }
 
-    /**
-     * Story 51.7: a community survey links to its own answer page, which comes with story 51.8. Until then it is not
-     * announced, and its opening notice is not marked sent: it goes out at the first pass once 51.8 lifts this.
-     */
-    public static function canAnnounce(Survey $survey): bool
-    {
-        return null !== $survey->getEventId();
-    }
-
     /** How many members were told. */
     public function announce(Survey $survey, bool $reminder): int
     {

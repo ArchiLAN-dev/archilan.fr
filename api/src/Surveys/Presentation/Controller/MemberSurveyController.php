@@ -39,6 +39,18 @@ final readonly class MemberSurveyController
         return new JsonResponse(['data' => $this->query->forEvent($eventId, $user->getId()), 'meta' => []]);
     }
 
+    /** Story 51.8: every survey asked of the member, for their account page and the home banner. */
+    #[Route('/api/v1/me/surveys', name: 'api_me_surveys', methods: ['GET'])]
+    public function all(Request $request): JsonResponse
+    {
+        $user = $this->requireAuthenticatedUser($request);
+        if ($user instanceof JsonResponse) {
+            return $user;
+        }
+
+        return new JsonResponse(['data' => $this->query->forMember($user->getId()), 'meta' => []]);
+    }
+
     #[Route('/api/v1/surveys/{surveyId}/my-response', name: 'api_survey_my_response', methods: ['GET'])]
     public function form(Request $request, string $surveyId): JsonResponse
     {

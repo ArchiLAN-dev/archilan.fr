@@ -9,6 +9,7 @@ import { answersToSend, initialAnswers, QuestionField, SurveyResponseForm } from
 import { fetchMySurveys, fetchSurveyForm, isSurveyForm, submitSurveyResponse, type MySurvey, type SurveyForm } from "./surveys-api";
 
 const BASE = TEST_API_BASE_URL;
+const BACK = { href: "/evenements/archilan-4", label: "Retour à l'événement" };
 
 const pending: MySurvey = { id: "s1", title: "Quand viens-tu ?", audience: "registrants", anonymous: false, closesAt: "2026-11-20T17:00:00+00:00", answered: false };
 
@@ -83,15 +84,15 @@ describe("surveys", () => {
   });
 
   it("tells an anonymous survey apart, and does not reopen one already answered", () => {
-    const anonymous = render(<SurveyResponseForm eventSlug="archilan-4" form={{ ...form, anonymous: true, answered: false, myAnswers: null }} />);
+    const anonymous = render(<SurveyResponseForm back={BACK} form={{ ...form, anonymous: true, answered: false, myAnswers: null }} />);
     expect(anonymous).toContain("Tes réponses sont anonymes");
     expect(anonymous).toContain("Envoyer mes réponses");
 
-    const done = render(<SurveyResponseForm eventSlug="archilan-4" form={{ ...form, anonymous: true, answered: true, myAnswers: null }} />);
+    const done = render(<SurveyResponseForm back={BACK} form={{ ...form, anonymous: true, answered: true, myAnswers: null }} />);
     expect(done).toContain("Tu as déjà répondu à ce sondage anonyme");
     expect(done).not.toContain("<form");
 
-    expect(render(<SurveyResponseForm eventSlug="archilan-4" form={form} />)).toContain("Mettre à jour mes réponses");
+    expect(render(<SurveyResponseForm back={BACK} form={form} />)).toContain("Mettre à jour mes réponses");
   });
 
   it("reads the surveys and the form, and relays the API's refusals", async () => {
