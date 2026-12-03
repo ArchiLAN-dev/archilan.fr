@@ -112,7 +112,7 @@ final class ReconcileStuckRunsHandlerTest extends TestCase
         $sessions = self::createStub(SessionRepositoryInterface::class);
         $sessions->method('findById')->willReturn($session);
 
-        (new ReconcileStuckRunsHandler($runs, $sessions, new NullLogger(), new MockClock(), $this->bronze))(new ReconcileStuckRunsMessage());
+        new ReconcileStuckRunsHandler($runs, $sessions, new NullLogger(), new MockClock(), $this->bronze)(new ReconcileStuckRunsMessage());
     }
 
     private function makeStuckRun(string $status): Run

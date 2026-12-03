@@ -30,6 +30,6 @@ final class CleanupHelloAssoSyncLogHandlerTest extends TestCase
             ->method('info')
             ->with('data.cleanup_helloasso_sync_log', ['deleted' => 4]);
 
-        (new CleanupHelloAssoSyncLogHandler($repo, $logger, new MockClock(), 90))(new CleanupHelloAssoSyncLogMessage());
+        new CleanupHelloAssoSyncLogHandler($repo, $logger, new MockClock(), 90)(new CleanupHelloAssoSyncLogMessage());
     }
 }
