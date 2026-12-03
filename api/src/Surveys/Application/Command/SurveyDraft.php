@@ -20,6 +20,8 @@ final readonly class SurveyDraft
         public ?string $closesAt = null,
         /** @var list<string>|null story 51.7: the events of an `alumni` audience */
         public ?array $audienceEventIds = null,
+        /** story 51.9: the group of a `group` audience */
+        public ?string $audienceGroupId = null,
     ) {
     }
 }

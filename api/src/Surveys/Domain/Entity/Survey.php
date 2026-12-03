@@ -67,13 +67,17 @@ final class Survey
         /** @var list<string> story 51.7: the events whose participants an `alumni` survey speaks to */
         #[ORM\Column(name: 'audience_event_ids', type: 'json', options: ['default' => '[]', 'jsonb' => true])]
         private array $audienceEventIds = [],
+        /** Story 51.9: the admin group a `group` audience speaks to, null for any other audience */
+        #[ORM\Column(name: 'audience_group_id', type: 'string', length: 32, nullable: true)]
+        private ?string $audienceGroupId = null,
     ) {
     }
 
     /**
      * @param list<string> $audienceEventIds the events of an `alumni` audience, dropped for any other
+     * @param string|null  $audienceGroupId  the group of a `group` audience (story 51.9), dropped for any other
      *
-     * @throws \DomainException survey_title_invalid, survey_intro_invalid, survey_period_invalid, survey_audience_invalid, survey_audience_events_invalid
+     * @throws \DomainException survey_title_invalid, survey_intro_invalid, survey_period_invalid, survey_audience_invalid, survey_audience_events_invalid, survey_audience_group_invalid
      */
     public static function draft(
         string $id,
@@ -87,9 +91,11 @@ final class Survey
         \DateTimeImmutable $closesAt,
         \DateTimeImmutable $now,
         array $audienceEventIds = [],
+        ?string $audienceGroupId = null,
     ): self {
         self::assertPeriod($opensAt, $closesAt);
         $audienceEventIds = self::validAudience($eventId, $audience, $audienceEventIds);
+        $audienceGroupId = self::validGroup($audience, $audienceGroupId);
 
         return new self(
             $id,
@@ -106,17 +112,18 @@ final class Survey
             $now,
             $now,
             audienceEventIds: $audienceEventIds,
+            audienceGroupId: $audienceGroupId,
         );
     }
 
     /**
      * Each null field is left as it is. A published survey keeps its audience (with the events of an `alumni`
-     * audience) and its anonymity: asking to change either is refused, asking for the value it already has is not a
+     * audience, the group of a `group` one) and its anonymity: asking to change either is refused, asking for the value it already has is not a
      * change.
      *
      * @param list<string>|null $audienceEventIds
      *
-     * @throws \DomainException survey_title_invalid, survey_intro_invalid, survey_period_invalid, survey_locked_field, survey_audience_invalid, survey_audience_events_invalid
+     * @throws \DomainException survey_title_invalid, survey_intro_invalid, survey_period_invalid, survey_locked_field, survey_audience_invalid, survey_audience_events_invalid, survey_audience_group_invalid
      */
     public function revise(
         ?string $title,
@@ -128,15 +135,18 @@ final class Survey
         ?\DateTimeImmutable $closesAt,
         \DateTimeImmutable $now,
         ?array $audienceEventIds = null,
+        ?string $audienceGroupId = null,
     ): void {
         $locked = SurveyStatus::Published === $this->status;
         $audienceChanges = (null !== $audience && $audience !== $this->audience)
-            || (null !== $audienceEventIds && self::sortedIds($audienceEventIds) !== self::sortedIds($this->audienceEventIds));
+            || (null !== $audienceEventIds && self::sortedIds($audienceEventIds) !== self::sortedIds($this->audienceEventIds))
+            || (null !== $audienceGroupId && trim($audienceGroupId) !== $this->audienceGroupId);
         if ($locked && ($audienceChanges || (null !== $anonymous && $anonymous !== $this->anonymous))) {
             throw new \DomainException('survey_locked_field');
         }
         $nextAudience = $audience ?? $this->audience;
         $nextEventIds = self::validAudience($this->eventId, $nextAudience, $audienceEventIds ?? $this->audienceEventIds);
+        $nextGroupId = self::validGroup($nextAudience, $audienceGroupId ?? $this->audienceGroupId);
         $opensAt ??= $this->opensAt;
         $closesAt ??= $this->closesAt;
         self::assertPeriod($opensAt, $closesAt);
@@ -145,6 +155,7 @@ final class Survey
         $this->intro = null === $intro ? $this->intro : self::validIntro($intro);
         $this->audience = $nextAudience;
         $this->audienceEventIds = $nextEventIds;
+        $this->audienceGroupId = $nextGroupId;
         $this->anonymous = $anonymous ?? $this->anonymous;
         $this->sendEmail = $sendEmail ?? $this->sendEmail;
         $this->opensAt = $opensAt;
@@ -288,6 +299,12 @@ final class Survey
         return $this->audienceEventIds;
     }
 
+    /** Story 51.9: the group of a `group` audience, null for any other. */
+    public function getAudienceGroupId(): ?string
+    {
+        return $this->audienceGroupId;
+    }
+
     public function getTitle(): string
     {
         return $this->title;
@@ -382,6 +399,25 @@ final class Survey
         }
 
         return $eventIds;
+    }
+
+    /**
+     * Story 51.9: a `group` audience names one group, any other audience none (whatever is sent is dropped). Whether
+     * the group exists is the application's to check.
+     *
+     * @throws \DomainException survey_audience_group_invalid
+     */
+    private static function validGroup(SurveyAudience $audience, ?string $groupId): ?string
+    {
+        if (SurveyAudience::Group !== $audience) {
+            return null;
+        }
+        $groupId = null === $groupId ? '' : trim($groupId);
+        if ('' === $groupId || strlen($groupId) > 32) {
+            throw new \DomainException('survey_audience_group_invalid');
+        }
+
+        return $groupId;
     }
 
     /**

@@ -84,6 +84,6 @@ final readonly class MemberSurveyQuery
     /** @param SurveyHeader $survey */
     private static function scopeOf(array $survey): SurveyScope
     {
-        return SurveyScope::read($survey['audience'], $survey['eventId'], $survey['audienceEventIds']);
+        return SurveyScope::read($survey['audience'], $survey['eventId'], $survey['audienceEventIds'], $survey['audienceGroupId']);
     }
 }

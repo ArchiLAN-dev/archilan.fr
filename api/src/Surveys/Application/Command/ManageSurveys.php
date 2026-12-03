@@ -9,6 +9,7 @@ use App\Shared\Application\Exception\NotFoundException;
 use App\Shared\Application\Exception\ValidationException;
 use App\Surveys\Application\Port\SurveyAnswerCountInterface;
 use App\Surveys\Application\Port\SurveyEventInterface;
+use App\Surveys\Application\Port\SurveyGroupMembershipInterface;
 use App\Surveys\Application\Support\SurveyEventPeriod;
 use App\Surveys\Domain\Entity\Survey;
 use App\Surveys\Domain\Entity\SurveyOption;
@@ -34,6 +35,7 @@ final readonly class ManageSurveys
         'survey_period_invalid' => 'Des dates valides, la fermeture après l\'ouverture.',
         'survey_audience_invalid' => 'Public inconnu, ou qui ne convient pas : un sondage d\'événement parle à ses inscrits, un sondage sans événement à la communauté.',
         'survey_audience_events_invalid' => 'Choisis de 1 à 20 événements existants.',
+        'survey_audience_group_invalid' => 'Choisis un groupe existant.',
         'survey_questions_missing' => 'Un sondage publié a au moins une question.',
         'survey_question_options_missing' => 'Une question à choix a au moins deux options.',
         'survey_question_label_invalid' => 'Une question de 1 à 200 caractères.',
@@ -56,6 +58,7 @@ final readonly class ManageSurveys
         private SurveyEventInterface $events,
         private SurveyAnswerCountInterface $answers,
         private ClockInterface $clock,
+        private SurveyGroupMembershipInterface $groups,
     ) {
     }
 
@@ -110,8 +113,10 @@ final readonly class ManageSurveys
             null === $draft->closesAt ? $defaultCloses : self::moment($draft->closesAt),
             $now,
             $draft->audienceEventIds ?? [],
+            $draft->audienceGroupId,
         ));
         $this->assertKnownEvents($survey->getAudienceEventIds());
+        $this->assertKnownGroup($survey->getAudienceGroupId());
         $this->surveys->save($survey);
 
         return $survey->getId();
@@ -129,9 +134,12 @@ final readonly class ManageSurveys
         $opensAt = null === $draft->opensAt ? null : self::moment($draft->opensAt);
         $closesAt = null === $draft->closesAt ? null : self::moment($draft->closesAt);
         $now = $this->clock->now();
-        $this->attempt(static fn () => $survey->revise($draft->title, $draft->intro, $audience, $draft->anonymous, $draft->sendEmail, $opensAt, $closesAt, $now, $draft->audienceEventIds));
+        $this->attempt(static fn () => $survey->revise($draft->title, $draft->intro, $audience, $draft->anonymous, $draft->sendEmail, $opensAt, $closesAt, $now, $draft->audienceEventIds, $draft->audienceGroupId));
         if (null !== $draft->audienceEventIds) {
             $this->assertKnownEvents($survey->getAudienceEventIds());
+        }
+        if (null !== $draft->audienceGroupId || null !== $audience) {
+            $this->assertKnownGroup($survey->getAudienceGroupId());
         }
         $this->surveys->save($survey);
     }
@@ -442,6 +450,17 @@ final readonly class ManageSurveys
             if (null === $this->events->period($eventId)) {
                 throw new ValidationException(self::MESSAGES['survey_audience_events_invalid'], [], 'survey_audience_events_invalid');
             }
+        }
+    }
+
+    /**
+     * Story 51.9: the group a `group` survey kept must exist. Checked after the survey took it, like the events above;
+     * nothing is saved when it is unknown.
+     */
+    private function assertKnownGroup(?string $groupId): void
+    {
+        if (null !== $groupId && !$this->groups->exists($groupId)) {
+            throw new ValidationException(self::MESSAGES['survey_audience_group_invalid'], [], 'survey_audience_group_invalid');
         }
     }
 

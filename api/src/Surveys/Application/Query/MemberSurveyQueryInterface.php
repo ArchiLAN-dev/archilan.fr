@@ -7,7 +7,7 @@ namespace App\Surveys\Application\Query;
 /**
  * Reads the surveys as a member answers them (story 51.2).
  *
- * @phpstan-type SurveyHeader array{id: string, eventId: string|null, audienceEventIds: list<string>, title: string, intro: string, audience: string, anonymous: bool, published: bool, opensAt: \DateTimeImmutable, closesAt: \DateTimeImmutable}
+ * @phpstan-type SurveyHeader array{id: string, eventId: string|null, audienceEventIds: list<string>, audienceGroupId: string|null, title: string, intro: string, audience: string, anonymous: bool, published: bool, opensAt: \DateTimeImmutable, closesAt: \DateTimeImmutable}
  * @phpstan-type FormOption array{id: string, label: string}
  * @phpstan-type FormQuestion array{id: string, kind: string, label: string, required: bool, options: list<FormOption>}
  * @phpstan-type MyAnswer array{questionId: string, optionIds: list<string>, text: string|null, rating: int|null}

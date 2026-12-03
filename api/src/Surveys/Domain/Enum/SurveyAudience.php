@@ -25,13 +25,18 @@ enum SurveyAudience: string
     case Adherents = 'adherents';
     /** Story 51.7: the accounts of `members` that were participants of at least one of the events the survey names. */
     case Alumni = 'alumni';
+    /**
+     * Story 51.9: the accounts of `members` in the admin group the survey names. Read live: who joins the group after
+     * the publication is in the audience, who leaves it is out.
+     */
+    case Group = 'group';
 
     /** Whether the audience is read on an event's registrations, so the survey needs an event. */
     public function needsEvent(): bool
     {
         return match ($this) {
             self::Registration, self::Registrants, self::Participants => true,
-            self::Members, self::Adherents, self::Alumni => false,
+            self::Members, self::Adherents, self::Alumni, self::Group => false,
         };
     }
 }

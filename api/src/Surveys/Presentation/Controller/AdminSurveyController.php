@@ -23,7 +23,7 @@ final readonly class AdminSurveyController
 {
     use RequiresAuthTrait;
 
-    private const array STRING_FIELDS = ['title', 'intro', 'audience', 'opensAt', 'closesAt'];
+    private const array STRING_FIELDS = ['title', 'intro', 'audience', 'opensAt', 'closesAt', 'audienceGroupId'];
     private const array BOOL_FIELDS = ['anonymous', 'sendEmail'];
 
     public function __construct(
@@ -333,6 +333,7 @@ final readonly class AdminSurveyController
             $string('opensAt'),
             $string('closesAt'),
             $audienceEventIds,
+            $string('audienceGroupId'),
         );
     }
 

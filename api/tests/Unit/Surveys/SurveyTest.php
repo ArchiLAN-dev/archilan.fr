@@ -252,10 +252,44 @@ final class SurveyTest extends TestCase
         $survey->revise(null, null, null, null, null, null, null, new \DateTimeImmutable('2026-11-11'), ['e1']);
     }
 
-    /** @param list<string> $eventIds */
-    private function community(SurveyAudience $audience, array $eventIds = []): Survey
+    public function testAGroupAudienceNamesOneGroup(): void
     {
-        return Survey::draft('s1', null, 'Ton avis', '', $audience, false, false, new \DateTimeImmutable('2026-11-09'), new \DateTimeImmutable('2026-11-20'), new \DateTimeImmutable('2026-11-09'), $eventIds);
+        self::assertSame('g1', $this->community(SurveyAudience::Group, groupId: ' g1 ')->getAudienceGroupId());
+        foreach ([null, ' ', str_repeat('g', 33)] as $groupId) {
+            try {
+                $this->community(SurveyAudience::Group, groupId: $groupId);
+                self::fail('A group audience names one group.');
+            } catch (\DomainException $e) {
+                self::assertSame('survey_audience_group_invalid', $e->getMessage());
+            }
+        }
+
+        // Another audience drops the group it is sent; leaving the group audience drops it too.
+        self::assertNull($this->community(SurveyAudience::Members, groupId: 'g1')->getAudienceGroupId());
+        $survey = $this->community(SurveyAudience::Group, groupId: 'g1');
+        $survey->revise(null, null, SurveyAudience::Adherents, null, null, null, null, new \DateTimeImmutable('2026-11-10'));
+        self::assertNull($survey->getAudienceGroupId());
+
+        $this->expectExceptionMessage('survey_audience_invalid');
+        Survey::draft('s1', 'e1', 'T', '', SurveyAudience::Group, false, false, new \DateTimeImmutable('2026-11-09'), new \DateTimeImmutable('2026-11-20'), new \DateTimeImmutable('2026-11-09'), [], 'g1');
+    }
+
+    public function testAPublishedGroupSurveyKeepsItsGroup(): void
+    {
+        $survey = $this->community(SurveyAudience::Group, groupId: 'g1');
+        $survey->publish([SurveyQuestion::ask('q1', 's1', QuestionKind::Text, 'Un mot ?', true, 0)], [], new \DateTimeImmutable('2026-11-10'));
+
+        $survey->revise('Nouveau', null, null, null, null, null, null, new \DateTimeImmutable('2026-11-11'), null, 'g1');
+        self::assertSame('Nouveau', $survey->getTitle());
+
+        $this->expectExceptionMessage('survey_locked_field');
+        $survey->revise(null, null, null, null, null, null, null, new \DateTimeImmutable('2026-11-11'), null, 'g2');
+    }
+
+    /** @param list<string> $eventIds */
+    private function community(SurveyAudience $audience, array $eventIds = [], ?string $groupId = null): Survey
+    {
+        return Survey::draft('s1', null, 'Ton avis', '', $audience, false, false, new \DateTimeImmutable('2026-11-09'), new \DateTimeImmutable('2026-11-20'), new \DateTimeImmutable('2026-11-09'), $eventIds, $groupId);
     }
 
     private function published(): Survey

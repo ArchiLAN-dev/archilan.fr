@@ -7,7 +7,7 @@ import type { QuestionKind, SurveyAnswer } from "./surveys-api";
 
 /** Stories 51.1 and 51.4: the admin side of the surveys. Story 51.7: a survey with no event speaks to the community. */
 export type EventSurveyAudience = "registration" | "registrants" | "participants";
-export type CommunitySurveyAudience = "members" | "adherents" | "alumni";
+export type CommunitySurveyAudience = "members" | "adherents" | "alumni" | "group";
 export type SurveyAudience = EventSurveyAudience | CommunitySurveyAudience;
 export type SurveyStatus = "draft" | "published";
 
@@ -35,6 +35,8 @@ export type AdminSurvey = {
   audience: SurveyAudience;
   /** Story 51.7: the events whose participants an `alumni` survey speaks to. */
   audienceEventIds: string[];
+  /** Story 51.9: the admin group a `group` survey speaks to, null for any other audience. */
+  audienceGroupId: string | null;
   /** Story 51.7: how many accounts the audience has now. */
   audienceSize: number;
   anonymous: boolean;
@@ -99,6 +101,7 @@ export type SurveyFields = {
   intro?: string;
   audience?: SurveyAudience;
   audienceEventIds?: string[];
+  audienceGroupId?: string;
   anonymous?: boolean;
   sendEmail?: boolean;
   opensAt?: string;
@@ -121,9 +124,10 @@ export const AUDIENCE_LABELS: Record<SurveyAudience, string> = {
   members: "Tout le monde",
   adherents: "Adhérents à jour",
   alumni: "Anciens participants",
+  group: "Groupe de membres",
 };
 
-export const COMMUNITY_AUDIENCES: CommunitySurveyAudience[] = ["members", "adherents", "alumni"];
+export const COMMUNITY_AUDIENCES: CommunitySurveyAudience[] = ["members", "adherents", "alumni", "group"];
 
 /** Story 51.7: above this audience, publishing with the e-mail on asks the admin to confirm. */
 export const LARGE_MAILING = 100;
@@ -165,7 +169,7 @@ export function registrationSurveysKey(registrationId: string) {
   return ["admin-registration-surveys", registrationId] as const;
 }
 
-const AUDIENCES: readonly string[] = ["registration", "registrants", "participants", "members", "adherents", "alumni"];
+const AUDIENCES: readonly string[] = ["registration", "registrants", "participants", "members", "adherents", "alumni", "group"];
 const STATUSES: readonly string[] = ["draft", "published"];
 const KINDS: readonly string[] = ["single", "multiple", "text", "rating"];
 
@@ -239,6 +243,7 @@ export function isAdminSurvey(v: unknown): v is AdminSurvey {
     isAudience(v.audience) &&
     "audienceEventIds" in v &&
     isStringList(v.audienceEventIds) &&
+    hasNullableStringProp(v, "audienceGroupId") &&
     hasNumberProp(v, "audienceSize") &&
     hasBooleanProp(v, "anonymous") &&
     hasBooleanProp(v, "sendEmail") &&
