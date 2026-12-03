@@ -32,6 +32,7 @@ const survey: AdminSurvey = {
   intro: "",
   audience: "registrants",
   audienceEventIds: [],
+  audienceGroupId: null,
   audienceSize: 12,
   anonymous: false,
   sendEmail: true,

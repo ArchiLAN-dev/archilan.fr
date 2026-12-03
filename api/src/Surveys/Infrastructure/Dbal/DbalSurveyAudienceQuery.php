@@ -7,6 +7,7 @@ namespace App\Surveys\Infrastructure\Dbal;
 use App\Membership\Application\Query\ActiveMembershipQueryInterface;
 use App\Registrations\Domain\Entity\Registration;
 use App\Sessions\Domain\Entity\Session;
+use App\Surveys\Application\Port\SurveyGroupMembershipInterface;
 use App\Surveys\Application\Query\SurveyAudienceQueryInterface;
 use App\Surveys\Application\Support\SurveyScope;
 use App\Surveys\Domain\Enum\SurveyAudience;
@@ -35,6 +36,7 @@ final readonly class DbalSurveyAudienceQuery implements SurveyAudienceQueryInter
     public function __construct(
         private Connection $connection,
         private ActiveMembershipQueryInterface $memberships,
+        private SurveyGroupMembershipInterface $groups,
     ) {
     }
 
@@ -138,6 +140,16 @@ final readonly class DbalSurveyAudienceQuery implements SurveyAudienceQueryInter
                     ->setParameter('alumni_events', $scope->audienceEventIds, ArrayParameterType::STRING)
                     ->setParameter('reserved', Registration::STATUS_RESERVED)
                     ->setParameter('launched', self::LAUNCHED, ArrayParameterType::STRING);
+                break;
+            case SurveyAudience::Group:
+                // Story 51.9: who is in the group now; the groups belong to the Community context.
+                $inGroup = null === $scope->audienceGroupId ? [] : $this->groups->memberIds($scope->audienceGroupId);
+                if ([] === $inGroup) {
+                    $qb->andWhere('1 = 0');
+                    break;
+                }
+                $qb->andWhere($qb->expr()->in('u.id', ':group_members'))
+                    ->setParameter('group_members', $inGroup, ArrayParameterType::STRING);
                 break;
             case SurveyAudience::Members:
                 break;

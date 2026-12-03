@@ -21,7 +21,7 @@ export function AdminCommunitySurveysPage() {
       <header>
         <h1 className="font-heading text-2xl font-bold text-foreground">Sondages de la communauté</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Une question à tout le monde, aux adhérents ou aux anciens participants, sans passer par un événement. Les sondages d&apos;un
+          Une question à tout le monde, aux adhérents, aux anciens participants ou à un groupe de membres, sans passer par un événement. Les sondages d&apos;un
           événement restent dans sa page.
         </p>
       </header>
@@ -39,6 +39,7 @@ function NewCommunitySurveyForm() {
   const [title, setTitle] = useState("");
   const [audience, setAudience] = useState<SurveyAudience>("members");
   const [eventIds, setEventIds] = useState<string[]>([]);
+  const [groupId, setGroupId] = useState("");
   const [anonymous, setAnonymous] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,6 +61,7 @@ function NewCommunitySurveyForm() {
       audience,
       anonymous,
       ...(audience === "alumni" ? { audienceEventIds: eventIds } : {}),
+      ...(audience === "group" ? { audienceGroupId: groupId } : {}),
     });
     setPending(false);
     if (!result.ok) {
@@ -76,7 +78,15 @@ function NewCommunitySurveyForm() {
         Titre
         <input className={fieldClass} maxLength={SURVEY_TITLE_MAX} onChange={(event) => setTitle(event.target.value)} required value={title} />
       </label>
-      <SurveyAudienceFields audience={audience} community eventIds={eventIds} onAudience={setAudience} onEventIds={setEventIds} />
+      <SurveyAudienceFields
+        audience={audience}
+        community
+        eventIds={eventIds}
+        groupId={groupId}
+        onAudience={setAudience}
+        onEventIds={setEventIds}
+        onGroupId={setGroupId}
+      />
       <label className="flex items-start gap-2 text-sm text-foreground">
         <input checked={anonymous} className="mt-1 size-4" onChange={(event) => setAnonymous(event.target.checked)} type="checkbox" />
         <span>
@@ -97,7 +107,7 @@ function NewCommunitySurveyForm() {
       <div className="flex gap-2">
         <button
           className={buttonVariants({ variant: "primary" })}
-          disabled={pending || title.trim() === "" || (audience === "alumni" && eventIds.length === 0)}
+          disabled={pending || title.trim() === "" || (audience === "alumni" && eventIds.length === 0) || (audience === "group" && groupId === "")}
           type="submit"
         >
           Créer

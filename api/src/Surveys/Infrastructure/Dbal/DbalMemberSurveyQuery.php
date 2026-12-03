@@ -16,7 +16,7 @@ use Doctrine\DBAL\Connection;
  */
 final readonly class DbalMemberSurveyQuery implements MemberSurveyQueryInterface
 {
-    private const array HEADER_COLUMNS = ['s.id', 's.event_id', 's.audience_event_ids', 's.title', 's.intro', 's.audience', 's.anonymous', 's.status', 's.opens_at', 's.closes_at'];
+    private const array HEADER_COLUMNS = ['s.id', 's.event_id', 's.audience_event_ids', 's.audience_group_id', 's.title', 's.intro', 's.audience', 's.anonymous', 's.status', 's.opens_at', 's.closes_at'];
 
     public function __construct(private Connection $connection)
     {
@@ -198,6 +198,7 @@ final readonly class DbalMemberSurveyQuery implements MemberSurveyQueryInterface
             'id' => self::string($row['id']),
             'eventId' => is_string($row['event_id']) ? $row['event_id'] : null,
             'audienceEventIds' => SurveyJson::ids($row['audience_event_ids']),
+            'audienceGroupId' => is_string($row['audience_group_id']) ? $row['audience_group_id'] : null,
             'title' => self::string($row['title']),
             'intro' => self::string($row['intro']),
             'audience' => self::string($row['audience']),

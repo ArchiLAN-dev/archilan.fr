@@ -392,6 +392,10 @@ services:
     App\Community\Domain\Repository\FriendSuggestionDismissalRepositoryInterface: '@App\Community\Infrastructure\Doctrine\DoctrineFriendSuggestionDismissalRepository'
     App\Community\Domain\Repository\FriendFavoriteRepositoryInterface: '@App\Community\Infrastructure\Doctrine\DoctrineFriendFavoriteRepository'
     App\Community\Domain\Repository\FriendGroupRepositoryInterface: '@App\Community\Infrastructure\Doctrine\DoctrineFriendGroupRepository'
+    # Story 51.9: the admin groups of members, and the surveys that speak to them.
+    App\Community\Domain\Repository\MemberGroupRepositoryInterface: '@App\Community\Infrastructure\Doctrine\DoctrineMemberGroupRepository'
+    App\Community\Application\Query\AdminMemberGroupQueryInterface: '@App\Community\Infrastructure\Dbal\DbalAdminMemberGroupQuery'
+    App\Community\Application\Port\MemberGroupUsageInterface: '@App\Community\Infrastructure\Dbal\DbalMemberGroupUsage'
     App\Community\Domain\Repository\NotificationPreferenceRepositoryInterface: '@App\Community\Infrastructure\Doctrine\DoctrineNotificationPreferenceRepository'
     App\Community\Domain\Repository\FriendLinkRepositoryInterface: '@App\Community\Infrastructure\Doctrine\DoctrineFriendLinkRepository'
     App\Community\Domain\Repository\ActivityEntryRepositoryInterface: '@App\Community\Infrastructure\Doctrine\DoctrineActivityEntryRepository'
@@ -558,6 +562,8 @@ services:
     App\Surveys\Application\Query\AdminSurveyQueryInterface: '@App\Surveys\Infrastructure\Dbal\DbalAdminSurveyQuery'
     App\Surveys\Application\Port\SurveyEventInterface: '@App\Surveys\Infrastructure\Adapter\RepositorySurveyEvent'
     App\Surveys\Application\Port\SurveyAnswerCountInterface: '@App\Surveys\Infrastructure\Dbal\DbalSurveyAnswerCount'
+    # Story 51.9: the admin groups of a `group` survey, read in the database.
+    App\Surveys\Application\Port\SurveyGroupMembershipInterface: '@App\Surveys\Infrastructure\Dbal\DbalSurveyGroupMembership'
     # Story 51.2: the members' answers.
     App\Surveys\Domain\Repository\SurveyResponseRepositoryInterface: '@App\Surveys\Infrastructure\Doctrine\DoctrineSurveyResponseRepository'
     App\Surveys\Application\Query\MemberSurveyQueryInterface: '@App\Surveys\Infrastructure\Dbal\DbalMemberSurveyQuery'

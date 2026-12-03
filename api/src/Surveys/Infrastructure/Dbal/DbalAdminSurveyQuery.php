@@ -64,7 +64,7 @@ final readonly class DbalAdminSurveyQuery implements AdminSurveyQueryInterface
     {
         $qb = $this->connection->createQueryBuilder();
         $row = $qb
-            ->select('s.id', 's.event_id', 's.title', 's.intro', 's.audience', 's.audience_event_ids', 's.anonymous', 's.send_email', 's.status')
+            ->select('s.id', 's.event_id', 's.title', 's.intro', 's.audience', 's.audience_event_ids', 's.audience_group_id', 's.anonymous', 's.send_email', 's.status')
             ->addSelect('s.opens_at', 's.closes_at', 's.published_at', 's.opening_notified_at', 's.reminder_sent_at', 's.last_reminded_at', 's.created_at', 's.updated_at')
             ->from('survey', 's')
             ->where($qb->expr()->eq('s.id', ':id'))
@@ -94,6 +94,7 @@ final readonly class DbalAdminSurveyQuery implements AdminSurveyQueryInterface
             'intro' => self::string($row['intro']),
             'audience' => self::string($row['audience']),
             'audienceEventIds' => SurveyJson::ids($row['audience_event_ids']),
+            'audienceGroupId' => is_string($row['audience_group_id']) ? $row['audience_group_id'] : null,
             'anonymous' => self::bool($row['anonymous']),
             'sendEmail' => self::bool($row['send_email']),
             'status' => self::string($row['status']),

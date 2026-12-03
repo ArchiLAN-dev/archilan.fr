@@ -52,7 +52,17 @@ export const ADMIN_SECTIONS = {
   // Story 45.1: the partners of the association.
   partners: { key: "partners", label: "Partenaires", icon: Handshake, href: "/admin/partenaires" },
   games: { key: "games", label: "Jeux", icon: Gamepad2, href: "/admin/jeux" },
-  users: { key: "users", label: "Utilisateurs", icon: Users, href: "/admin/utilisateurs" },
+  users: {
+    key: "users",
+    label: "Utilisateurs",
+    icon: Users,
+    href: "/admin/utilisateurs",
+    tabs: [
+      { href: "/admin/utilisateurs", label: "Comptes" },
+      // Story 51.9: the admin groups of members, the audience of a community survey.
+      { href: "/admin/groupes", label: "Groupes" },
+    ],
+  },
   memberships: { key: "memberships", label: "Adhésions", icon: CreditCard, href: "/admin/adhesions" },
   rewards: {
     key: "rewards",

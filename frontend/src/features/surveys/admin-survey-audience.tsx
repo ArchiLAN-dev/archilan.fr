@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 
 import { fetchAdminEvents } from "@/features/admin/admin-events-api";
+import { fetchMemberGroups, memberGroupsKey } from "@/features/member-groups/member-groups-api";
 import type { SurveyAudience } from "./admin-surveys-api";
 
 const fieldClass = "min-h-9 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground";
@@ -18,9 +20,11 @@ const COMMUNITY_OPTIONS: { value: SurveyAudience; label: string }[] = [
   { value: "members", label: "Tout le monde (tous les comptes)" },
   { value: "adherents", label: "Adhérents à jour" },
   { value: "alumni", label: "Anciens participants d'événements choisis" },
+  // Story 51.9: an admin group of members, kept by hand.
+  { value: "group", label: "Un groupe de membres" },
 ];
 
-const ALL: SurveyAudience[] = ["registration", "registrants", "participants", "members", "adherents", "alumni"];
+const ALL: SurveyAudience[] = ["registration", "registrants", "participants", "members", "adherents", "alumni", "group"];
 
 export function audienceOf(value: string, fallback: SurveyAudience = "registrants"): SurveyAudience {
   return ALL.find((audience) => audience === value) ?? fallback;
@@ -33,11 +37,26 @@ type Props = {
   onAudience: (audience: SurveyAudience) => void;
   eventIds: string[];
   onEventIds: (eventIds: string[]) => void;
+  /** Story 51.9: the group of a `group` audience, "" when none is chosen yet. */
+  groupId?: string;
+  onGroupId?: (groupId: string) => void;
   disabled?: boolean;
 };
 
-/** The public of a survey, and for `alumni` the events whose participants it speaks to. */
-export function SurveyAudienceFields({ community, audience, onAudience, eventIds, onEventIds, disabled = false }: Props) {
+/**
+ * The public of a survey, for `alumni` the events whose participants it speaks to, for `group` (story 51.9) the admin
+ * group it speaks to.
+ */
+export function SurveyAudienceFields({
+  community,
+  audience,
+  onAudience,
+  eventIds,
+  onEventIds,
+  groupId = "",
+  onGroupId = () => undefined,
+  disabled = false,
+}: Props) {
   const options = community ? COMMUNITY_OPTIONS : EVENT_OPTIONS;
 
   return (
@@ -63,6 +82,42 @@ export function SurveyAudienceFields({ community, audience, onAudience, eventIds
         </p>
       ) : null}
       {community && audience === "alumni" ? <AlumniEvents disabled={disabled} eventIds={eventIds} onEventIds={onEventIds} /> : null}
+      {community && audience === "group" ? <GroupPicker disabled={disabled} groupId={groupId} onGroupId={onGroupId} /> : null}
+    </div>
+  );
+}
+
+/** Story 51.9: the admin groups, with their size; the banned members of a group are left out of the survey. */
+function GroupPicker({ groupId, onGroupId, disabled }: { groupId: string; onGroupId: (groupId: string) => void; disabled: boolean }) {
+  const groups = useQuery({ queryKey: memberGroupsKey, queryFn: fetchMemberGroups, staleTime: 60_000, retry: false });
+
+  return (
+    <div className="grid gap-1">
+      <label className="grid gap-1 text-sm text-foreground">
+        Groupe
+        <select className={fieldClass} disabled={disabled || !groups.data} onChange={(event) => onGroupId(event.target.value)} value={groupId}>
+          <option value="">Choisir un groupe…</option>
+          {(groups.data ?? []).map((group) => (
+            <option key={group.id} value={group.id}>
+              {group.name} ({group.memberCount} membre{group.memberCount > 1 ? "s" : ""})
+            </option>
+          ))}
+        </select>
+      </label>
+      {groups.isLoading ? <p className="text-xs text-muted-foreground">Chargement des groupes…</p> : null}
+      {groups.data === null ? <p className="text-xs text-danger">Impossible de charger les groupes.</p> : null}
+      {groups.data?.length === 0 ? (
+        <p className="text-xs text-muted-foreground">
+          Aucun groupe : crée-le d&apos;abord dans{" "}
+          <Link className="underline" href="/admin/groupes">
+            Utilisateurs, Groupes
+          </Link>
+          .
+        </p>
+      ) : null}
+      <p className="text-xs text-muted-foreground">
+        Le public suit le groupe : un membre ajouté après la publication y entre, un membre retiré en sort.
+      </p>
     </div>
   );
 }

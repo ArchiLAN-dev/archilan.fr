@@ -188,6 +188,7 @@ function SurveySettings({ survey, published, run }: { survey: AdminSurvey; publi
   const [intro, setIntro] = useState(survey.intro);
   const [audience, setAudience] = useState(survey.audience);
   const [audienceEventIds, setAudienceEventIds] = useState(survey.audienceEventIds);
+  const [audienceGroupId, setAudienceGroupId] = useState(survey.audienceGroupId ?? "");
   const [anonymous, setAnonymous] = useState(survey.anonymous);
   const [sendEmail, setSendEmail] = useState(survey.sendEmail);
   const [opensAt, setOpensAt] = useState(() => toLocalInput(survey.opensAt));
@@ -203,7 +204,14 @@ function SurveySettings({ survey, published, run }: { survey: AdminSurvey; publi
         sendEmail,
         opensAt: fromLocalInput(opensAt),
         closesAt: fromLocalInput(closesAt),
-        ...(published ? {} : { audience, anonymous, ...(audience === "alumni" ? { audienceEventIds } : {}) }),
+        ...(published
+          ? {}
+          : {
+              audience,
+              anonymous,
+              ...(audience === "alumni" ? { audienceEventIds } : {}),
+              ...(audience === "group" ? { audienceGroupId } : {}),
+            }),
       }),
     );
     setSaved(ok);
@@ -238,7 +246,12 @@ function SurveySettings({ survey, published, run }: { survey: AdminSurvey; publi
           community={survey.eventId === null}
           disabled={published}
           eventIds={audienceEventIds}
+          groupId={audienceGroupId}
           onAudience={setAudience}
+          onGroupId={(id) => {
+            setAudienceGroupId(id);
+            setSaved(false);
+          }}
           onEventIds={(ids) => {
             setAudienceEventIds(ids);
             setSaved(false);
