@@ -283,7 +283,7 @@ final class SurveyNoticesTest extends FunctionalTestCase
     {
         // Story 51.7: the announcer sends one job per member; run it here, as the worker would.
         if ($message instanceof NotifySurveyRecipientJob) {
-            (new NotifySurveyRecipientJobHandler($this->notifier, $this->bus()))($message);
+            new NotifySurveyRecipientJobHandler($this->notifier, $this->bus())($message);
 
             return;
         }
