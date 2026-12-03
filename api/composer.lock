@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cead07cace87a6a6c38d44a8f5983295",
+    "content-hash": "944df5ac661c8e84ea04a36bdc0104a4",
     "packages": [
         {
             "name": "archilan/bridge-client",
@@ -97,16 +97,16 @@
         },
         {
             "name": "archilan/orchestrateur-client",
-            "version": "1.20.0",
+            "version": "1.20.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/ArchiLAN-dev/archilan-orchestrateur-client.git",
-                "reference": "981a38f0c28c5b6d12150c39fd5081a92f4ca6a0"
+                "reference": "eee8b4848a89e25961a77486f4d12d6f4c5a05cc"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/ArchiLAN-dev/archilan-orchestrateur-client/zipball/981a38f0c28c5b6d12150c39fd5081a92f4ca6a0",
-                "reference": "981a38f0c28c5b6d12150c39fd5081a92f4ca6a0",
+                "url": "https://api.github.com/repos/ArchiLAN-dev/archilan-orchestrateur-client/zipball/eee8b4848a89e25961a77486f4d12d6f4c5a05cc",
+                "reference": "eee8b4848a89e25961a77486f4d12d6f4c5a05cc",
                 "shasum": ""
             },
             "require": {
@@ -136,10 +136,10 @@
             ],
             "description": "PHP client for the Archilan orchestrateur REST API.",
             "support": {
-                "source": "https://github.com/ArchiLAN-dev/archilan-orchestrateur-client/tree/v1.20.0",
+                "source": "https://github.com/ArchiLAN-dev/archilan-orchestrateur-client/tree/v1.20.1",
                 "issues": "https://github.com/ArchiLAN-dev/archilan-orchestrateur-client/issues"
             },
-            "time": "2026-11-22T17:00:18+00:00"
+            "time": "2026-12-03T18:21:56+00:00"
         },
         {
             "name": "aws/aws-crt-php",
