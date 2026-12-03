@@ -5,6 +5,22 @@ Toutes les versions notables d'archilan.fr sont documentées dans ce fichier.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 projet adopte le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [1.1.3] - 2026-12-03
+
+Correctif d'une erreur remontée par Bugsink. Aucune migration, aucune variable d'environnement. **L'image `api-worker`
+change** (limite mémoire de PHP).
+
+### Corrigé
+
+- **Mises à jour automatiques des apworlds** (#1238) : chaque nuit à 04h00, l'envoi d'un gros apworld (environ 33 Mo)
+  à l'orchestrateur construisait tout le corps de la requête en mémoire et dépassait les 128 Mo de PHP ; le worker
+  mourait et la mise à jour était abandonnée. L'envoi part en flux (`archilan/orchestrateur-client` 1.20.1) et le
+  worker peut utiliser 512 Mo pour un message.
+
+### Sécurité
+
+- **Dépendances du frontend** : `ws` et `cross-spawn` montés au-delà des versions vulnérables (overrides pnpm, #1235).
+
 ## [1.1.2] - 2026-11-27
 
 Correctifs des erreurs remontées par Bugsink. Aucune migration, aucune variable d'environnement. **L'image `api-worker`
