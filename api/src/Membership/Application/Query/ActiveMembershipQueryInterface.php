@@ -18,4 +18,12 @@ interface ActiveMembershipQueryInterface
      * @return list<string>
      */
     public function activeMemberIds(array $userIds): array;
+
+    /**
+     * Every user with an active (non-expired) membership now. Story 51.7: the `adherents` audience of a survey reads
+     * it, so that what an active membership is stays decided here.
+     *
+     * @return list<string>
+     */
+    public function allActiveMemberIds(): array;
 }

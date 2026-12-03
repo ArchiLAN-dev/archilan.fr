@@ -88,7 +88,7 @@ final readonly class SurveyResultsQuery
             'status' => $survey['status'],
             'closesAt' => $survey['closesAt'],
             'respondentCount' => $tally['respondents'],
-            'audienceSize' => count($this->members($survey)),
+            'audienceSize' => $this->audience->size(self::scope($survey)),
             'textsHidden' => $textsHidden,
             'questions' => $questions,
         ];
@@ -158,6 +158,12 @@ final readonly class SurveyResultsQuery
         return $this->surveys->survey($surveyId) ?? throw new NotFoundException('Sondage introuvable.', 'survey_not_found');
     }
 
+    /** @param SurveyView $survey */
+    private static function scope(array $survey): SurveyScope
+    {
+        return SurveyScope::read($survey['audience'], $survey['eventId'], $survey['audienceEventIds']);
+    }
+
     /**
      * @param SurveyView $survey
      *
@@ -165,6 +171,6 @@ final readonly class SurveyResultsQuery
      */
     private function members(array $survey): array
     {
-        return $this->audience->members(SurveyScope::read($survey['audience'], $survey['eventId'], $survey['audienceEventIds']));
+        return $this->audience->members(self::scope($survey));
     }
 }

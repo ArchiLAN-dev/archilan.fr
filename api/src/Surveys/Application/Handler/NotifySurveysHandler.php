@@ -30,6 +30,9 @@ final readonly class NotifySurveysHandler
         $now = $this->clock->now();
 
         foreach ($this->surveys->findOpenAt($now) as $survey) {
+            if (!SurveyAnnouncer::canAnnounce($survey)) {
+                continue;
+            }
             if ($survey->isDueForOpeningNotice($now)) {
                 $survey->markOpeningNotified($now);
                 $this->surveys->save($survey);

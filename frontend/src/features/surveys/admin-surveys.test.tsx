@@ -5,7 +5,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "../../tests/setup";
 import { TEST_API_BASE_URL } from "../../tests/constants";
 import { SurveyList } from "./admin-event-surveys";
-import { AdminSurveyEditor, optionLines, publishNotice } from "./admin-survey-editor";
+import { AdminSurveyEditor, isLargeMailing, optionLines, publishNotice } from "./admin-survey-editor";
 import { answerGroups, answerText, filterRespondents, NonRespondentList, RespondentList, ResultsViews, SurveyResultsView } from "./admin-survey-results";
 import {
   addQuestion,
@@ -201,8 +201,12 @@ describe("admin surveys", () => {
   it("says how many accounts a community survey reaches before it is published, and warns of a large mailing (story 51.7)", () => {
     const community: AdminSurvey = { ...survey, eventId: null, audience: "members", status: "draft", publishedAt: null };
     expect(publishNotice({ ...community, sendEmail: false, audienceSize: 340 })).toContain("soit 340 comptes aujourd'hui. Pas de mail");
-    expect(publishNotice({ ...community, sendEmail: true, audienceSize: 40 })).toContain("Un mail partira à l'ouverture.");
+    expect(publishNotice({ ...community, sendEmail: true, audienceSize: 40 })).toContain("Un mail partira à l'ouverture aux adresses vérifiées.");
     expect(publishNotice({ ...community, sendEmail: true, audienceSize: 340 })).toContain("envoi massif");
+    expect(isLargeMailing({ ...community, sendEmail: true, audienceSize: 340 })).toBe(true);
+    // An event's survey keeps its plain confirmation, however many registrants it has.
+    expect(isLargeMailing({ ...survey, sendEmail: true, audienceSize: 340 })).toBe(false);
+    expect(publishNotice({ ...survey, audienceSize: 340 })).not.toContain("envoi massif");
     expect(publishNotice(survey)).toContain("sur la page de l'événement");
   });
 

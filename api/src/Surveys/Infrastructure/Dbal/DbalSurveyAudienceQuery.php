@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Surveys\Infrastructure\Dbal;
 
+use App\Membership\Application\Query\ActiveMembershipQueryInterface;
 use App\Registrations\Domain\Entity\Registration;
 use App\Sessions\Domain\Entity\Session;
 use App\Surveys\Application\Query\SurveyAudienceQueryInterface;
@@ -12,13 +13,13 @@ use App\Surveys\Domain\Enum\SurveyAudience;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
-use Psr\Clock\ClockInterface;
 
 /**
  * Story 51.2. A session counts as launched once it reached `running`: it is running, paused (`idle`, `restarting`),
  * stopped, crashed or finished. A session that failed before running never had players.
  *
- * Every audience is read as a query on the accounts (`u`); an event's audience joins its registrations (`r`).
+ * Every audience is read as a query on the accounts (`u`); an event's audience joins its registrations (`r`). A
+ * participant, of an event's survey or of an `alumni` one, is decided once, by {@see played()}.
  */
 final readonly class DbalSurveyAudienceQuery implements SurveyAudienceQueryInterface
 {
@@ -33,7 +34,7 @@ final readonly class DbalSurveyAudienceQuery implements SurveyAudienceQueryInter
 
     public function __construct(
         private Connection $connection,
-        private ClockInterface $clock,
+        private ActiveMembershipQueryInterface $memberships,
     ) {
     }
 
@@ -55,7 +56,7 @@ final readonly class DbalSurveyAudienceQuery implements SurveyAudienceQueryInter
     public function members(SurveyScope $scope): array
     {
         $rows = $this->audience($scope)
-            ->select(self::registrationColumn($scope).' AS registration_id', 'u.id AS user_id', 'u.display_name')
+            ->select((self::readsRegistrations($scope) ? 'r.id' : 'NULL').' AS registration_id', 'u.id AS user_id', 'u.display_name')
             ->orderBy('LOWER(u.display_name)')
             ->addOrderBy('u.id')
             ->executeQuery()
@@ -77,7 +78,7 @@ final readonly class DbalSurveyAudienceQuery implements SurveyAudienceQueryInter
             ->andWhere('p.user_id = u.id');
         // A community survey may reach accounts that never proved their address: they answer on the site, the
         // e-mail goes to verified addresses only (story 51.7).
-        $email = $scope->audience->needsEvent() ? 'u.email' : "CASE WHEN u.email_verified_at IS NULL THEN '' ELSE u.email END";
+        $email = self::readsRegistrations($scope) ? 'u.email' : "CASE WHEN u.email_verified_at IS NULL THEN '' ELSE u.email END";
         $qb = $this->audience($scope);
         $rows = $qb
             ->select('u.id AS user_id', 'u.display_name', $email.' AS email')
@@ -95,15 +96,16 @@ final readonly class DbalSurveyAudienceQuery implements SurveyAudienceQueryInter
         ], $rows);
     }
 
-    private static function registrationColumn(SurveyScope $scope): string
+    /** Whether the audience is read on the event's registrations (`r`), or on the accounts alone. */
+    private static function readsRegistrations(SurveyScope $scope): bool
     {
-        return $scope->audience->needsEvent() ? 'r.id' : 'NULL';
+        return null !== $scope->eventId && $scope->audience->needsEvent();
     }
 
     /** The accounts the audience takes in; the caller selects. */
     private function audience(SurveyScope $scope): QueryBuilder
     {
-        if (null !== $scope->eventId && $scope->audience->needsEvent()) {
+        if (null !== $scope->eventId && self::readsRegistrations($scope)) {
             return $this->eventAudience($scope->audience, $scope->eventId);
         }
 
@@ -114,18 +116,25 @@ final readonly class DbalSurveyAudienceQuery implements SurveyAudienceQueryInter
 
         switch ($scope->audience) {
             case SurveyAudience::Adherents:
-                $membership = $this->connection->createQueryBuilder()
-                    ->select('1')
-                    ->from('memberships', 'm')
-                    ->where('m.user_id = u.id')
-                    ->andWhere('m.status = :active_membership')
-                    ->andWhere('m.expires_at >= :now');
-                $qb->andWhere('EXISTS ('.$membership->getSQL().')')
-                    ->setParameter('active_membership', 'active')
-                    ->setParameter('now', $this->clock->now()->format('Y-m-d H:i:sP'));
+                // What an active membership is belongs to the Membership context.
+                $adherents = $this->memberships->allActiveMemberIds();
+                if ([] === $adherents) {
+                    $qb->andWhere('1 = 0');
+                    break;
+                }
+                $qb->andWhere($qb->expr()->in('u.id', ':adherents'))
+                    ->setParameter('adherents', $adherents, ArrayParameterType::STRING);
                 break;
             case SurveyAudience::Alumni:
-                $qb->andWhere('EXISTS ('.$this->alumniRegistration()->getSQL().')')
+                $alumni = $this->connection->createQueryBuilder()
+                    ->select('1')
+                    ->from('registration', 'ra')
+                    ->where('ra.user_id = u.id')
+                    ->andWhere('ra.event_id IN (:alumni_events)')
+                    ->andWhere('ra.status = :reserved')
+                    ->andWhere('ra.submitted_at IS NOT NULL')
+                    ->andWhere($this->played('ra'));
+                $qb->andWhere('EXISTS ('.$alumni->getSQL().')')
                     ->setParameter('alumni_events', $scope->audienceEventIds, ArrayParameterType::STRING)
                     ->setParameter('reserved', Registration::STATUS_RESERVED)
                     ->setParameter('launched', self::LAUNCHED, ArrayParameterType::STRING);
@@ -141,32 +150,25 @@ final readonly class DbalSurveyAudienceQuery implements SurveyAudienceQueryInter
     }
 
     /**
-     * A confirmed registration of the account on one of the audience events, that played: a slot in a launched
-     * session of its event, or any confirmed registration when that event never launched a session.
+     * Story 51.2: a confirmed registration played its event when it has a slot in a launched session of it, or when
+     * that event never launched a session. Uses the `:launched` parameter.
      */
-    private function alumniRegistration(): QueryBuilder
+    private function played(string $registration): string
     {
-        $played = $this->connection->createQueryBuilder()
+        $slot = $this->connection->createQueryBuilder()
             ->select('1')
             ->from('session_slot', 'slot')
             ->innerJoin('slot', 'session', 's', 's.id = slot.session_id')
-            ->where('slot.registration_id = ra.id')
-            ->andWhere('s.event_id = ra.event_id')
+            ->where(sprintf('slot.registration_id = %s.id', $registration))
+            ->andWhere(sprintf('s.event_id = %s.event_id', $registration))
             ->andWhere('s.status IN (:launched)');
         $anyLaunched = $this->connection->createQueryBuilder()
             ->select('1')
             ->from('session', 'sa')
-            ->where('sa.event_id = ra.event_id')
+            ->where(sprintf('sa.event_id = %s.event_id', $registration))
             ->andWhere('sa.status IN (:launched)');
 
-        return $this->connection->createQueryBuilder()
-            ->select('1')
-            ->from('registration', 'ra')
-            ->where('ra.user_id = u.id')
-            ->andWhere('ra.event_id IN (:alumni_events)')
-            ->andWhere('ra.status = :reserved')
-            ->andWhere('ra.submitted_at IS NOT NULL')
-            ->andWhere('(EXISTS ('.$played->getSQL().') OR NOT EXISTS ('.$anyLaunched->getSQL().'))');
+        return '(EXISTS ('.$slot->getSQL().') OR NOT EXISTS ('.$anyLaunched->getSQL().'))';
     }
 
     /** The active registrations of the event that the audience takes in, with their account. */
@@ -180,36 +182,11 @@ final readonly class DbalSurveyAudienceQuery implements SurveyAudienceQueryInter
             ->setParameter('event', $eventId)
             ->setParameter('reserved', Registration::STATUS_RESERVED);
         if (SurveyAudience::Participants === $audience) {
-            $qb->andWhere($qb->expr()->isNotNull('r.submitted_at'));
-            if ($this->anySessionLaunched($eventId)) {
-                $launched = $this->connection->createQueryBuilder()
-                    ->select('1')
-                    ->from('session_slot', 'slot')
-                    ->innerJoin('slot', 'session', 's', 's.id = slot.session_id')
-                    ->where('slot.registration_id = r.id')
-                    ->andWhere('s.event_id = r.event_id')
-                    ->andWhere('s.status IN (:launched)');
-                $qb->andWhere('EXISTS ('.$launched->getSQL().')')
-                    ->setParameter('launched', self::LAUNCHED, ArrayParameterType::STRING);
-            }
+            $qb->andWhere($qb->expr()->isNotNull('r.submitted_at'))
+                ->andWhere($this->played('r'))
+                ->setParameter('launched', self::LAUNCHED, ArrayParameterType::STRING);
         }
 
         return $qb;
-    }
-
-    private function anySessionLaunched(string $eventId): bool
-    {
-        $qb = $this->connection->createQueryBuilder();
-
-        return false !== $qb
-            ->select('1')
-            ->from('session', 's')
-            ->where($qb->expr()->eq('s.event_id', ':event'))
-            ->andWhere($qb->expr()->in('s.status', ':launched'))
-            ->setParameter('event', $eventId)
-            ->setParameter('launched', self::LAUNCHED, ArrayParameterType::STRING)
-            ->setMaxResults(1)
-            ->executeQuery()
-            ->fetchOne();
     }
 }

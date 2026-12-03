@@ -96,7 +96,6 @@ final readonly class ManageSurveys
     private function draftSurvey(?string $eventId, SurveyAudience $audience, SurveyDraft $draft, array $defaultPeriod, \DateTimeImmutable $now): string
     {
         [$defaultOpens, $defaultCloses] = $defaultPeriod;
-        $audienceEventIds = $this->knownEvents($draft->audienceEventIds ?? []);
 
         $survey = $this->attempt(static fn () => Survey::draft(
             self::newId($now),
@@ -110,8 +109,9 @@ final readonly class ManageSurveys
             null === $draft->opensAt ? $defaultOpens : self::moment($draft->opensAt),
             null === $draft->closesAt ? $defaultCloses : self::moment($draft->closesAt),
             $now,
-            $audienceEventIds,
+            $draft->audienceEventIds ?? [],
         ));
+        $this->assertKnownEvents($survey->getAudienceEventIds());
         $this->surveys->save($survey);
 
         return $survey->getId();
@@ -129,8 +129,10 @@ final readonly class ManageSurveys
         $opensAt = null === $draft->opensAt ? null : self::moment($draft->opensAt);
         $closesAt = null === $draft->closesAt ? null : self::moment($draft->closesAt);
         $now = $this->clock->now();
-        $audienceEventIds = null === $draft->audienceEventIds ? null : $this->knownEvents($draft->audienceEventIds);
-        $this->attempt(static fn () => $survey->revise($draft->title, $draft->intro, $audience, $draft->anonymous, $draft->sendEmail, $opensAt, $closesAt, $now, $audienceEventIds));
+        $this->attempt(static fn () => $survey->revise($draft->title, $draft->intro, $audience, $draft->anonymous, $draft->sendEmail, $opensAt, $closesAt, $now, $draft->audienceEventIds));
+        if (null !== $draft->audienceEventIds) {
+            $this->assertKnownEvents($survey->getAudienceEventIds());
+        }
         $this->surveys->save($survey);
     }
 
@@ -428,22 +430,19 @@ final readonly class ManageSurveys
     }
 
     /**
-     * Story 51.7: the events of an `alumni` audience must exist; how many and which audience takes them, the survey
-     * decides.
+     * Story 51.7: the events an `alumni` survey kept must exist. Checked after the survey took them: it has trimmed
+     * them, capped them at {@see Survey::MAX_AUDIENCE_EVENTS}, dropped them for any other audience and refused a change
+     * once published, so at most that many lookups run. Nothing is saved when one is unknown.
      *
      * @param list<string> $eventIds
-     *
-     * @return list<string>
      */
-    private function knownEvents(array $eventIds): array
+    private function assertKnownEvents(array $eventIds): void
     {
         foreach ($eventIds as $eventId) {
             if (null === $this->events->period($eventId)) {
                 throw new ValidationException(self::MESSAGES['survey_audience_events_invalid'], [], 'survey_audience_events_invalid');
             }
         }
-
-        return $eventIds;
     }
 
     private static function audience(string $value): SurveyAudience

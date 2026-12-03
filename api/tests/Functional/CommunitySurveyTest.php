@@ -8,6 +8,9 @@ use App\Identity\Domain\Entity\User;
 use App\Membership\Domain\Entity\Membership;
 use App\Sessions\Domain\Entity\Session;
 use App\Sessions\Domain\Entity\SessionSlot;
+use App\Surveys\Application\Query\SurveyAudienceQueryInterface;
+use App\Surveys\Application\Support\SurveyScope;
+use App\Surveys\Domain\Enum\SurveyAudience;
 use Doctrine\DBAL\Connection;
 
 /** Story 51.7: a survey with no event, to the community, a computed audience. */
@@ -120,9 +123,46 @@ final class CommunitySurveyTest extends FunctionalTestCase
         $this->client->jsonRequest('PATCH', '/api/v1/admin/surveys/'.$id, ['audienceEventIds' => [$first, $second]]);
         self::assertResponseStatusCodeSame(409);
         self::assertSame('survey_locked_field', $this->errorCode());
-        $this->client->jsonRequest('PATCH', '/api/v1/admin/surveys/'.$id, ['audienceEventIds' => [$first], 'title' => 'Nouveau titre']);
+        // The lock is said before an unknown event is looked up; the same events, spaced, are no change.
+        $this->client->jsonRequest('PATCH', '/api/v1/admin/surveys/'.$id, ['audienceEventIds' => [$first, 'unknown']]);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('survey_locked_field', $this->errorCode());
+        $this->client->jsonRequest('PATCH', '/api/v1/admin/surveys/'.$id, ['audienceEventIds' => [' '.$first.' '], 'title' => 'Nouveau titre']);
         self::assertResponseStatusCodeSame(204);
         self::assertSame([$first], $this->survey($id)['audienceEventIds']);
+    }
+
+    public function testEventIdsAreTrimmedCappedAndOnlyKeptForAlumni(): void
+    {
+        $this->loginAs($this->admin());
+        $event = $this->eventId('ArchiLAN 2');
+
+        $this->client->jsonRequest('POST', '/api/v1/admin/surveys', ['title' => 'T', 'audience' => 'alumni', 'audienceEventIds' => [' '.$event.' ']]);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame([$event], $this->survey($this->createdId())['audienceEventIds']);
+
+        // Over the cap: refused by the survey, before any event is looked up.
+        $many = array_map(static fn (int $i): string => 'e'.$i, range(1, 21));
+        $this->client->jsonRequest('POST', '/api/v1/admin/surveys', ['title' => 'T', 'audience' => 'alumni', 'audienceEventIds' => $many]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('survey_audience_events_invalid', $this->errorCode());
+
+        // Another audience drops the events, unknown or not.
+        $this->client->jsonRequest('POST', '/api/v1/admin/surveys', ['title' => 'T', 'audience' => 'members', 'audienceEventIds' => ['unknown']]);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame([], $this->survey($this->createdId())['audienceEventIds']);
+    }
+
+    public function testAnEventAudienceWithoutItsEventReachesNobody(): void
+    {
+        $audience = self::getContainer()->get(SurveyAudienceQueryInterface::class);
+        self::assertInstanceOf(SurveyAudienceQueryInterface::class, $audience);
+        $this->admin();
+        $scope = new SurveyScope(SurveyAudience::Registrants, null);
+
+        self::assertSame([], $audience->members($scope));
+        self::assertSame(0, $audience->size($scope));
+        self::assertSame([], $audience->unanswered($scope, 'survey'));
     }
 
     public function testEveryCommunityRouteIsForAdmins(): void

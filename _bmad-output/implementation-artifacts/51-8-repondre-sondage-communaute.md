@@ -58,5 +58,7 @@ afin que l'orga ait mon avis sans que j'aie à passer par un événement.
 - [ ] Page `/sondages/[surveyId]` et redirection des sondages d'événement (AC 2)
 - [ ] Page `/compte/sondages` + pastille du menu compte (AC 3)
 - [ ] Bandeau d'accueil (AC 4)
-- [ ] Mail / notification / push sans événement : gabarit et lien (AC 5)
+- [ ] Mail / notification / push sans événement : gabarit et lien (AC 5). Lever le verrou de 51.7 :
+      `SurveyAnnouncer::canAnnounce()` (passe */10 et relance 409 `survey_not_announced_yet`) et son test dans
+      `SurveyNoticesTest`
 - [ ] Tests et gates (AC 6)

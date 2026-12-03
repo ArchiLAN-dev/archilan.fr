@@ -54,6 +54,8 @@ framework:
             'App\Sessions\Application\Message\MeasureBalanceReportJob': async
             'App\GameSelection\Application\Message\RunSizeSearchStepJob': async
             'App\Communications\Application\Message\SurveyNoticeMessage': async
+            # Story 51.7: one job per member told about a survey (bell, devices, e-mail).
+            'App\Surveys\Application\Message\NotifySurveyRecipientJob': async
             'App\Communications\Application\Message\PasswordResetMessage': async
             'App\Communications\Application\Message\EmailConfirmationMessage': async
             'App\Communications\Application\Message\SessionRunningMessage': async

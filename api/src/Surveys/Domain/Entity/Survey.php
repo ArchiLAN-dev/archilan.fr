@@ -65,7 +65,7 @@ final class Survey
         #[ORM\Column(name: 'last_reminded_at', type: 'datetimetz_immutable', nullable: true)]
         private ?\DateTimeImmutable $lastRemindedAt = null,
         /** @var list<string> story 51.7: the events whose participants an `alumni` survey speaks to */
-        #[ORM\Column(name: 'audience_event_ids', type: 'json', options: ['default' => '[]'])]
+        #[ORM\Column(name: 'audience_event_ids', type: 'json', options: ['default' => '[]', 'jsonb' => true])]
         private array $audienceEventIds = [],
     ) {
     }
@@ -391,7 +391,7 @@ final class Survey
      */
     private static function sortedIds(array $ids): array
     {
-        $ids = array_values(array_unique($ids));
+        $ids = array_values(array_unique(array_filter(array_map(trim(...), $ids), static fn (string $id): bool => '' !== $id)));
         sort($ids);
 
         return $ids;

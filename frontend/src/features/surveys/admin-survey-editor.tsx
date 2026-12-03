@@ -71,7 +71,8 @@ export function AdminSurveyEditor({ survey }: { survey: AdminSurvey }) {
   const { error, pending, run } = useSurveyAction(survey);
   const [confirm, setConfirm] = useState<"publish" | "delete" | null>(null);
   const published = survey.status === "published";
-  const largeMailing = survey.sendEmail && survey.audienceSize > LARGE_MAILING;
+  // Story 51.7: only a community survey can reach every account; an event's survey keeps its plain confirmation.
+  const largeMailing = isLargeMailing(survey);
 
   async function move(index: number, delta: -1 | 1) {
     const ids = survey.questions.map((question) => question.id);
@@ -127,7 +128,7 @@ export function AdminSurveyEditor({ survey }: { survey: AdminSurvey }) {
       )}
 
       <ConfirmDialog
-        confirmLabel={largeMailing ? `Publier et prévenir ${survey.audienceSize} comptes` : "Publier"}
+        confirmLabel={largeMailing ? `Publier pour ${survey.audienceSize} comptes` : "Publier"}
         description={publishNotice(survey)}
         onConfirm={() => {
           void run(() => publishSurvey(survey.id)).then(() => setConfirm(null));
@@ -167,13 +168,17 @@ export function publishNotice(survey: AdminSurvey): string {
     return `Il apparaîtra sur la page de l'événement pour le public « ${audience} » pendant sa période. ${fixed}`;
   }
   const reach = `Il s'adresse à « ${audience} », soit ${survey.audienceSize} compte${survey.audienceSize > 1 ? "s" : ""} aujourd'hui.`;
-  const mail =
-    survey.sendEmail && survey.audienceSize > LARGE_MAILING
-      ? ` Un mail partira à chacun d'eux à l'ouverture (adresses vérifiées seulement) : c'est un envoi massif.`
-      : survey.sendEmail
-        ? " Un mail partira à l'ouverture."
-        : " Pas de mail : seulement la notification sur le site.";
+  const mail = isLargeMailing(survey)
+    ? " Un mail partira à l'ouverture à ceux dont l'adresse est vérifiée : c'est un envoi massif."
+    : survey.sendEmail
+      ? " Un mail partira à l'ouverture aux adresses vérifiées."
+      : " Pas de mail : seulement la notification sur le site.";
   return `${reach}${mail} ${fixed}`;
+}
+
+/** A community survey with the e-mail on, whose audience is above {@link LARGE_MAILING} accounts (verified or not). */
+export function isLargeMailing(survey: AdminSurvey): boolean {
+  return survey.eventId === null && survey.sendEmail && survey.audienceSize > LARGE_MAILING;
 }
 
 type Run = (action: () => Promise<MutationResult>) => Promise<boolean>;

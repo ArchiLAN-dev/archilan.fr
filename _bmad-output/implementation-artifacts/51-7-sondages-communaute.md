@@ -96,12 +96,19 @@ afin de poser une question à la communauté sans passer par Discord.
   - `alumni` : 1 à 20 événements (`survey_audience_events_invalid`), participant = place dans une session lancée,
     ou inscription réservée et soumise si l'événement n'a lancé aucune session (définition 51.2) ;
   - vue « Par membre » : nom affiché sans lien (les réponses ne portent pas le slug du profil) ;
-  - la notification et le push d'un sondage communauté mènent à `/sondages/{id}`, page livrée par 51.8 : **51.7 ne
-    part pas en release sans 51.8**.
+  - la notification et le push d'un sondage communauté mènent à `/sondages/{id}`, page livrée par 51.8. En attendant,
+    `SurveyAnnouncer::canAnnounce()` retient l'annonce d'un sondage communauté : la passe */10 le saute sans marquer
+    l'ouverture, la relance à la main renvoie 409 `survey_not_announced_yet`. 51.7 peut donc partir seule ; 51.8 lève
+    ce verrou et l'ouverture part à la première passe ;
+  - une annonce envoie un `NotifySurveyRecipientJob` (async) par destinataire : cloche, appareils et mail par membre,
+    retentés un par un, la passe reste courte même pour tous les comptes ;
+  - le public `adherents` lit `ActiveMembershipQueryInterface::allActiveMemberIds()` (la règle d'adhésion reste dans
+    Membership), un participant est décidé par un seul prédicat partagé avec les sondages d'événement ;
+  - `audience_event_ids` en JSONB (mapping `jsonb: true`), migration `Version20261123100006`.
 
 - **Délivrabilité** : un envoi `members` part à tous les comptes par OVH en @dyosis.com (mémoire
   `email_deliverability`). Le mail reste une option du sondage (`sendEmail`) ; les envois passent par Messenger, un
-  message par destinataire, comme 51.3. Ne pas lancer de campagne `members` avec mail avant d'en parler à Jean.
+  job par destinataire (`NotifySurveyRecipientJob`). Ne pas lancer de campagne `members` avec mail avant d'en parler à Jean.
 - Participation : `SurveyParticipation` est déjà clé par membre et sondage, rien à changer pour l'anonymat.
 - DDD : `Surveys` ne lit ni `Membership` ni `Registrations` en direct dans l'Application ; passer par l'adapter DBAL
   en Infrastructure comme `DbalSurveyAudienceQuery` aujourd'hui.
