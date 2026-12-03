@@ -32,6 +32,24 @@ final class PersonalRunPatchFilterTest extends TestCase
         ));
     }
 
+    public function testMatchesHyphenSeparatedApFilename(): void
+    {
+        // Super Smash Bros. Melee names its patch "AP-{seed}-P{n}-{slot}.zip" (hyphens, not underscores).
+        self::assertTrue(PersonalRunPatchController::belongsToOwnSlot(
+            'AP-06165412102109139580-P21-millay_SSB.zip',
+            ['millay_SSB'],
+        ));
+    }
+
+    public function testHyphenSeparatedFilenameDoesNotMatchAnotherSlot(): void
+    {
+        self::assertFalse(PersonalRunPatchController::belongsToOwnSlot(
+            'AP-06165412102109139580-P21-millay_SSB.zip',
+            ['millay_SS'],
+            ['millay_SS', 'millay_SSB'],
+        ));
+    }
+
     public function testPrefixMatchRequiresAnUnderscoreBoundary(): void
     {
         // "masterkafey_SH" must NOT match a file for slot "masterkafey_SHA": the next char after the
