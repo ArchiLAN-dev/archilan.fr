@@ -178,23 +178,9 @@ final class SurveyNoticesTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(204);
         $this->client->getCookieJar()->clear();
 
-        // Story 51.7: the answer page comes with 51.8; until then the pass and the manual reminder wait, nothing is marked.
+        // Story 51.8 lifted the 51.7 lock: the pass tells everyone, the admin included; the unverified address gets no
+        // e-mail. A second pass tells no one again.
         $this->runPassAt('2027-01-01T00:00:00+00:00');
-        self::assertSame([], $this->notifier->sent);
-        $this->loginAs($this->admin);
-        $this->client->request('POST', '/api/v1/admin/surveys/'.$id.'/remind');
-        self::assertResponseStatusCodeSame(409);
-        self::assertSame('survey_not_announced_yet', $this->errorCode());
-        $this->client->request('GET', '/api/v1/admin/surveys/'.$id);
-        $view = $this->decodedJsonResponse()['data'] ?? null;
-        self::assertIsArray($view);
-        self::assertArrayHasKey('openingNotifiedAt', $view);
-        self::assertNull($view['openingNotifiedAt']);
-        self::assertArrayHasKey('lastRemindedAt', $view);
-        self::assertNull($view['lastRemindedAt']);
-
-        // Once announced: everyone is told, the admin included; the unverified address gets no e-mail.
-        $this->announce($id);
         self::assertCount(6, $this->notifier->sent);
         self::assertArrayHasKey('eventId', $this->notifier->sent[0]['payload']);
         self::assertNull($this->notifier->sent[0]['payload']['eventId']);
@@ -207,6 +193,9 @@ final class SurveyNoticesTest extends FunctionalTestCase
         }
         sort($mailed);
         self::assertSame(['admin@example.org', 'alice@example.org', 'bob@example.org', 'chloe@example.org', 'dave@example.org'], $mailed);
+
+        $this->runPassAt('2027-01-01T00:10:00+00:00');
+        self::assertCount(6, $this->notifier->sent);
     }
 
     /** @return array{id: string, question: string} */
@@ -262,21 +251,6 @@ final class SurveyNoticesTest extends FunctionalTestCase
         $handler = new NotifySurveysHandler($surveys, $announcer, new MockClock(new \DateTimeImmutable($now)));
         $handler(new NotifySurveysMessage());
         $this->entityManager->clear();
-    }
-
-    private function announce(string $surveyId): void
-    {
-        $container = self::getContainer();
-        $surveys = $container->get(SurveyRepositoryInterface::class);
-        $audience = $container->get(SurveyAudienceQueryInterface::class);
-        $events = $container->get(SurveyEventInterface::class);
-        self::assertInstanceOf(SurveyRepositoryInterface::class, $surveys);
-        self::assertInstanceOf(SurveyAudienceQueryInterface::class, $audience);
-        self::assertInstanceOf(SurveyEventInterface::class, $events);
-        $survey = $surveys->find($surveyId);
-        self::assertNotNull($survey);
-
-        new SurveyAnnouncer($audience, $events, $this->bus(), new NullLogger(), 'https://archilan.test')->announce($survey, false);
     }
 
     public function record(object $message): void

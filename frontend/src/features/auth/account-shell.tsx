@@ -6,6 +6,7 @@ import { DEFAULT_STALE_TIME } from "@/lib/query-client";
 import { fetchMyCommunityProfile } from "@/features/community/community-profile-api";
 import { fetchFriends } from "@/features/community/community-friends-api";
 import { getAccountMembership } from "@/features/payments/membership-api";
+import { fetchMemberSurveys, MEMBER_SURVEYS_KEY, surveysToAnswer } from "@/features/surveys/surveys-api";
 import { fetchAccountProfile, fetchAccountRegistrations } from "./auth-api";
 import { accountRoleLabel } from "./account-role";
 import { AccountNav } from "./account-nav";
@@ -54,11 +55,19 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
     retry: false,
   });
 
+  const { data: surveys } = useQuery({
+    queryKey: MEMBER_SURVEYS_KEY,
+    queryFn: fetchMemberSurveys,
+    staleTime: DEFAULT_STALE_TIME,
+    retry: false,
+  });
+
   const profile: Profile | null = profileData ?? null;
   const avatarUrl = communityProfile?.avatarUrl ?? null;
   const loading = loadingProfile || loadingCommunity;
   const pendingFriends = friends ? friends.incoming.length : undefined;
   const registrationsCount = registrations ? registrations.length : undefined;
+  const surveysWaiting = surveys ? surveysToAnswer(surveys).length : undefined;
 
   // `grid-cols-1` bounds the column to the screen: an implicit track grows to the identity card's
   // min-content and made every `/compte/*` page scroll sideways on a phone.
@@ -112,7 +121,7 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
 
       {/* Sidebar + active section */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[13rem_1fr] md:items-start">
-        <AccountNav pendingFriends={pendingFriends} registrationsCount={registrationsCount} />
+        <AccountNav pendingFriends={pendingFriends} registrationsCount={registrationsCount} surveysToAnswer={surveysWaiting} />
         <div className="min-w-0">{children}</div>
       </div>
     </div>
