@@ -48,6 +48,31 @@ final class MySurveysTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(401);
     }
 
+    public function testAGroupSurveyIsListedToTheGroupsMembersOnly(): void
+    {
+        $admin = $this->createUser('admin@example.org', ['ROLE_USER', 'ROLE_ADMIN'], 'Jean');
+        $inGroup = $this->createUser('in@example.org', displayName: 'Dedans');
+        $outside = $this->createUser('out@example.org', displayName: 'Dehors');
+        $this->loginAs($admin);
+        $this->client->jsonRequest('POST', '/api/v1/admin/member-groups', ['name' => 'Bêta-testeurs']);
+        self::assertResponseStatusCodeSame(201);
+        $groupId = $this->createdId();
+        $this->client->request('PUT', '/api/v1/admin/member-groups/'.$groupId.'/members/'.$inGroup->getId());
+        self::assertResponseIsSuccessful();
+        $this->client->jsonRequest('POST', '/api/v1/admin/surveys', ['title' => 'Pour le groupe', 'audience' => 'group', 'audienceGroupId' => $groupId, 'opensAt' => self::OPEN, 'closesAt' => self::CLOSE]);
+        self::assertResponseStatusCodeSame(201);
+        $id = $this->createdId();
+        $this->client->jsonRequest('POST', '/api/v1/admin/surveys/'.$id.'/questions', ['kind' => 'rating', 'label' => 'Une note ?', 'required' => true]);
+        self::assertResponseStatusCodeSame(201);
+        $this->client->request('POST', '/api/v1/admin/surveys/'.$id.'/publish');
+        self::assertResponseStatusCodeSame(204);
+
+        $this->loginAs($inGroup);
+        self::assertSame([$id], array_column($this->mine(), 'id'));
+        $this->loginAs($outside);
+        self::assertSame([], $this->mine());
+    }
+
     public function testAnAnsweredSurveyStaysListedThirtyDaysAfterItCloses(): void
     {
         $admin = $this->createUser('admin@example.org', ['ROLE_USER', 'ROLE_ADMIN'], 'Jean');
