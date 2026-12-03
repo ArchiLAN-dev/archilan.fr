@@ -5,6 +5,16 @@ Toutes les versions notables d'archilan.fr sont documentées dans ce fichier.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 projet adopte le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [1.1.4] - 2026-12-03
+
+Images de l'API reconstruites. Aucune migration, aucune variable d'environnement. **Les images `api-web` et `api-worker`
+changent** ; la 1.1.3 n'a pas d'images publiées (scan Trivy bloquant), déployer la 1.1.4 à sa place.
+
+### Sécurité
+
+- **Paquets Alpine des images de l'API** : busybox (CVE-2026-140044), OpenSSL (CVE-2026-107494, CVE-2026-124709) et
+  libxml2 (CVE-2026-11979, CVE-2026-86138 à 86143) passent aux versions corrigées.
+
 ## [1.1.3] - 2026-12-03
 
 Correctif d'une erreur remontée par Bugsink. Aucune migration, aucune variable d'environnement. **L'image `api-worker`
