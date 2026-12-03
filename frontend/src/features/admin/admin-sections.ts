@@ -45,12 +45,24 @@ export const ADMIN_SECTIONS = {
       { href: "/admin/annonces", label: "Annonces" },
       // Story 53.5: the help guides of /aide and of the registrant space.
       { href: "/admin/aide", label: "Guides d'aide" },
+      // Story 51.7: the surveys with no event, to the community.
+      { href: "/admin/sondages", label: "Sondages" },
     ],
   },
   // Story 45.1: the partners of the association.
   partners: { key: "partners", label: "Partenaires", icon: Handshake, href: "/admin/partenaires" },
   games: { key: "games", label: "Jeux", icon: Gamepad2, href: "/admin/jeux" },
-  users: { key: "users", label: "Utilisateurs", icon: Users, href: "/admin/utilisateurs" },
+  users: {
+    key: "users",
+    label: "Utilisateurs",
+    icon: Users,
+    href: "/admin/utilisateurs",
+    tabs: [
+      { href: "/admin/utilisateurs", label: "Comptes" },
+      // Story 51.9: the admin groups of members, the audience of a community survey.
+      { href: "/admin/groupes", label: "Groupes" },
+    ],
+  },
   memberships: { key: "memberships", label: "Adhésions", icon: CreditCard, href: "/admin/adhesions" },
   rewards: {
     key: "rewards",

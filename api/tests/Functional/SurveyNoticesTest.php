@@ -6,7 +6,9 @@ namespace App\Tests\Functional;
 
 use App\Communications\Application\Message\SurveyNoticeMessage;
 use App\Identity\Domain\Entity\User;
+use App\Surveys\Application\Handler\NotifySurveyRecipientJobHandler;
 use App\Surveys\Application\Handler\NotifySurveysHandler;
+use App\Surveys\Application\Message\NotifySurveyRecipientJob;
 use App\Surveys\Application\Message\NotifySurveysMessage;
 use App\Surveys\Application\Port\SurveyEventInterface;
 use App\Surveys\Application\Query\SurveyAudienceQueryInterface;
@@ -18,6 +20,7 @@ use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /** Story 51.3: a survey's audience is told it opened, then reminded once; an admin may remind by hand. */
 final class SurveyNoticesTest extends FunctionalTestCase
@@ -129,11 +132,13 @@ final class SurveyNoticesTest extends FunctionalTestCase
         self::assertIsArray($data);
         self::assertSame(3, $data['recipients'] ?? null);
         self::assertIsString($data['lastRemindedAt'] ?? null);
+        $this->runRecipientJobs();
         self::assertSame(3, $this->notificationRows('survey_reminder'));
 
         $this->client->request('POST', '/api/v1/admin/surveys/'.$survey['id'].'/remind');
         self::assertResponseStatusCodeSame(429);
         self::assertSame('survey_remind_too_soon', $this->errorCode());
+        $this->runRecipientJobs();
         self::assertSame(3, $this->notificationRows('survey_reminder'));
 
         // The opening notice is not sent on top of a manual reminder.
@@ -158,6 +163,39 @@ final class SurveyNoticesTest extends FunctionalTestCase
         $this->client->request('POST', '/api/v1/admin/surveys/'.$survey['id'].'/remind');
         self::assertResponseStatusCodeSame(409);
         self::assertSame('survey_closed', $this->errorCode());
+    }
+
+    public function testACommunitySurveyTellsEveryoneAndMailsOnlyVerifiedAddresses(): void
+    {
+        $this->members['eve'] = $this->createUser('eve@example.org', ['ROLE_USER'], 'Eve', emailVerified: false);
+        $this->loginAs($this->admin);
+        $this->client->jsonRequest('POST', '/api/v1/admin/surveys', ['title' => 'Ton avis', 'sendEmail' => true, 'opensAt' => self::OPEN, 'closesAt' => self::CLOSE]);
+        self::assertResponseStatusCodeSame(201);
+        $id = $this->createdId();
+        $this->client->jsonRequest('POST', '/api/v1/admin/surveys/'.$id.'/questions', ['kind' => 'text', 'label' => 'Un mot ?', 'required' => true]);
+        self::assertResponseStatusCodeSame(201);
+        $this->client->request('POST', '/api/v1/admin/surveys/'.$id.'/publish');
+        self::assertResponseStatusCodeSame(204);
+        $this->client->getCookieJar()->clear();
+
+        // Story 51.8 lifted the 51.7 lock: the pass tells everyone, the admin included; the unverified address gets no
+        // e-mail. A second pass tells no one again.
+        $this->runPassAt('2027-01-01T00:00:00+00:00');
+        self::assertCount(6, $this->notifier->sent);
+        self::assertArrayHasKey('eventId', $this->notifier->sent[0]['payload']);
+        self::assertNull($this->notifier->sent[0]['payload']['eventId']);
+        $mailed = [];
+        foreach ($this->mails as $mail) {
+            self::assertInstanceOf(SurveyNoticeMessage::class, $mail);
+            self::assertSame('', $mail->eventTitle);
+            self::assertSame('https://archilan.test/sondages/'.$id, $mail->answerUrl);
+            $mailed[] = $mail->userEmail;
+        }
+        sort($mailed);
+        self::assertSame(['admin@example.org', 'alice@example.org', 'bob@example.org', 'chloe@example.org', 'dave@example.org'], $mailed);
+
+        $this->runPassAt('2027-01-01T00:10:00+00:00');
+        self::assertCount(6, $this->notifier->sent);
     }
 
     /** @return array{id: string, question: string} */
@@ -209,7 +247,27 @@ final class SurveyNoticesTest extends FunctionalTestCase
         self::assertInstanceOf(SurveyAudienceQueryInterface::class, $audience);
         self::assertInstanceOf(SurveyEventInterface::class, $events);
 
-        $bus = new readonly class($this) implements MessageBusInterface {
+        $announcer = new SurveyAnnouncer($audience, $events, $this->bus(), new NullLogger(), 'https://archilan.test');
+        $handler = new NotifySurveysHandler($surveys, $announcer, new MockClock(new \DateTimeImmutable($now)));
+        $handler(new NotifySurveysMessage());
+        $this->entityManager->clear();
+    }
+
+    public function record(object $message): void
+    {
+        // Story 51.7: the announcer sends one job per member; run it here, as the worker would.
+        if ($message instanceof NotifySurveyRecipientJob) {
+            new NotifySurveyRecipientJobHandler($this->notifier, $this->bus())($message);
+
+            return;
+        }
+        $this->mails[] = $message;
+    }
+
+    /** A bus that hands every message to {@see record()}. */
+    private function bus(): MessageBusInterface
+    {
+        return new readonly class($this) implements MessageBusInterface {
             public function __construct(private SurveyNoticesTest $test)
             {
             }
@@ -221,16 +279,23 @@ final class SurveyNoticesTest extends FunctionalTestCase
                 return new Envelope($message, $stamps);
             }
         };
-
-        $announcer = new SurveyAnnouncer($audience, $events, $this->notifier, $bus, new NullLogger(), 'https://archilan.test');
-        $handler = new NotifySurveysHandler($surveys, $announcer, new MockClock(new \DateTimeImmutable($now)));
-        $handler(new NotifySurveysMessage());
-        $this->entityManager->clear();
     }
 
-    public function record(object $message): void
+    /** Runs the recipient jobs an HTTP call left on the async transport, with the real notifier. */
+    private function runRecipientJobs(): void
     {
-        $this->mails[] = $message;
+        $container = self::getContainer();
+        $transport = $container->get('messenger.transport.async');
+        $handler = $container->get(NotifySurveyRecipientJobHandler::class);
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+        self::assertInstanceOf(NotifySurveyRecipientJobHandler::class, $handler);
+        foreach ($transport->getSent() as $envelope) {
+            $job = $envelope->getMessage();
+            if ($job instanceof NotifySurveyRecipientJob) {
+                $handler($job);
+            }
+        }
+        $transport->reset();
     }
 
     /** @return list<array{0: string, 1: string}> */

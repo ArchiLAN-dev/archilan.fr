@@ -42,7 +42,7 @@ final class SentryEventScrubberTest extends TestCase
             'data' => ['password' => 'hunter2'],
         ]);
 
-        $scrubbed = (new SentryEventScrubber())($event, null);
+        $scrubbed = new SentryEventScrubber()($event, null);
 
         self::assertNotNull($scrubbed);
         self::assertSame(['method' => 'POST', 'url' => 'https://api.archilan.fr/api/v1/internal/sessions/abc/feed-push'], $scrubbed->getRequest());
@@ -55,7 +55,7 @@ final class SentryEventScrubberTest extends TestCase
         $event->setExceptions([new ExceptionDataBag(new \RuntimeException('no account for bob.x+tag@mail.example.fr'))]);
         $event->setExtra(['monolog.context' => ['email' => 'carol@example.org', 'userId' => 'u1', 'nested' => ['to' => 'dave@example.org']]]);
 
-        $scrubbed = (new SentryEventScrubber())($event, null);
+        $scrubbed = new SentryEventScrubber()($event, null);
 
         self::assertNotNull($scrubbed);
         self::assertSame('Mail to [email] failed', $scrubbed->getMessage());
@@ -70,7 +70,7 @@ final class SentryEventScrubberTest extends TestCase
         $event = Event::createEvent();
         $event->setExceptions([new ExceptionDataBag(new \RuntimeException('boom'), new Stacktrace([$frame]))]);
 
-        $scrubbed = (new SentryEventScrubber())($event, null);
+        $scrubbed = new SentryEventScrubber()($event, null);
 
         self::assertNotNull($scrubbed);
         self::assertSame([], $scrubbed->getExceptions()[0]->getStacktrace()?->getFrames()[0]->getVars());
@@ -84,7 +84,7 @@ final class SentryEventScrubberTest extends TestCase
         $event->setBreadcrumb([new Breadcrumb(Breadcrumb::LEVEL_INFO, Breadcrumb::TYPE_HTTP, 'http', 'GET carol@example.org', ['url' => 'https://x/reset?token=abc'])]);
         $event->setExtra(['monolog.context' => ['user' => new \ArrayObject(['email' => 'dave@example.org'])]]);
 
-        $scrubbed = (new SentryEventScrubber())($event, null);
+        $scrubbed = new SentryEventScrubber()($event, null);
 
         self::assertNotNull($scrubbed);
         self::assertSame(['[email]'], $scrubbed->getMessageParams());

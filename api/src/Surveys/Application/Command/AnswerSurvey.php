@@ -9,6 +9,7 @@ use App\Shared\Application\Exception\ForbiddenException;
 use App\Shared\Application\Exception\NotFoundException;
 use App\Shared\Application\Exception\ValidationException;
 use App\Surveys\Application\Support\SurveyGate;
+use App\Surveys\Application\Support\SurveyScope;
 use App\Surveys\Domain\Entity\SurveyAnswer;
 use App\Surveys\Domain\Entity\SurveyParticipation;
 use App\Surveys\Domain\Entity\SurveyQuestion;
@@ -52,7 +53,7 @@ final readonly class AnswerSurvey
     {
         $survey = $this->surveys->find($surveyId) ?? throw new NotFoundException('Sondage introuvable.', 'survey_not_found');
         $now = $this->clock->now();
-        $this->gate->assertAnswerable($survey->isPublished(), $survey->getOpensAt(), $survey->getClosesAt(), $survey->getAudience(), $survey->getEventId(), $userId, $now);
+        $this->gate->assertAnswerable($survey->isPublished(), $survey->getOpensAt(), $survey->getClosesAt(), SurveyScope::of($survey), $userId, $now);
 
         $questions = $this->surveys->questionsOf($surveyId);
         $offered = [];

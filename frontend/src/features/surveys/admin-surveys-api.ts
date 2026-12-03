@@ -5,8 +5,10 @@ import { hasBooleanProp, hasNullableNumberProp, hasNullableStringProp, hasNumber
 
 import type { QuestionKind, SurveyAnswer } from "./surveys-api";
 
-/** Stories 51.1 and 51.4: the admin side of the surveys. */
-export type SurveyAudience = "registration" | "registrants" | "participants";
+/** Stories 51.1 and 51.4: the admin side of the surveys. Story 51.7: a survey with no event speaks to the community. */
+export type EventSurveyAudience = "registration" | "registrants" | "participants";
+export type CommunitySurveyAudience = "members" | "adherents" | "alumni" | "group";
+export type SurveyAudience = EventSurveyAudience | CommunitySurveyAudience;
 export type SurveyStatus = "draft" | "published";
 
 export type AdminSurveySummary = {
@@ -26,10 +28,17 @@ export type AdminQuestion = { id: string; kind: QuestionKind; label: string; req
 
 export type AdminSurvey = {
   id: string;
-  eventId: string;
+  /** null for a community survey (story 51.7). */
+  eventId: string | null;
   title: string;
   intro: string;
   audience: SurveyAudience;
+  /** Story 51.7: the events whose participants an `alumni` survey speaks to. */
+  audienceEventIds: string[];
+  /** Story 51.9: the admin group a `group` survey speaks to, null for any other audience. */
+  audienceGroupId: string | null;
+  /** Story 51.7: how many accounts the audience has now. */
+  audienceSize: number;
   anonymous: boolean;
   sendEmail: boolean;
   status: SurveyStatus;
@@ -60,7 +69,7 @@ export type QuestionResult = {
 
 export type SurveyResults = {
   surveyId: string;
-  eventId: string;
+  eventId: string | null;
   title: string;
   anonymous: boolean;
   status: SurveyStatus;
@@ -79,7 +88,8 @@ export type RespondentAnswers = {
   answers: SurveyAnswer[];
 };
 
-export type NonRespondent = { userId: string; registrationId: string; displayName: string };
+/** The registration is null for a community survey (story 51.7). */
+export type NonRespondent = { userId: string; registrationId: string | null; displayName: string };
 
 export type LabelledAnswer = { question: string; kind: QuestionKind; choices: string[]; text: string | null; rating: number | null };
 
@@ -90,6 +100,8 @@ export type SurveyFields = {
   title?: string;
   intro?: string;
   audience?: SurveyAudience;
+  audienceEventIds?: string[];
+  audienceGroupId?: string;
   anonymous?: boolean;
   sendEmail?: boolean;
   opensAt?: string;
@@ -109,7 +121,20 @@ export const AUDIENCE_LABELS: Record<SurveyAudience, string> = {
   registration: "À l'inscription",
   registrants: "Inscrits",
   participants: "Participants",
+  members: "Tout le monde",
+  adherents: "Adhérents à jour",
+  alumni: "Anciens participants",
+  group: "Groupe de membres",
 };
+
+export const COMMUNITY_AUDIENCES: CommunitySurveyAudience[] = ["members", "adherents", "alumni", "group"];
+
+/** Story 51.7: above this audience, publishing with the e-mail on asks the admin to confirm. */
+export const LARGE_MAILING = 100;
+
+export function isCommunityAudience(audience: SurveyAudience): audience is CommunitySurveyAudience {
+  return audience === "members" || audience === "adherents" || audience === "alumni";
+}
 
 export const KIND_LABELS: Record<QuestionKind, string> = {
   single: "Choix unique",
@@ -121,6 +146,8 @@ export const KIND_LABELS: Record<QuestionKind, string> = {
 export function adminSurveysKey(eventId: string) {
   return ["admin-surveys", eventId] as const;
 }
+
+export const communitySurveysKey = ["admin-community-surveys"] as const;
 
 export function adminSurveyKey(surveyId: string) {
   return ["admin-survey", surveyId] as const;
@@ -142,7 +169,7 @@ export function registrationSurveysKey(registrationId: string) {
   return ["admin-registration-surveys", registrationId] as const;
 }
 
-const AUDIENCES: readonly string[] = ["registration", "registrants", "participants"];
+const AUDIENCES: readonly string[] = ["registration", "registrants", "participants", "members", "adherents", "alumni", "group"];
 const STATUSES: readonly string[] = ["draft", "published"];
 const KINDS: readonly string[] = ["single", "multiple", "text", "rating"];
 
@@ -209,11 +236,15 @@ export function isAdminSurvey(v: unknown): v is AdminSurvey {
   return (
     isObject(v) &&
     hasStringProp(v, "id") &&
-    hasStringProp(v, "eventId") &&
+    hasNullableStringProp(v, "eventId") &&
     hasStringProp(v, "title") &&
     hasStringProp(v, "intro") &&
     "audience" in v &&
     isAudience(v.audience) &&
+    "audienceEventIds" in v &&
+    isStringList(v.audienceEventIds) &&
+    hasNullableStringProp(v, "audienceGroupId") &&
+    hasNumberProp(v, "audienceSize") &&
     hasBooleanProp(v, "anonymous") &&
     hasBooleanProp(v, "sendEmail") &&
     "status" in v &&
@@ -260,7 +291,7 @@ export function isSurveyResults(v: unknown): v is SurveyResults {
   return (
     isObject(v) &&
     hasStringProp(v, "surveyId") &&
-    hasStringProp(v, "eventId") &&
+    hasNullableStringProp(v, "eventId") &&
     hasStringProp(v, "title") &&
     hasBooleanProp(v, "anonymous") &&
     "status" in v &&
@@ -300,7 +331,7 @@ export function isRespondentAnswers(v: unknown): v is RespondentAnswers {
 }
 
 export function isNonRespondent(v: unknown): v is NonRespondent {
-  return isObject(v) && hasStringProp(v, "userId") && hasStringProp(v, "registrationId") && hasStringProp(v, "displayName");
+  return isObject(v) && hasStringProp(v, "userId") && hasNullableStringProp(v, "registrationId") && hasStringProp(v, "displayName");
 }
 
 function isLabelledAnswer(v: unknown): v is LabelledAnswer {
@@ -377,6 +408,11 @@ export function fetchAdminSurveys(eventId: string): Promise<AdminSurveySummary[]
   return readList(`${env.apiBaseUrl}/admin/events/${eventId}/surveys`, isAdminSurveySummary);
 }
 
+/** Story 51.7: the surveys with no event. */
+export function fetchCommunitySurveys(): Promise<AdminSurveySummary[] | null> {
+  return readList(`${env.apiBaseUrl}/admin/surveys`, isAdminSurveySummary);
+}
+
 export function fetchAdminSurvey(surveyId: string): Promise<AdminSurvey | null> {
   return readOne(`${env.apiBaseUrl}/admin/surveys/${surveyId}`, isAdminSurvey);
 }
@@ -399,6 +435,11 @@ export function fetchRegistrationSurveys(eventId: string, registrationId: string
 
 export function createSurvey(eventId: string, fields: SurveyFields): Promise<MutationResult> {
   return mutate("POST", `/admin/events/${eventId}/surveys`, fields);
+}
+
+/** Story 51.7: a survey with no event. */
+export function createCommunitySurvey(fields: SurveyFields): Promise<MutationResult> {
+  return mutate("POST", "/admin/surveys", fields);
 }
 
 export function reviseSurvey(surveyId: string, fields: SurveyFields): Promise<MutationResult> {

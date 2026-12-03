@@ -10,9 +10,11 @@ import { fetchAuthProbe } from "@/features/events/events-api";
 import { surveyClosing } from "./event-survey-banner";
 import {
   fetchSurveyForm,
+  MEMBER_SURVEYS_KEY,
   mySurveysKey,
   submitSurveyResponse,
   SURVEY_TEXT_MAX,
+  surveyAnswerPath,
   surveyFormKey,
   type FormQuestion,
   type SurveyAnswer,
@@ -23,17 +25,23 @@ type Answers = Partial<Record<string, SurveyAnswer>>;
 
 const RATINGS = [1, 2, 3, 4, 5] as const;
 
-/** Story 51.2: the page where a member answers a survey. A visitor is sent to log in first. */
-export function SurveyResponseGate({ params }: { params: Promise<{ eventSlug: string; surveyId: string }> }) {
+type BackLink = { href: string; label: string };
+
+/**
+ * Story 51.2: the page where a member answers a survey. A visitor is sent to log in first. Story 51.8: without an
+ * event slug, the page of a community survey (`/sondages/{id}`); an event survey reached there goes to its own page.
+ */
+export function SurveyResponseGate({ params }: { params: Promise<{ eventSlug?: string; surveyId: string }> }) {
   const router = useRouter();
   const { eventSlug, surveyId } = use(params);
+  const pagePath = surveyAnswerPath({ id: surveyId, eventId: eventSlug ?? null });
 
   const authQuery = useQuery({ queryKey: ["survey-auth-probe"], queryFn: fetchAuthProbe, staleTime: 0, retry: false });
   useEffect(() => {
     if (authQuery.data === "unauthenticated") {
-      router.replace(`/connexion?returnTo=/evenements/${eventSlug}/sondages/${surveyId}`);
+      router.replace(`/connexion?returnTo=${pagePath}`);
     }
-  }, [authQuery.data, eventSlug, router, surveyId]);
+  }, [authQuery.data, pagePath, router]);
 
   const formQuery = useQuery({
     queryKey: surveyFormKey(surveyId),
@@ -42,14 +50,22 @@ export function SurveyResponseGate({ params }: { params: Promise<{ eventSlug: st
     staleTime: 0,
     retry: false,
   });
+  const misplacedEventSurvey = eventSlug === undefined && formQuery.data?.kind === "ok" && formQuery.data.form.eventId !== null;
+  useEffect(() => {
+    if (misplacedEventSurvey && formQuery.data?.kind === "ok") {
+      router.replace(surveyAnswerPath(formQuery.data.form));
+    }
+  }, [formQuery.data, misplacedEventSurvey, router]);
 
+  const backLink: BackLink =
+    eventSlug === undefined ? { href: "/compte/sondages", label: "Mes sondages" } : { href: `/evenements/${eventSlug}`, label: "Retour à l'événement" };
   const back = (
-    <Link className="inline-flex w-fit items-center text-sm text-muted-foreground transition-colors hover:text-foreground" href={`/evenements/${eventSlug}`}>
-      &larr; Retour à l&apos;événement
+    <Link className="inline-flex w-fit items-center text-sm text-muted-foreground transition-colors hover:text-foreground" href={backLink.href}>
+      &larr; {backLink.label}
     </Link>
   );
 
-  if (formQuery.data === undefined) {
+  if (formQuery.data === undefined || misplacedEventSurvey) {
     return <div className="h-64 w-full animate-pulse rounded-xl bg-surface" />;
   }
   if (formQuery.data.kind === "unavailable") {
@@ -64,7 +80,7 @@ export function SurveyResponseGate({ params }: { params: Promise<{ eventSlug: st
   return (
     <div className="grid gap-6">
       {back}
-      <SurveyResponseForm eventSlug={eventSlug} form={formQuery.data.form} key={formQuery.data.form.id} />
+      <SurveyResponseForm back={backLink} form={formQuery.data.form} key={formQuery.data.form.id} />
     </div>
   );
 }
@@ -88,13 +104,14 @@ export function answersToSend(questions: FormQuestion[], answers: Answers): Surv
 }
 
 type SurveyResponseFormProps = {
-  eventSlug: string;
+  /** Where the member goes back to once they answered: the event page, or their surveys (story 51.8). */
+  back: BackLink;
   form: SurveyForm;
   /** Story 51.5: inside the registration, the way on is the next step, not the event page. */
-  nextLink?: { href: string; label: string } | null;
+  nextLink?: BackLink | null;
 };
 
-export function SurveyResponseForm({ eventSlug, form, nextLink }: SurveyResponseFormProps) {
+export function SurveyResponseForm({ back, form, nextLink }: SurveyResponseFormProps) {
   const queryClient = useQueryClient();
   const [answers, setAnswers] = useState<Answers>(() => initialAnswers(form));
   const [state, setState] = useState<{ kind: "idle" | "sending" | "sent" } | { kind: "error"; message: string }>({ kind: "idle" });
@@ -120,8 +137,8 @@ export function SurveyResponseForm({ eventSlug, form, nextLink }: SurveyResponse
           </p>
           {form.anonymous ? null : <p className="text-sm text-muted-foreground">Tu peux les modifier jusqu&apos;au {closing}.</p>}
           {nextLink === null ? null : (
-            <Link className="w-fit font-semibold text-accent-text hover:underline" href={nextLink?.href ?? `/evenements/${eventSlug}`}>
-              {nextLink?.label ?? "Retour à l'événement"}
+            <Link className="w-fit font-semibold text-accent-text hover:underline" href={nextLink?.href ?? back.href}>
+              {nextLink?.label ?? back.label}
             </Link>
           )}
         </div>
@@ -144,7 +161,8 @@ export function SurveyResponseForm({ eventSlug, form, nextLink }: SurveyResponse
       setState({ kind: "error", message: error });
       return;
     }
-    void queryClient.invalidateQueries({ queryKey: mySurveysKey(form.eventId) });
+    if (form.eventId !== null) void queryClient.invalidateQueries({ queryKey: mySurveysKey(form.eventId) });
+    void queryClient.invalidateQueries({ queryKey: MEMBER_SURVEYS_KEY });
     void queryClient.invalidateQueries({ queryKey: surveyFormKey(form.id) });
     setState({ kind: "sent" });
   }

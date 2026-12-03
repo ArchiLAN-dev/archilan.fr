@@ -37,7 +37,7 @@ interface SurveyResultsQueryInterface
      *
      * @return list<Respondent>
      */
-    public function respondents(string $surveyId, string $eventId): array;
+    public function respondents(string $surveyId, ?string $eventId): array;
 
     /**
      * The nominative answers of a survey, keyed by member.

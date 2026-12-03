@@ -12,14 +12,17 @@ import { AdminSurveyResultsPanel } from "./admin-survey-results";
 
 type Tab = "questions" | "results";
 
-/** Story 51.4: one survey, its questions and its results. A published survey opens on its results. */
-export function AdminSurveyPage({ params }: { params: Promise<{ eventId: string; surveyId: string }> }) {
-  const { eventId, surveyId } = use(params);
+/**
+ * Story 51.4: one survey, its questions and its results. A published survey opens on its results. Story 51.7: with no
+ * event in the address, a community survey, listed under /admin/sondages.
+ */
+export function AdminSurveyPage({ params }: { params: Promise<{ eventId?: string; surveyId: string }> }) {
+  const { eventId = null, surveyId } = use(params);
   const survey = useQuery({ queryKey: adminSurveyKey(surveyId), queryFn: () => fetchAdminSurvey(surveyId), staleTime: 0, retry: false });
   const [chosen, setChosen] = useState<Tab | null>(null);
 
   const back = (
-    <Link className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground" href={`/admin/evenements/${eventId}/sondages`}>
+    <Link className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground" href={eventId === null ? "/admin/sondages" : `/admin/evenements/${eventId}/sondages`}>
       <ArrowLeft aria-hidden className="size-4" />
       Sondages
     </Link>
@@ -55,7 +58,8 @@ export function AdminSurveyPage({ params }: { params: Promise<{ eventId: string;
           <StatusBadge published={published} />
         </h1>
         <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
-          {AUDIENCE_LABELS[data.audience]} · {surveyPeriod(data.opensAt, data.closesAt)}
+          {AUDIENCE_LABELS[data.audience]}
+          {data.eventId === null ? ` (${data.audienceSize} compte${data.audienceSize > 1 ? "s" : ""})` : ""} · {surveyPeriod(data.opensAt, data.closesAt)}
           {data.anonymous ? (
             <>
               {" "}

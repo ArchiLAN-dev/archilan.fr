@@ -5,7 +5,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "../../tests/setup";
 import { TEST_API_BASE_URL } from "../../tests/constants";
 import { SurveyList } from "./admin-event-surveys";
-import { AdminSurveyEditor, optionLines } from "./admin-survey-editor";
+import { AdminSurveyEditor, isLargeMailing, optionLines, publishNotice } from "./admin-survey-editor";
 import { answerGroups, answerText, filterRespondents, NonRespondentList, RespondentList, ResultsViews, SurveyResultsView } from "./admin-survey-results";
 import {
   addQuestion,
@@ -31,6 +31,9 @@ const survey: AdminSurvey = {
   title: "Quand viens-tu ?",
   intro: "",
   audience: "registrants",
+  audienceEventIds: [],
+  audienceGroupId: null,
+  audienceSize: 12,
   anonymous: false,
   sendEmail: true,
   status: "published",
@@ -182,6 +185,35 @@ describe("admin surveys", () => {
     expect(html).toContain('href="/admin/evenements/e1/sondages/s1"');
     expect(html).toContain("Brouillon");
     expect(html).toContain("Participants · 1 question ·");
+  });
+
+  it("lists the community surveys under /admin/sondages (story 51.7)", () => {
+    expect(render(<SurveyList eventId={null} surveys={[]} />)).toContain("Aucun sondage pour la communauté.");
+    const html = render(
+      <SurveyList
+        eventId={null}
+        surveys={[{ id: "s2", title: "Ton avis", audience: "members", anonymous: false, status: "draft", opensAt: survey.opensAt, closesAt: survey.closesAt, questionCount: 2 }]}
+      />,
+    );
+    expect(html).toContain('href="/admin/sondages/s2"');
+    expect(html).toContain("Tout le monde · 2 questions ·");
+  });
+
+  it("says how many accounts a community survey reaches before it is published, and warns of a large mailing (story 51.7)", () => {
+    const community: AdminSurvey = { ...survey, eventId: null, audience: "members", status: "draft", publishedAt: null };
+    expect(publishNotice({ ...community, sendEmail: false, audienceSize: 340 })).toContain("soit 340 comptes aujourd'hui. Pas de mail");
+    expect(publishNotice({ ...community, sendEmail: true, audienceSize: 40 })).toContain("Un mail partira à l'ouverture aux adresses vérifiées.");
+    expect(publishNotice({ ...community, sendEmail: true, audienceSize: 340 })).toContain("envoi massif");
+    expect(isLargeMailing({ ...community, sendEmail: true, audienceSize: 340 })).toBe(true);
+    // An event's survey keeps its plain confirmation, however many registrants it has.
+    expect(isLargeMailing({ ...survey, sendEmail: true, audienceSize: 340 })).toBe(false);
+    expect(publishNotice({ ...survey, audienceSize: 340 })).not.toContain("envoi massif");
+    expect(publishNotice(survey)).toContain("sur la page de l'événement");
+  });
+
+  it("accepts a community survey from the API (story 51.7)", () => {
+    expect(isAdminSurvey({ ...survey, eventId: null, audience: "alumni", audienceEventIds: ["e1", "e2"] })).toBe(true);
+    expect(isAdminSurvey({ ...survey, audience: "everyone" })).toBe(false);
   });
 
   it("shows a registrant's answers on the registration page", () => {

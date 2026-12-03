@@ -7,9 +7,11 @@ namespace App\Surveys\Infrastructure\Dbal;
 use App\Surveys\Application\Query\AdminSurveyQueryInterface;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Query\QueryBuilder;
 
 /**
  * @phpstan-import-type OptionView from AdminSurveyQueryInterface
+ * @phpstan-import-type SurveySummary from AdminSurveyQueryInterface
  */
 final readonly class DbalAdminSurveyQuery implements AdminSurveyQueryInterface
 {
@@ -19,17 +21,32 @@ final readonly class DbalAdminSurveyQuery implements AdminSurveyQueryInterface
 
     public function forEvent(string $eventId): array
     {
-        $qb = $this->connection->createQueryBuilder();
-        $rows = $qb
+        $qb = $this->summaries();
+
+        return $this->summarized($qb->where($qb->expr()->eq('s.event_id', ':event'))->setParameter('event', $eventId));
+    }
+
+    public function community(): array
+    {
+        $qb = $this->summaries();
+
+        return $this->summarized($qb->where($qb->expr()->isNull('s.event_id')));
+    }
+
+    private function summaries(): QueryBuilder
+    {
+        return $this->connection->createQueryBuilder()
             ->select('s.id', 's.title', 's.audience', 's.anonymous', 's.status', 's.opens_at', 's.closes_at')
             ->addSelect('(SELECT COUNT(*) FROM survey_question q WHERE q.survey_id = s.id) AS question_count')
             ->from('survey', 's')
-            ->where($qb->expr()->eq('s.event_id', ':event'))
-            ->setParameter('event', $eventId)
             ->orderBy('s.created_at', 'DESC')
-            ->addOrderBy('s.id', 'DESC')
-            ->executeQuery()
-            ->fetchAllAssociative();
+            ->addOrderBy('s.id', 'DESC');
+    }
+
+    /** @return list<SurveySummary> */
+    private function summarized(QueryBuilder $qb): array
+    {
+        $rows = $qb->executeQuery()->fetchAllAssociative();
 
         return array_map(fn (array $row): array => [
             'id' => self::string($row['id']),
@@ -47,7 +64,7 @@ final readonly class DbalAdminSurveyQuery implements AdminSurveyQueryInterface
     {
         $qb = $this->connection->createQueryBuilder();
         $row = $qb
-            ->select('s.id', 's.event_id', 's.title', 's.intro', 's.audience', 's.anonymous', 's.send_email', 's.status')
+            ->select('s.id', 's.event_id', 's.title', 's.intro', 's.audience', 's.audience_event_ids', 's.audience_group_id', 's.anonymous', 's.send_email', 's.status')
             ->addSelect('s.opens_at', 's.closes_at', 's.published_at', 's.opening_notified_at', 's.reminder_sent_at', 's.last_reminded_at', 's.created_at', 's.updated_at')
             ->from('survey', 's')
             ->where($qb->expr()->eq('s.id', ':id'))
@@ -72,10 +89,12 @@ final readonly class DbalAdminSurveyQuery implements AdminSurveyQueryInterface
 
         return [
             'id' => self::string($row['id']),
-            'eventId' => self::string($row['event_id']),
+            'eventId' => is_string($row['event_id']) ? $row['event_id'] : null,
             'title' => self::string($row['title']),
             'intro' => self::string($row['intro']),
             'audience' => self::string($row['audience']),
+            'audienceEventIds' => SurveyJson::ids($row['audience_event_ids']),
+            'audienceGroupId' => is_string($row['audience_group_id']) ? $row['audience_group_id'] : null,
             'anonymous' => self::bool($row['anonymous']),
             'sendEmail' => self::bool($row['send_email']),
             'status' => self::string($row['status']),

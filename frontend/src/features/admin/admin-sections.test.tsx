@@ -28,10 +28,14 @@ describe("admin menu (story 3.20)", () => {
       "/admin/weekly-runs", "/admin/sessions/config", "/admin/discord",
       // Story 53.5: the help guides, a tab of Publications.
       "/admin/aide",
+      // Story 51.7: the community surveys, a tab of Publications.
+      "/admin/sondages",
+      // Story 51.9: the admin groups of members, a tab of Utilisateurs.
+      "/admin/groupes",
     ]) {
       expect(hrefs).toContain(href);
     }
-    expect(hrefs).toHaveLength(25);
+    expect(hrefs).toHaveLength(27);
   });
 
   it("lights the entry on any of its tabs and their sub-pages", () => {
