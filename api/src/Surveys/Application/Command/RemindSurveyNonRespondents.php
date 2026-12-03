@@ -25,14 +25,11 @@ final readonly class RemindSurveyNonRespondents
 
     /**
      * @throws NotFoundException when the survey does not exist
-     * @throws ConflictException when the survey is not open, or is a community survey not announced yet (story 51.7)
+     * @throws ConflictException when the survey is not open
      */
     public function __invoke(string $surveyId): SurveyReminderResult
     {
         $survey = $this->surveys->find($surveyId) ?? throw new NotFoundException('Sondage introuvable.', 'survey_not_found');
-        if (!SurveyAnnouncer::canAnnounce($survey)) {
-            throw new ConflictException('Les sondages de la communauté seront annoncés avec leur page de réponse.', 'survey_not_announced_yet');
-        }
         $now = $this->clock->now();
 
         try {

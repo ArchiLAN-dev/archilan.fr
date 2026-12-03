@@ -69,7 +69,7 @@ export function RegistrationQuestionsGate({ params }: { params: Promise<{ eventS
           </p>
         </div>
       ) : formQuery.data?.kind === "ok" ? (
-        <SurveyResponseForm eventSlug={eventSlug} form={formQuery.data.form} key={formQuery.data.form.id} nextLink={null} />
+        <SurveyResponseForm back={{ href: `/evenements/${eventSlug}`, label: "Retour à l'événement" }} form={formQuery.data.form} key={formQuery.data.form.id} nextLink={null} />
       ) : formQuery.data?.kind === "unavailable" ? (
         <p className="rounded-xl border border-border bg-surface p-6 text-muted-foreground">{formQuery.data.message}</p>
       ) : (
