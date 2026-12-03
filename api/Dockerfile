@@ -49,5 +49,7 @@ RUN composer run-script post-install-cmd --no-interaction 2>/dev/null || true \
 ARG APP_VERSION=
 ENV APP_VERSION=$APP_VERSION
 
-CMD ["php", "bin/console", "messenger:consume", "async", "scheduler_default", \
+# PHP may use 512M for one message (a nightly apworld update holds a file of tens of MiB, Bugsink 2026-11-20 to
+# 2026-12-03); --memory-limit=128M still restarts the worker between two messages once it grew past 128M.
+CMD ["php", "-d", "memory_limit=512M", "bin/console", "messenger:consume", "async", "scheduler_default", \
      "--time-limit=3600", "--memory-limit=128M", "-vv"]
