@@ -5,6 +5,16 @@ Toutes les versions notables d'archilan.fr sont documentées dans ce fichier.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 projet adopte le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [1.2.1] - 2026-12-03
+
+Correctif de l'API. Aucune migration, aucune variable d'environnement.
+
+### Corrigé
+
+- **Patchs nommés avec des tirets** : le patch de Super Smash Bros. Melee (`AP-{seed}-P{n}-{slot}.zip`) n'était
+  attribué à aucun slot et n'apparaissait pas sur la page de la partie. Tirets et underscores sont acceptés comme
+  séparateurs ; les parties déjà générées retrouvent leur patch sans régénération.
+
 ## [1.2.0] - 2026-12-03
 
 Sondages pour toute la communauté et groupes de membres. Deux migrations Doctrine (colonnes des sondages sans

@@ -41,11 +41,13 @@ final class SlotPatchFile
         }
 
         $stem = pathinfo($filename, \PATHINFO_FILENAME);
-        $captured = 1 === preg_match('/_P\d+_(.+)$/', $stem, $matches) ? $matches[1] : $stem;
+        // Some apworlds (Super Smash Bros. Melee) write "AP-{seed}-P{n}-{slotName}.zip": hyphens as
+        // well as underscores separate the seed, the slot number and the slot name.
+        $captured = 1 === preg_match('/[_-]P\d+[_-](.+)$/', $stem, $matches) ? $matches[1] : $stem;
 
         $winner = null;
         foreach ($allSlotNames as $slotName) {
-            if ($captured === $slotName || str_starts_with($captured, $slotName.'_')) {
+            if ($captured === $slotName || str_starts_with($captured, $slotName.'_') || str_starts_with($captured, $slotName.'-')) {
                 if (null === $winner || mb_strlen($slotName) > mb_strlen($winner)) {
                     $winner = $slotName;
                 }
