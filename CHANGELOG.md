@@ -5,6 +5,33 @@ Toutes les versions notables d'archilan.fr sont documentées dans ce fichier.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 projet adopte le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [1.2.0] - 2026-12-03
+
+Sondages pour toute la communauté et groupes de membres. Deux migrations Doctrine (colonnes des sondages sans
+événement, groupes de membres), aucune variable d'environnement, aucun service à déployer avec le site.
+
+### Ajouté
+
+- **Sondages communauté** (story 51.7, #1237) : un admin crée un sondage sans événement, depuis
+  `/admin/sondages`, pour un public calculé : tous les comptes, les adhérents à jour, ou les participants d'événements
+  choisis. L'annonce part par un message par destinataire sur le worker, le mail seulement aux adresses vérifiées.
+- **Répondre aux sondages communauté** (story 51.8, #1244) : page `/sondages/{id}`, page `/compte/sondages` (« À
+  répondre », « Déjà répondu ») avec pastille dans le menu du compte, bandeau sur l'accueil pour un membre connecté.
+  Mail, notification et push à l'ouverture et aux relances, comme pour un sondage d'événement.
+- **Groupes de membres** (story 51.9, #1245) : `/admin/groupes` pour créer des groupes nommés et y ajouter des
+  membres ; un sondage communauté peut viser un groupe, dont l'appartenance est lue au moment de l'envoi.
+- **Trackers** (story 54.14) : les emplacements en trapèze d'une carte PopTracker sont dessinés comme dans
+  PopTracker (pack Minish Cap).
+
+### Modifié
+
+- Dépendances du frontend et de l'API montées en version mineure (Dependabot).
+
+### Déploiement
+
+- Tirer les images et jouer les migrations, rien d'autre. Un sondage communauté déjà publié avant la mise à jour
+  est annoncé au premier passage du planificateur (toutes les 10 minutes).
+
 ## [1.1.4] - 2026-12-03
 
 Images de l'API reconstruites. Aucune migration, aucune variable d'environnement. **Les images `api-web` et `api-worker`
