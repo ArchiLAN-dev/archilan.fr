@@ -109,8 +109,30 @@ pas être relancé ensuite.
 - **Pour l'ArchiLAN 4** (inscriptions en cours) : 51.1, 51.2, 51.3 et 51.4 suffisent, avec un sondage de public
   `registrants`. 51.5 peut attendre.
 
+## Phase 2 - Sondages communauté (cadrée le 2026-12-02)
+
+Demande de Jean : des sondages sans événement, adressés à tous les membres ou à un groupe. Choix : publics calculés
+**et** groupes gérés par l'admin ; affichage par mail + notification, page `/compte/sondages` et bandeau d'accueil.
+
+### 51.7 - Sondages sans événement (API + admin)
+
+`eventId` nullable, publics `members`, `adherents`, `alumni` (participants d'événements choisis), page
+`/admin/sondages`, taille du public avant publication.
+Détail : `implementation-artifacts/51-7-sondages-communaute.md`.
+
+### 51.8 - Le membre voit et répond (compte, accueil, mail)
+
+`GET /api/v1/me/surveys`, page `/sondages/{id}`, `/compte/sondages`, bandeau d'accueil, circuit 51.3 sans événement.
+Détail : `implementation-artifacts/51-8-repondre-sondage-communaute.md`.
+
+### 51.9 - Groupes d'utilisateurs
+
+Groupes nommés gérés par l'admin dans `Community` (distincts des groupes d'amis de l'epic 43), public `group`.
+Détail : `implementation-artifacts/51-9-groupes-utilisateurs.md`.
+
+Ordre : 51.7, puis 51.8 et 51.9 indépendantes entre elles.
+
 ## Hors périmètre (pour plus tard)
 
-- Sondages sans événement, pour toute la communauté (nouveau public « membres »).
 - Questions conditionnelles, export CSV, modèles de sondage réutilisables, pièces jointes.
 - Résultats partagés aux joueurs.

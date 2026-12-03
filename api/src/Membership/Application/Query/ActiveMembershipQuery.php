@@ -19,4 +19,9 @@ final readonly class ActiveMembershipQuery implements ActiveMembershipQueryInter
     {
         return $this->query->activeMemberIds($userIds);
     }
+
+    public function allActiveMemberIds(): array
+    {
+        return $this->query->allActiveMemberIds();
+    }
 }

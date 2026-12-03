@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Story 51.1: the surveys of an event, as the admins write them. Admins only, on every route. Invalid input from the
+ * Story 51.1: the surveys of an event, and the community surveys (story 51.7), as the admins write them. Admins only, on every route. Invalid input from the
  * Application layer comes as typed failures, mapped to HTTP by the epic-35 listener.
  */
 final readonly class AdminSurveyController
@@ -58,6 +58,33 @@ final readonly class AdminSurveyController
         }
 
         return new JsonResponse(['data' => ['id' => $this->manage->create($eventId, $draft)], 'meta' => []], 201);
+    }
+
+    /** Story 51.7: the surveys with no event. */
+    #[Route('/api/v1/admin/surveys', name: 'api_admin_community_surveys', methods: ['GET'])]
+    public function community(Request $request): JsonResponse
+    {
+        $admin = $this->requireAuthenticatedAdmin($request);
+        if ($admin instanceof JsonResponse) {
+            return $admin;
+        }
+
+        return new JsonResponse(['data' => $this->query->community(), 'meta' => []]);
+    }
+
+    #[Route('/api/v1/admin/surveys', name: 'api_admin_community_surveys_create', methods: ['POST'])]
+    public function createForCommunity(Request $request): JsonResponse
+    {
+        $admin = $this->requireAuthenticatedAdmin($request);
+        if ($admin instanceof JsonResponse) {
+            return $admin;
+        }
+        $draft = $this->draft($this->payload($request));
+        if (null === $draft) {
+            return $this->invalidJson();
+        }
+
+        return new JsonResponse(['data' => ['id' => $this->manage->createForCommunity($draft)], 'meta' => []], 201);
     }
 
     #[Route('/api/v1/admin/surveys/{surveyId}', name: 'api_admin_survey', methods: ['GET'])]
@@ -287,6 +314,13 @@ final readonly class AdminSurveyController
                 return null;
             }
         }
+        $audienceEventIds = null;
+        if (null !== ($payload['audienceEventIds'] ?? null)) {
+            $audienceEventIds = self::strings($payload['audienceEventIds']);
+            if (null === $audienceEventIds) {
+                return null;
+            }
+        }
         $string = static fn (string $field): ?string => is_string($payload[$field] ?? null) ? $payload[$field] : null;
         $bool = static fn (string $field): ?bool => is_bool($payload[$field] ?? null) ? $payload[$field] : null;
 
@@ -298,6 +332,7 @@ final readonly class AdminSurveyController
             $bool('sendEmail'),
             $string('opensAt'),
             $string('closesAt'),
+            $audienceEventIds,
         );
     }
 

@@ -48,6 +48,16 @@ final class PushMessageFactoryTest extends TestCase
         self::assertTrue(PushMessageFactory::isPushable('survey_reminder'));
     }
 
+    /** Story 51.7: a community survey has no event, it opens on its own page. */
+    public function testACommunitySurveyNoticeLeadsToItsOwnPage(): void
+    {
+        $community = PushMessageFactory::forNotification('survey_opened', ['surveyId' => 's1', 'surveyTitle' => 'Ton avis', 'eventId' => null]);
+        $unknown = PushMessageFactory::forNotification('survey_opened', ['surveyTitle' => 'Ton avis']);
+
+        self::assertSame('/sondages/s1', $community?->url);
+        self::assertSame('/compte', $unknown?->url);
+    }
+
     public function testAnUnblockedSlotSaysWhereAndLeadsToTheRun(): void
     {
         $message = PushMessageFactory::forNotification('slot_unblocked', [

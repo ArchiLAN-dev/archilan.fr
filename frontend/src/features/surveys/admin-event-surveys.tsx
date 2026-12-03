@@ -16,6 +16,7 @@ import {
   type AdminSurveySummary,
   type SurveyAudience,
 } from "./admin-surveys-api";
+import { audienceOf } from "./admin-survey-audience";
 
 const fieldClass = "min-h-9 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground";
 
@@ -47,12 +48,13 @@ export function AdminEventSurveysPage({ params }: { params: Promise<{ eventId: s
   );
 }
 
-export function SurveyList({ eventId, surveys }: { eventId: string; surveys: AdminSurveySummary[] }) {
+/** The surveys of an event, or the community surveys when `eventId` is null (story 51.7). */
+export function SurveyList({ eventId, surveys }: { eventId: string | null; surveys: AdminSurveySummary[] }) {
   if (surveys.length === 0) {
     return (
       <p className="flex items-center gap-2 rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
         <ClipboardList aria-hidden className="size-5" />
-        Aucun sondage pour cet événement.
+        {eventId === null ? "Aucun sondage pour la communauté." : "Aucun sondage pour cet événement."}
       </p>
     );
   }
@@ -63,7 +65,7 @@ export function SurveyList({ eventId, surveys }: { eventId: string; surveys: Adm
         <li key={survey.id}>
           <Link
             className="grid gap-1 rounded-xl border border-border bg-surface p-4 transition-colors hover:border-accent"
-            href={`/admin/evenements/${eventId}/sondages/${survey.id}`}
+            href={eventId === null ? `/admin/sondages/${survey.id}` : `/admin/evenements/${eventId}/sondages/${survey.id}`}
           >
             <span className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
               {survey.title}
@@ -164,8 +166,4 @@ function NewSurveyForm({ eventId }: { eventId: string }) {
       </div>
     </form>
   );
-}
-
-export function audienceOf(value: string): SurveyAudience {
-  return value === "participants" ? "participants" : value === "registration" ? "registration" : "registrants";
 }

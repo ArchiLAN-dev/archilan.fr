@@ -423,9 +423,11 @@ export function hrefFor(item: NotificationItem): string {
     return hasStringProp(item.data, "url") && item.data.url.startsWith("/") ? item.data.url : "/compte";
   }
   if (item.type === "survey_opened" || item.type === "survey_reminder") {
-    return hasStringProp(item.data, "eventId") && item.data.eventId !== "" && hasStringProp(item.data, "surveyId") && item.data.surveyId !== ""
+    if (!hasStringProp(item.data, "surveyId") || item.data.surveyId === "") return "/compte";
+    // Story 51.7: a community survey has no event and opens on its own page.
+    return hasStringProp(item.data, "eventId") && item.data.eventId !== ""
       ? `/evenements/${item.data.eventId}/sondages/${item.data.surveyId}`
-      : "/compte";
+      : `/sondages/${item.data.surveyId}`;
   }
   if (item.type === "game_apworld_updated") {
     return hasStringProp(item.data, "gameSlug") && item.data.gameSlug !== "" ? `/jeux/${item.data.gameSlug}` : "/jeux";

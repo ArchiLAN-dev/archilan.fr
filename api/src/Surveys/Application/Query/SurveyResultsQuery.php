@@ -6,8 +6,8 @@ namespace App\Surveys\Application\Query;
 
 use App\Shared\Application\Exception\ForbiddenException;
 use App\Shared\Application\Exception\NotFoundException;
+use App\Surveys\Application\Support\SurveyScope;
 use App\Surveys\Domain\Enum\QuestionKind;
-use App\Surveys\Domain\Enum\SurveyAudience;
 
 /**
  * Story 51.4: what the members answered, for the admins. The participation is always nominative, so the
@@ -24,7 +24,7 @@ use App\Surveys\Domain\Enum\SurveyAudience;
  * @phpstan-type OptionResult array{id: string, label: string, retired: bool, count: int}
  * @phpstan-type RatingResult array{average: float|null, counts: list<int>}
  * @phpstan-type QuestionResult array{id: string, kind: string, label: string, required: bool, answerCount: int, options: list<OptionResult>, rating: RatingResult|null, texts: list<string>|null}
- * @phpstan-type SurveyResults array{surveyId: string, eventId: string, title: string, anonymous: bool, status: string, closesAt: string, respondentCount: int, audienceSize: int, textsHidden: bool, questions: list<QuestionResult>}
+ * @phpstan-type SurveyResults array{surveyId: string, eventId: string|null, title: string, anonymous: bool, status: string, closesAt: string, respondentCount: int, audienceSize: int, textsHidden: bool, questions: list<QuestionResult>}
  * @phpstan-type RespondentAnswers array{userId: string, displayName: string, registrationId: string|null, respondedAt: string, answers: list<MyAnswer>}
  */
 final readonly class SurveyResultsQuery
@@ -88,7 +88,7 @@ final readonly class SurveyResultsQuery
             'status' => $survey['status'],
             'closesAt' => $survey['closesAt'],
             'respondentCount' => $tally['respondents'],
-            'audienceSize' => count($this->members($survey)),
+            'audienceSize' => $this->audience->size(self::scope($survey)),
             'textsHidden' => $textsHidden,
             'questions' => $questions,
         ];
@@ -158,6 +158,12 @@ final readonly class SurveyResultsQuery
         return $this->surveys->survey($surveyId) ?? throw new NotFoundException('Sondage introuvable.', 'survey_not_found');
     }
 
+    /** @param SurveyView $survey */
+    private static function scope(array $survey): SurveyScope
+    {
+        return SurveyScope::read($survey['audience'], $survey['eventId'], $survey['audienceEventIds']);
+    }
+
     /**
      * @param SurveyView $survey
      *
@@ -165,8 +171,6 @@ final readonly class SurveyResultsQuery
      */
     private function members(array $survey): array
     {
-        $audience = SurveyAudience::tryFrom($survey['audience']);
-
-        return null === $audience ? [] : $this->audience->members($audience, $survey['eventId']);
+        return $this->audience->members(self::scope($survey));
     }
 }

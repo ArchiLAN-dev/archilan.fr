@@ -18,6 +18,8 @@ final readonly class SurveyDraft
         public ?bool $sendEmail = null,
         public ?string $opensAt = null,
         public ?string $closesAt = null,
+        /** @var list<string>|null story 51.7: the events of an `alumni` audience */
+        public ?array $audienceEventIds = null,
     ) {
     }
 }

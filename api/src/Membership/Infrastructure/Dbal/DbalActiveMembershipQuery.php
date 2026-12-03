@@ -7,6 +7,7 @@ namespace App\Membership\Infrastructure\Dbal;
 use App\Membership\Application\Query\ActiveMembershipQueryInterface;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Query\QueryBuilder;
 
 final readonly class DbalActiveMembershipQuery implements ActiveMembershipQueryInterface
 {
@@ -16,22 +17,13 @@ final readonly class DbalActiveMembershipQuery implements ActiveMembershipQueryI
 
     public function hasActiveMembership(string $userId): bool
     {
-        $now = new \DateTimeImmutable()->format(\DateTimeInterface::ATOM);
+        $qb = $this->active()->select('1');
 
-        $qb = $this->connection->createQueryBuilder();
-        $result = $qb
-            ->select('1')
-            ->from('memberships', 'm')
-            ->where($qb->expr()->eq('m.user_id', ':userId'))
-            ->andWhere($qb->expr()->eq('m.status', ':status'))
-            ->andWhere($qb->expr()->gte('m.expires_at', ':now'))
+        return false !== $qb
+            ->andWhere($qb->expr()->eq('m.user_id', ':userId'))
             ->setParameter('userId', $userId)
-            ->setParameter('status', 'active')
-            ->setParameter('now', $now)
             ->executeQuery()
             ->fetchOne();
-
-        return false !== $result;
     }
 
     public function activeMemberIds(array $userIds): array
@@ -40,28 +32,40 @@ final readonly class DbalActiveMembershipQuery implements ActiveMembershipQueryI
             return [];
         }
 
-        $now = new \DateTimeImmutable()->format(\DateTimeInterface::ATOM);
+        $qb = $this->active()->select('DISTINCT m.user_id');
 
-        $qb = $this->connection->createQueryBuilder();
-        $rows = $qb
-            ->select('DISTINCT m.user_id')
-            ->from('memberships', 'm')
-            ->where($qb->expr()->in('m.user_id', ':ids'))
-            ->andWhere($qb->expr()->eq('m.status', ':status'))
-            ->andWhere($qb->expr()->gte('m.expires_at', ':now'))
+        return self::ids($qb
+            ->andWhere($qb->expr()->in('m.user_id', ':ids'))
             ->setParameter('ids', $userIds, ArrayParameterType::STRING)
-            ->setParameter('status', 'active')
-            ->setParameter('now', $now)
             ->executeQuery()
-            ->fetchFirstColumn();
+            ->fetchFirstColumn());
+    }
 
-        $memberIds = [];
-        foreach ($rows as $row) {
-            if (is_string($row)) {
-                $memberIds[] = $row;
-            }
-        }
+    public function allActiveMemberIds(): array
+    {
+        return self::ids($this->active()->select('DISTINCT m.user_id')->executeQuery()->fetchFirstColumn());
+    }
 
-        return $memberIds;
+    /** The one definition of an active membership: active status, not expired yet. The caller selects. */
+    private function active(): QueryBuilder
+    {
+        $qb = $this->connection->createQueryBuilder();
+
+        return $qb
+            ->from('memberships', 'm')
+            ->where($qb->expr()->eq('m.status', ':status'))
+            ->andWhere($qb->expr()->gte('m.expires_at', ':now'))
+            ->setParameter('status', 'active')
+            ->setParameter('now', new \DateTimeImmutable()->format(\DateTimeInterface::ATOM));
+    }
+
+    /**
+     * @param list<mixed> $rows
+     *
+     * @return list<string>
+     */
+    private static function ids(array $rows): array
+    {
+        return array_values(array_filter($rows, is_string(...)));
     }
 }

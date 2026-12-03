@@ -45,6 +45,8 @@ export const ADMIN_SECTIONS = {
       { href: "/admin/annonces", label: "Annonces" },
       // Story 53.5: the help guides of /aide and of the registrant space.
       { href: "/admin/aide", label: "Guides d'aide" },
+      // Story 51.7: the surveys with no event, to the community.
+      { href: "/admin/sondages", label: "Sondages" },
     ],
   },
   // Story 45.1: the partners of the association.

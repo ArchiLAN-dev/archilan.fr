@@ -31,7 +31,7 @@ final class SurveyReminderEmail extends ArchilanEmail
 
     public function subject(): string
     {
-        return "Plus que quelques jours pour répondre - {$this->eventTitle}";
+        return 'Plus que quelques jours pour répondre - '.('' === $this->eventTitle ? $this->surveyTitle : $this->eventTitle);
     }
 
     public function textBody(): string
@@ -39,10 +39,13 @@ final class SurveyReminderEmail extends ArchilanEmail
         $name = $this->recipientDisplayName ?? $this->recipientEmail;
         $anonymous = $this->anonymous ? "\n\nTes réponses sont anonymes : on saura que tu as répondu, pas ce que tu as répondu." : '';
 
+        // Story 51.7: a community survey has no event to name.
+        $of = '' === $this->eventTitle ? '' : " de \"{$this->eventTitle}\"";
+
         return <<<TEXT
         Bonjour {$name},
 
-        Le sondage "{$this->surveyTitle}" de "{$this->eventTitle}" attend encore ta réponse.
+        Le sondage "{$this->surveyTitle}"{$of} attend encore ta réponse.
 
         Le sondage est ouvert jusqu'au {$this->closesAt}.{$anonymous}
 
@@ -57,7 +60,7 @@ final class SurveyReminderEmail extends ArchilanEmail
     {
         $inner = self::heading("Tu n'as pas encore répondu")
             .self::greeting($this->recipientDisplayName ?? $this->recipientEmail)
-            .self::paragraph('Le sondage de '.self::strong($this->eventTitle).' attend encore ta réponse.')
+            .self::paragraph(('' === $this->eventTitle ? 'Le sondage '.self::strong($this->surveyTitle) : 'Le sondage de '.self::strong($this->eventTitle)).' attend encore ta réponse.')
             .self::infoBox([['Sondage', $this->surveyTitle], ["Ouvert jusqu'au", $this->closesAt]])
             .($this->anonymous ? self::paragraph('Tes réponses sont anonymes : on saura que tu as répondu, pas ce que tu as répondu.') : '')
             .self::button($this->answerUrl, 'Répondre')

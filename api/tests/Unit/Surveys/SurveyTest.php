@@ -197,6 +197,67 @@ final class SurveyTest extends TestCase
         self::assertEquals(new \DateTimeImmutable('2026-11-17T12:00'), $survey->getLastRemindedAt());
     }
 
+    public function testACommunitySurveyHasNoEventAndACommunityAudience(): void
+    {
+        $survey = $this->community(SurveyAudience::Members);
+
+        self::assertNull($survey->getEventId());
+        self::assertSame(SurveyAudience::Members, $survey->getAudience());
+        self::assertSame([], $survey->getAudienceEventIds());
+    }
+
+    public function testAnAudienceThatDoesNotFitTheSurveyIsRefused(): void
+    {
+        foreach ([[null, SurveyAudience::Registrants], ['e1', SurveyAudience::Members], ['e1', SurveyAudience::Alumni]] as [$eventId, $audience]) {
+            try {
+                Survey::draft('s1', $eventId, 'T', '', $audience, false, false, new \DateTimeImmutable('2026-11-09'), new \DateTimeImmutable('2026-11-20'), new \DateTimeImmutable('2026-11-09'), ['e2']);
+                self::fail('An audience that does not fit the survey is refused.');
+            } catch (\DomainException $e) {
+                self::assertSame('survey_audience_invalid', $e->getMessage());
+            }
+        }
+
+        $this->expectExceptionMessage('survey_audience_invalid');
+        $this->survey()->revise(null, null, SurveyAudience::Adherents, null, null, null, null, new \DateTimeImmutable('2026-11-10'));
+    }
+
+    public function testAnAlumniAudienceNamesOneToTwentyEvents(): void
+    {
+        $survey = $this->community(SurveyAudience::Alumni, [' e1 ', 'e2', 'e1', '']);
+        self::assertSame(['e1', 'e2'], $survey->getAudienceEventIds());
+
+        foreach ([[], array_map(static fn (int $i): string => 'e'.$i, range(1, Survey::MAX_AUDIENCE_EVENTS + 1))] as $eventIds) {
+            try {
+                $this->community(SurveyAudience::Alumni, $eventIds);
+                self::fail('An alumni audience names 1 to 20 events.');
+            } catch (\DomainException $e) {
+                self::assertSame('survey_audience_events_invalid', $e->getMessage());
+            }
+        }
+
+        // Another audience drops the events it is sent.
+        self::assertSame([], $this->community(SurveyAudience::Members, ['e1'])->getAudienceEventIds());
+    }
+
+    public function testAPublishedAlumniSurveyKeepsItsEvents(): void
+    {
+        $survey = $this->community(SurveyAudience::Alumni, ['e1', 'e2']);
+        $survey->publish([SurveyQuestion::ask('q1', 's1', QuestionKind::Text, 'Un mot ?', true, 0)], [], new \DateTimeImmutable('2026-11-10'));
+
+        // The same events in another order are no change.
+        $survey->revise('Nouveau', null, null, null, null, null, null, new \DateTimeImmutable('2026-11-11'), ['e2', 'e1']);
+        self::assertSame('Nouveau', $survey->getTitle());
+
+        $this->expectExceptionMessage('survey_locked_field');
+        $survey->revise(null, null, null, null, null, null, null, new \DateTimeImmutable('2026-11-11'), ['e1']);
+    }
+
+    /** @param list<string> $eventIds */
+    private function community(SurveyAudience $audience, array $eventIds = []): Survey
+    {
+        return Survey::draft('s1', null, 'Ton avis', '', $audience, false, false, new \DateTimeImmutable('2026-11-09'), new \DateTimeImmutable('2026-11-20'), new \DateTimeImmutable('2026-11-09'), $eventIds);
+    }
+
     private function published(): Survey
     {
         $survey = $this->survey();
