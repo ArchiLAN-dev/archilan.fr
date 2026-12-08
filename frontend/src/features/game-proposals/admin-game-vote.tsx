@@ -65,6 +65,7 @@ export function AdminGameVoteForm({ event }: { event: AdminEvent }) {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["admin-events"] }),
       queryClient.invalidateQueries({ queryKey: gameProposalsQueryKey(event.id) }),
+      queryClient.invalidateQueries({ queryKey: adminGameProposalsQueryKey(event.id) }),
     ]);
   }
 

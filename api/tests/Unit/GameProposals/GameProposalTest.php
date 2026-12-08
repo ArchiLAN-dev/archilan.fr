@@ -10,17 +10,33 @@ use PHPUnit\Framework\TestCase;
 /** Story 57.6: an admin takes an off-topic proposal out with a reason. */
 final class GameProposalTest extends TestCase
 {
-    public function testTheAdminTakesAProposalOutOfTheListAndTheProgramme(): void
+    public function testTheAdminTakesAProposalOutOfTheList(): void
     {
         $proposal = $this->proposal();
-        $proposal->retain(1, 367520);
 
         $proposal->removeByAdmin('  Hors sujet  ', $this->now());
 
         self::assertFalse($proposal->isActive());
         self::assertTrue($proposal->isRemovedByAdmin());
         self::assertSame('Hors sujet', $proposal->getRemovalReason());
-        self::assertNull($proposal->getSelectedRank());
+    }
+
+    public function testAGameOfTheProgrammeLeavesItBeforeBeingTakenOut(): void
+    {
+        $proposal = $this->proposal();
+        $proposal->retain(1, 367520);
+
+        $this->expectExceptionMessage('game_proposal_retained');
+        $proposal->removeByAdmin('Hors sujet', $this->now());
+    }
+
+    public function testItsAuthorCannotWithdrawAProposalTheAdminTookOut(): void
+    {
+        $proposal = $this->proposal();
+        $proposal->removeByAdmin('Hors sujet', $this->now());
+
+        $this->expectExceptionMessage('game_proposal_removed');
+        $proposal->withdraw('u1', $this->now());
     }
 
     public function testTheReasonIsShortAndNotEmpty(): void

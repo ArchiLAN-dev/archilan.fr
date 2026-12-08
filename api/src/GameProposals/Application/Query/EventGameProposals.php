@@ -44,7 +44,9 @@ final readonly class EventGameProposals
             return null;
         }
 
-        $open = $event->isGameVoteOpen($this->clock->now());
+        $now = $this->clock->now();
+        $open = $event->isGameVoteOpen($now);
+        $proposalsOpen = $event->areGameProposalsOpen($now);
         $registration = null === $viewerId ? null : $this->registrations->findByEventAndUser($eventId, $viewerId);
         $registered = null !== $registration && $registration->isReserved();
 
@@ -63,10 +65,10 @@ final readonly class EventGameProposals
         }
 
         return [
-            'vote' => ['closesAt' => $closesAt->format(\DateTimeInterface::ATOM), 'open' => $open, 'proposalsOpen' => $event->areGameProposalsOpen($this->clock->now())],
+            'vote' => ['closesAt' => $closesAt->format(\DateTimeInterface::ATOM), 'open' => $open, 'proposalsOpen' => $proposalsOpen],
             'limit' => GameProposal::MAX_ACTIVE_PER_MEMBER,
             'registered' => $registered,
-            'canPropose' => $event->areGameProposalsOpen($this->clock->now()) && $registered && $mine < GameProposal::MAX_ACTIVE_PER_MEMBER,
+            'canPropose' => $proposalsOpen && $registered && $mine < GameProposal::MAX_ACTIVE_PER_MEMBER,
             'registrants' => $registrants,
             // Story 57.6: the author sees why the organisers took their proposal out.
             'myRemoved' => null === $viewerId ? [] : $this->query->removedFor($eventId, $viewerId),

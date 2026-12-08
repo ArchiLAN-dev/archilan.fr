@@ -275,8 +275,8 @@ describe("vote moderation", () => {
       igdbId: 250616,
       name: "Lockdown Protocol",
       platforms: ["PC"],
-      maxPlayersOnline: 8,
-      maxPlayersOffline: null,
+      maxPlayersOnline: 2,
+      maxPlayersOffline: 8,
       proposedAt: "2027-06-01T10:00:00+00:00",
       authorName: "Alice",
       selectedRank: null,
@@ -289,7 +289,7 @@ describe("vote moderation", () => {
     const data: AdminGameProposals = {
       vote: { closesAt: "2027-06-14T18:00:00+00:00", open: true, proposalsOpen: false, proposalsClosedByAdmin: true },
       registrants: 12,
-      proposals: [base, { ...base, id: "p2", name: "Tetris", removed: true, removalReason: "Hors sujet", voters: [], owners: [], tooSmall: false }],
+      proposals: [base, { ...base, id: "p3", name: "Among Us", selectedRank: 1 }, { ...base, id: "p2", name: "Tetris", removed: true, removalReason: "Hors sujet", voters: [], owners: [], tooSmall: false }],
     };
     const html = renderToStaticMarkup(
       <QueryClientProvider client={new QueryClient()}>
@@ -297,11 +297,15 @@ describe("vote moderation", () => {
       </QueryClientProvider>,
     );
 
-    expect(html).toContain("Propositions (1)");
+    expect(html).toContain("Propositions (2)");
+    // The larger of the two caps, as on the public list.
     expect(html).toContain("Rouvrir les propositions");
     expect(html).toContain("2 votes</span> : Alice, Bob");
     expect(html).toContain("1 l&#x27;a déjà</span> : Bob");
     expect(html).toContain("Jusqu&#x27;à 8 joueurs, 12 inscrits");
     expect(html).toContain("Tetris</span> (Alice) : Hors sujet");
+    // A game of the programme is moderated through the game picks.
+    expect(html).toContain("Au programme : retirez-le des jeux retenus");
+    expect(html.match(/>Retirer</g)).toHaveLength(1);
   });
 });

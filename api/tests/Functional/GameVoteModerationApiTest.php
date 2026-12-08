@@ -93,10 +93,29 @@ final class GameVoteModerationApiTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(409);
         self::assertSame('game_proposal_removed', $this->errorCode());
 
+        // Its author cannot withdraw it, which would lift the block.
+        $this->client->jsonRequest('DELETE', $this->proposalsUrl($event).'/'.$lockdown);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('game_proposal_removed', $this->errorCode());
+
         // Another registrant does not see the reason.
         $this->loginAs($this->registrant($event, 'bob@example.org', 'Bob'));
         $this->client->jsonRequest('GET', $this->proposalsUrl($event));
         self::assertSame([], $this->data()['myRemoved']);
+    }
+
+    public function testAGameOfTheProgrammeIsNotTakenOutSilently(): void
+    {
+        $event = $this->votingEvent();
+        $this->loginAs($this->registrant($event, 'alice@example.org', 'Alice'));
+        $lockdown = $this->propose($event, self::LOCKDOWN);
+
+        $this->loginAs($this->admin());
+        $this->client->jsonRequest('PUT', $this->adminUrl($event, 'game-picks'), ['proposalIds' => [$lockdown]]);
+        self::assertResponseIsSuccessful();
+        $this->client->jsonRequest('DELETE', $this->adminUrl($event, 'game-proposals/'.$lockdown), ['reason' => 'Hors sujet']);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('game_proposal_retained', $this->errorCode());
     }
 
     public function testClosedProposalsStillTakeVotes(): void
@@ -121,8 +140,10 @@ final class GameVoteModerationApiTest extends FunctionalTestCase
         $this->client->jsonRequest('POST', $this->proposalsUrl($event), ['igdbId' => self::HOLLOW_KNIGHT]);
         self::assertResponseStatusCodeSame(409);
         self::assertSame('game_proposals_closed', $this->errorCode());
-        $this->client->jsonRequest('PUT', $this->proposalsUrl($event).'/'.$lockdown.'/vote', ['voted' => true]);
+        // Proposing a game already in the list is still a vote for it.
+        $this->client->jsonRequest('POST', $this->proposalsUrl($event), ['igdbId' => self::LOCKDOWN]);
         self::assertResponseIsSuccessful();
+        self::assertSame($lockdown, $this->data()['proposalId']);
         $this->client->jsonRequest('GET', $this->proposalsUrl($event));
         $data = $this->data();
         self::assertIsArray($data['vote']);

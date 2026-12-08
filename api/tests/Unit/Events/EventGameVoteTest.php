@@ -83,6 +83,19 @@ final class EventGameVoteTest extends TestCase
         self::assertFalse($event->announceGames($this->now()->modify('+1 hour')));
     }
 
+    public function testSavingTheSameClosingDateKeepsTheVoteClosed(): void
+    {
+        $event = $this->event();
+        $closesAt = $this->now()->modify('+8 days');
+        $event->configureGameVote(true, $closesAt, $this->now());
+        $event->closeGameVote($this->now()->modify('+1 day'));
+
+        $event->configureGameVote(true, $closesAt, $this->now()->modify('+2 days'));
+        self::assertFalse($event->isGameVoteOpen($this->now()->modify('+2 days')));
+        $event->configureGameVote(true, null, $this->now()->modify('+2 days'));
+        self::assertFalse($event->isGameVoteOpen($this->now()->modify('+2 days')), 'an empty date keeps the saved one');
+    }
+
     public function testClosedProposalsKeepTheVoteOpen(): void
     {
         $event = $this->event();

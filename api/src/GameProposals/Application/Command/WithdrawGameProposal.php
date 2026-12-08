@@ -55,6 +55,9 @@ final readonly class WithdrawGameProposal
             if ('game_proposal_not_author' === $exception->getMessage()) {
                 throw new ForbiddenException('Seul l\'auteur d\'une proposition peut la retirer.', 'game_proposal_not_author');
             }
+            if ('game_proposal_removed' === $exception->getMessage()) {
+                throw new ConflictException('L\'orga a déjà retiré ce jeu de la liste.', 'game_proposal_removed');
+            }
 
             throw new ConflictException('Cette proposition est déjà retirée.', 'game_proposal_already_withdrawn');
         }

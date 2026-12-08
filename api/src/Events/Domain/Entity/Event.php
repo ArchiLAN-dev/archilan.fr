@@ -531,11 +531,12 @@ final class Event
             if ($closesAt > $this->startsAt) {
                 throw new \DomainException('game_vote_closes_after_start');
             }
-            $this->gameVoteClosesAt = $closesAt;
-            // A new closing date opens the vote again after a manual close.
-            if (null !== $this->gameVoteClosedAt && $closesAt > $this->gameVoteClosedAt) {
+            // A new closing date, later than the manual close, opens the vote again; saving the same one does not.
+            $changed = null === $this->gameVoteClosesAt || $closesAt->getTimestamp() !== $this->gameVoteClosesAt->getTimestamp();
+            if ($changed && null !== $this->gameVoteClosedAt && $closesAt > $this->gameVoteClosedAt) {
                 $this->gameVoteClosedAt = null;
             }
+            $this->gameVoteClosesAt = $closesAt;
         }
         $this->gameVoteEnabled = $enabled;
         $this->updatedAt = $now;

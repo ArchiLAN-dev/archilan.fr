@@ -98,6 +98,10 @@ final class GameProposal
         if (null !== $this->withdrawnAt) {
             throw new \DomainException('game_proposal_already_withdrawn');
         }
+        // Story 57.6: the admin's removal stands (withdrawing would lift the block on proposing the game again).
+        if (null !== $this->removedByAdminAt) {
+            throw new \DomainException('game_proposal_removed');
+        }
         $this->withdrawnAt = $now;
     }
 
@@ -163,7 +167,7 @@ final class GameProposal
      * Story 57.6: the admin takes an off-topic proposal out with a short reason its author sees. The row stays (and
      * keeps the game from being proposed again); it leaves the programme.
      *
-     * @throws \DomainException game_proposal_removal_reason_invalid, game_proposal_not_active
+     * @throws \DomainException game_proposal_removal_reason_invalid, game_proposal_not_active, game_proposal_retained
      */
     public function removeByAdmin(string $reason, \DateTimeImmutable $now): void
     {
@@ -174,9 +178,12 @@ final class GameProposal
         if (!$this->isActive()) {
             throw new \DomainException('game_proposal_not_active');
         }
+        // The registrants were told of the programme: it changes through the game picks, which tell them again.
+        if (null !== $this->selectedRank) {
+            throw new \DomainException('game_proposal_retained');
+        }
         $this->removedByAdminAt = $now;
         $this->removalReason = $reason;
-        $this->selectedRank = null;
     }
 
     public function isRemovedByAdmin(): bool

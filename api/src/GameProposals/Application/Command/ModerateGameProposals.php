@@ -32,7 +32,7 @@ final readonly class ModerateGameProposals
     /**
      * @throws NotFoundException   when the proposal is not of this event
      * @throws ValidationException when the reason is empty or too long
-     * @throws ConflictException   when the proposal is already out
+     * @throws ConflictException   when the proposal is already out, or retained
      */
     public function remove(string $eventId, string $proposalId, string $reason): void
     {
@@ -48,6 +48,9 @@ final readonly class ModerateGameProposals
                 $message = sprintf('Indiquez un motif court (%d caractères au plus).', GameProposal::REMOVAL_REASON_MAX_LENGTH);
 
                 throw new ValidationException($message, ['reason' => [$message]], 'game_proposal_removal_reason_invalid');
+            }
+            if ('game_proposal_retained' === $exception->getMessage()) {
+                throw new ConflictException('Ce jeu est au programme : retirez-le d\'abord des jeux retenus.', 'game_proposal_retained');
             }
 
             throw new ConflictException('Cette proposition n\'est plus dans la liste.', 'game_proposal_not_active');

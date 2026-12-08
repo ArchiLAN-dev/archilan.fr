@@ -151,7 +151,10 @@ function AdminProposalRow({ proposal, registrants, pending, onRemove }: RowProps
             {proposal.platforms.length > 0 ? ` · ${proposal.platforms.join(" · ")}` : ""}
           </p>
         </div>
-        {!removing ? (
+        {proposal.selectedRank !== null ? (
+          // The programme changes through the game picks, which tell the registrants.
+          <p className="text-xs text-muted-foreground">Au programme : retirez-le des jeux retenus pour le modérer.</p>
+        ) : !removing ? (
           <button
             className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded border border-border px-2 text-xs font-semibold text-muted-foreground transition-colors hover:border-danger hover:text-danger"
             onClick={() => setRemoving(true)}
@@ -165,7 +168,7 @@ function AdminProposalRow({ proposal, registrants, pending, onRemove }: RowProps
       {proposal.tooSmall ? (
         <p className="flex items-center gap-1 text-xs text-warning">
           <AlertTriangle aria-hidden="true" className="size-3.5" />
-          {`Jusqu'à ${String(proposal.maxPlayersOnline ?? proposal.maxPlayersOffline)} joueurs, ${registrants} inscrits`}
+          {`Jusqu'à ${Math.max(proposal.maxPlayersOnline ?? 0, proposal.maxPlayersOffline ?? 0)} joueurs, ${registrants} inscrits`}
         </p>
       ) : null}
       <p className="text-xs text-muted-foreground">
