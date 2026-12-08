@@ -437,6 +437,11 @@ services:
         arguments:
             $cache: '@game_paces.cache'
 
+    # Story 57.2: the members' IGDB searches, kept a day by normalised query in their own pool (in memory in tests).
+    App\GameSelection\Application\Query\MemberIgdbSearch:
+        arguments:
+            $cache: '@igdb_search.cache'
+
     # Story 41.73: the weekly quests' progress and collective total, in their own pool (in memory in tests).
     App\Wallet\Application\Query\MyWeeklyQuests:
         arguments:

@@ -1,6 +1,6 @@
 # Story 57.2 - Recherche IGDB pour les inscrits
 
-**Status:** ready-for-dev
+**Status:** review
 **Epic:** 57 - Events hors Archipelago (`_bmad-output/planning-artifacts/epics/epic-57-events-hors-archipelago.md`)
 **Date:** 2026-12-08
 **Issue:** #1255
@@ -42,10 +42,10 @@ afin de proposer un jeu qui existe vraiment et qui convient à un groupe.
 
 ## Tasks / Subtasks
 
-- [ ] **Task 1** - Port `IgdbHttpClientInterface` : recherche enrichie et lecture par id ; client HTTP et double.
-- [ ] **Task 2** - Service applicatif de recherche membre avec cache et limite ; contrôleur.
-- [ ] **Task 3** - Composant front de recherche IGDB (`features/game-proposals/`), type guards.
-- [ ] **Task 4** - Tests et gates.
+- [x] **Task 1** - Port `IgdbHttpClientInterface` : recherche enrichie et lecture par id ; client HTTP et double.
+- [x] **Task 2** - Service applicatif de recherche membre avec cache et limite ; contrôleur.
+- [x] **Task 3** - Composant front de recherche IGDB (`features/game-proposals/`), type guards.
+- [x] **Task 4** - Tests et gates.
 
 ## Dev Notes
 
@@ -53,3 +53,29 @@ afin de proposer un jeu qui existe vraiment et qui convient à un groupe.
   `Infrastructure/Http/IgdbHttpClient.php` (requête `fields id,name,slug,summary,cover.image_id; search ...`),
   `Infrastructure/Double/StubIgdbHttpClient.php`, `GamePlatformResolver` pour les plateformes.
 - Quota IGDB (Twitch) : environ 4 requêtes par seconde pour l'application entière, d'où le cache.
+
+## Dev Agent Record
+
+### Implémentation
+
+- **Port** : `IgdbHttpClientInterface::searchGameCards()` et `fetchGameCard()` rendent des `IgdbGameCard`
+  (`Application/Support`). Une seule requête IGDB par recherche (`multiplayer_modes.*max` et `platforms.name` en
+  champs étendus). Joueurs = le plus grand des modes, coop compris ; `null` sans mode multijoueur. La recherche admin
+  (`searchGames`) ne change pas.
+- **Requête** : `MemberIgdbSearch` normalise la requête (minuscules, espaces réduits, 100 caractères), la garde un
+  jour dans le pool `igdb_search.cache` (ArrayAdapter en test). Seule une recherche absente du cache consomme le quota
+  (`igdb_member_search` : 20 par minute, port `IgdbSearchQuotaInterface`) et atteint IGDB. Un quota épuisé n'est pas
+  mis en cache.
+- **Route** : `GET /api/v1/igdb/search?q=` pour tout compte connecté (pas d'exigence d'adhésion). 422
+  `igdb_query_too_short`, 429 `igdb_search_limited`, 502 `igdb_unavailable` (avec log), jamais de 500.
+- **Front** : `features/game-proposals/` : `fetchIgdbSearch`, type guard `isIgdbGameCard`, `playersLabel`, composant
+  `IgdbGameSearch` (attente de saisie de 350 ms, `actionLabel` / `onPick` pour 57.3). Le hook `useDebouncedValue` sort
+  du catalogue des jeux vers `lib/use-debounced-value.ts`.
+
+### Tests
+
+- API : `IgdbHttpClientTest` (carte, joueurs, requête unique et échappement via `MockHttpClient`),
+  `MemberIgdbSearchTest` (normalisation, cache, quota, panne), `MemberIgdbSearchApiTest` (401, 422, données, cache,
+  429, 502).
+- Front : `game-proposals-api.test.ts`, `igdb-game-search.test.tsx`.
+- `./scripts/gates.sh` vert.
