@@ -683,3 +683,27 @@ export async function fetchEventConfirmedRegistrations(eventId: string): Promise
     return null;
   }
 }
+
+/** Story 57.7: confirming a reserved registration; "questions" when the organisers' required questions wait. */
+export type SubmitRegistrationResult =
+  | { kind: "confirmed"; eventTitle: string | null }
+  | { kind: "questions"; message: string }
+  | { kind: "error"; message: string };
+
+export async function submitRegistration(registrationId: string): Promise<SubmitRegistrationResult> {
+  try {
+    const res = await apiFetch(`${env.apiBaseUrl}/registrations/${encodeURIComponent(registrationId)}/submit`, { method: "POST" });
+    const payload: unknown = await res.json().catch(() => null);
+    if (res.ok) {
+      const data: unknown = typeof payload === "object" && payload !== null && "data" in payload ? payload.data : null;
+      return { kind: "confirmed", eventTitle: typeof data === "object" && data !== null && hasStringProp(data, "eventTitle") ? data.eventTitle : null };
+    }
+    const error: unknown = typeof payload === "object" && payload !== null && "error" in payload ? payload.error : null;
+    const failure = typeof error === "object" && error !== null ? error : {};
+    const message = hasStringProp(failure, "message") && failure.message !== "" ? failure.message : "Impossible de confirmer l'inscription.";
+    if (hasStringProp(failure, "code") && failure.code === "registration_survey_incomplete") return { kind: "questions", message };
+    return { kind: "error", message };
+  } catch {
+    return { kind: "error", message: "Impossible de contacter l'API." };
+  }
+}

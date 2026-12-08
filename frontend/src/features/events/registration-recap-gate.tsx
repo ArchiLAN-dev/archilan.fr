@@ -14,8 +14,8 @@ import { ConfigureSlotYamlLink, resolveSlotYamlStatus, SlotYamlStatusBadge } fro
 import { apiFetch } from "@/lib/apiFetch";
 import { env } from "@/lib/env";
 import { useRouter } from "next/navigation";
-import { DiscordNudge } from "@/features/discord/discord-promo";
 import { fetchAuthProbe, registrationRecapQuery, type RecapSlot } from "./events-api";
+import { RegistrationConfirmedScreen } from "./registration-confirmed";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -182,7 +182,7 @@ export function RegistrationRecapGate({
 
   if (submitState.kind === "confirmed") {
     return (
-      <ConfirmationScreen
+      <RegistrationConfirmedScreen
         eventSlug={eventSlug}
         eventTitle={submitState.eventTitle}
         slots={submitState.slots}
@@ -326,54 +326,3 @@ export function RegistrationRecapGate({
 }
 
 // ─── Confirmation screen ──────────────────────────────────────────────────────
-
-function ConfirmationScreen({
-  eventSlug,
-  eventTitle,
-  slots,
-}: {
-  eventSlug: string;
-  eventTitle: string;
-  slots: RecapSlot[];
-}) {
-  return (
-    <div className="grid gap-8">
-      <div className="grid gap-4 card-glow rounded-lg border border-border p-8 text-center">
-        <CheckCircle aria-hidden="true" className="mx-auto size-12 text-success" />
-        <h1 className="font-heading text-2xl font-bold text-foreground">
-          Inscription confirmée !
-        </h1>
-        <p className="text-muted-foreground">
-          Ton inscription pour <strong>{eventTitle}</strong> a bien été enregistrée.
-          À très bientôt !
-        </p>
-      </div>
-
-      {/* Story 30.50: the next step is the community. */}
-      <DiscordNudge cta="Rejoindre le Discord" title="Prochaine étape : rejoindre le Discord">
-        Les annonces de l&apos;événement, la constitution des équipes et les questions de dernière minute passent par le
-        Discord.
-      </DiscordNudge>
-
-      {slots.length > 0 ? (
-        <section className="grid gap-3">
-          <h2 className="font-heading text-lg font-semibold text-foreground">Tes jeux</h2>
-          <ul className="divide-y divide-border rounded-lg border border-border" role="list">
-            {slots.map((slot) => (
-              <li key={slot.slotId} className="bg-background px-4 py-3 first:rounded-t-lg last:rounded-b-lg">
-                <p className="text-sm font-semibold text-foreground">{slot.gameName}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <Link
-        className="inline-flex min-h-11 w-full items-center justify-center rounded border border-border px-6 text-sm font-semibold text-foreground transition-colors hover:border-accent hover:text-accent-text sm:w-fit"
-        href={`/evenements/${eventSlug}`}
-      >
-        Retour à l&apos;événement
-      </Link>
-    </div>
-  );
-}

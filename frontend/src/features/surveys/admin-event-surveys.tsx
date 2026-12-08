@@ -32,7 +32,7 @@ export function AdminEventSurveysPage({ params }: { params: Promise<{ eventId: s
   const surveys = useQuery({ queryKey: adminSurveysKey(eventId), queryFn: () => fetchAdminSurveys(eventId), staleTime: 0, retry: false });
 
   return (
-    <div className="grid gap-6 p-6 md:p-8">
+    <div className="grid gap-6">
       <header>
         <h1 className="font-heading text-2xl font-bold text-foreground">Sondages de l&apos;événement</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">

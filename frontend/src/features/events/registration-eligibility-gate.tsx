@@ -11,12 +11,15 @@ import { env } from "@/lib/env";
 import {
   fetchAuthProbe,
   fetchRegistrationEligibility,
+  submitRegistration,
   type EligibilityReason,
   type EligibilityResult,
   type RegistrationEligibilityResult,
 } from "./events-api";
 import { EmailVerificationBanner } from "@/features/auth/email-verification-banner";
 import { SeatCounter } from "./seat-counter";
+import { RegistrationConfirmedScreen } from "./registration-confirmed";
+import { useRegistrationSurveys } from "@/features/surveys/registration-questions";
 
 // "error" results are thrown inside the queryFn so TanStack keeps the last good data when a
 // 30 s background poll fails (the seat counter must not blank out on a transient failure).
@@ -209,7 +212,9 @@ export function RegistrationEligibilityGate({
 type ReserveState =
   | { kind: "idle" }
   | { kind: "loading" }
-  | { kind: "reserved"; registrationId: string }
+  | { kind: "reserved"; registrationId: string; confirmError?: string }
+  /** Story 57.7: the one-click registration of an event without Archipelago selection went through. */
+  | { kind: "confirmed"; eventTitle: string }
   | { kind: "already_registered"; registrationId: string }
   | { kind: "capacity_full" }
   | { kind: "email_not_verified" }
@@ -228,9 +233,16 @@ export function stepAfterReservation(
   return withGames ? { step: "jeux", label: "Choisir mes jeux →" } : { step: "questions", label: "Confirmer mon inscription →" };
 }
 
-function EligiblePanel({ eventSlug, withGames }: { eventSlug: string; withGames: boolean }) {
+export function EligiblePanel({ eventSlug, withGames }: { eventSlug: string; withGames: boolean }) {
   const queryClient = useQueryClient();
+  const router = useRouter();
   const [state, setState] = useState<ReserveState>({ kind: "idle" });
+  // Story 57.7: the organisers' questions at registration come before the one-click confirmation.
+  const surveys = useRegistrationSurveys(eventSlug);
+
+  if (state.kind === "confirmed") {
+    return <RegistrationConfirmedScreen eventSlug={eventSlug} eventTitle={state.eventTitle} slots={[]} withProposals />;
+  }
 
   if (state.kind === "capacity_full") {
     return (
@@ -271,6 +283,9 @@ function EligiblePanel({ eventSlug, withGames }: { eventSlug: string; withGames:
               ? "Ta place est réservée, mais ton inscription n'est pas encore confirmée. Choisis tes jeux, puis confirme ton inscription depuis le récapitulatif : tu recevras alors un email de confirmation."
               : "Ta place est réservée, mais ton inscription n'est pas encore confirmée. Confirme-la depuis le récapitulatif : tu recevras alors un email de confirmation."}
         </p>
+        {state.kind === "reserved" && state.confirmError !== undefined ? (
+          <p className="text-sm text-danger" role="alert">{state.confirmError}</p>
+        ) : null}
         <p className="text-xs text-muted-foreground">
           Réf. inscription&nbsp;: <code className="font-mono">{state.registrationId}</code>
         </p>
@@ -318,19 +333,47 @@ function EligiblePanel({ eventSlug, withGames }: { eventSlug: string; withGames:
       ) {
         const registrationId = (data as { outcome: string; registrationId: string }).registrationId;
         const outcome = (data as { outcome: string; registrationId: string }).outcome;
+        // The event-page CTA caches my-registration: a fresh reservation must invalidate it.
+        void queryClient.invalidateQueries({ queryKey: ["event-my-registration"] });
+        if (outcome !== "already_registered" && !withGames) {
+          await confirmAtOnce(registrationId);
+          return;
+        }
         setState(
           outcome === "already_registered"
             ? { kind: "already_registered", registrationId }
             : { kind: "reserved", registrationId },
         );
-        // The event-page CTA caches my-registration: a fresh reservation must invalidate it.
-        void queryClient.invalidateQueries({ queryKey: ["event-my-registration"] });
       } else {
         setState({ kind: "error", message: null });
       }
     } catch {
       setState({ kind: "error", message: null });
     }
+  }
+
+  /**
+   * Story 57.7: without Archipelago selection there is nothing to choose between reserving and confirming, so one
+   * click does both. The organisers' questions, when there are some, come first: their last answer confirms.
+   */
+  async function confirmAtOnce(registrationId: string) {
+    const questionsHref = `/evenements/${eventSlug}/inscription/${registrationId}/questions`;
+    if (surveys !== undefined && surveys.length > 0) {
+      router.push(questionsHref);
+      return;
+    }
+    const result = await submitRegistration(registrationId);
+    if (result.kind === "questions") {
+      router.push(questionsHref);
+      return;
+    }
+    if (result.kind === "error") {
+      // The seat stays held: the reserved screen leads to the recap, where the member confirms by hand.
+      setState({ kind: "reserved", registrationId, confirmError: result.message });
+      return;
+    }
+    void queryClient.invalidateQueries({ queryKey: ["event-my-registration"] });
+    setState({ kind: "confirmed", eventTitle: result.eventTitle ?? "l'événement" });
   }
 
   if (state.kind === "email_not_verified") {
@@ -344,7 +387,9 @@ function EligiblePanel({ eventSlug, withGames }: { eventSlug: string; withGames:
         <p className="font-heading text-xl font-semibold text-foreground">Inscription disponible</p>
       </div>
       <p className="text-sm leading-6 text-muted-foreground">
-        Tu peux commencer ton inscription pour cet événement. Tu choisiras tes jeux et configureras tes options Archipelago dans les étapes suivantes.
+        {withGames
+          ? "Tu peux commencer ton inscription pour cet événement. Tu choisiras tes jeux et configureras tes options Archipelago dans les étapes suivantes."
+          : "Un clic suffit : ta place est réservée et ton inscription confirmée, avec un mail de confirmation."}
       </p>
       {state.kind === "error" ? (
         <p className="text-sm text-danger" role="alert">{state.message ?? "Une erreur est survenue. Réessaie dans quelques instants."}</p>
@@ -355,7 +400,7 @@ function EligiblePanel({ eventSlug, withGames }: { eventSlug: string; withGames:
         onClick={() => { void handleReserve(); }}
         type="button"
       >
-        {state.kind === "loading" ? "Réservation…" : "Commencer l’inscription"}
+        {state.kind === "loading" ? "Inscription…" : withGames ? "Commencer l’inscription" : "S'inscrire"}
       </button>
     </div>
   );

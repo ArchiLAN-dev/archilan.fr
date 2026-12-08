@@ -7,10 +7,10 @@ export default async function AdminEventLayout({ children, params }: Props) {
   const { eventId } = await params;
 
   return (
-    // The section pages keep their own padding; the bar and the hub overview get theirs, so it is not doubled.
+    // Story 57.7: the pages of an event get their margin here, once; a page brings none of its own.
     <div className="min-w-0">
       <AdminEventNav eventId={eventId} />
-      <div className="min-w-0">{children}</div>
+      <div className="min-w-0 px-4 pb-10 pt-6 md:px-6">{children}</div>
     </div>
   );
 }

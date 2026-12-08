@@ -222,7 +222,7 @@ export function AdminRegistrationDashboard({ params }: { params: Promise<{ event
   }
 
   return (
-    <section className="grid w-full min-w-0 grid-cols-1 gap-8 px-4 py-10">
+    <section className="grid w-full min-w-0 grid-cols-1 gap-8">
       <header>
         <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-accent-warm">
           Backoffice
