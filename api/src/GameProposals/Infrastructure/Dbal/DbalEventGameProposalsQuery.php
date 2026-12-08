@@ -13,7 +13,7 @@ final readonly class DbalEventGameProposalsQuery implements EventGameProposalsQu
     {
     }
 
-    public function activeProposals(string $eventId): array
+    public function activeProposals(string $eventId, ?string $viewerId): array
     {
         $qb = $this->connection->createQueryBuilder();
         $rows = $qb
@@ -30,13 +30,22 @@ final readonly class DbalEventGameProposalsQuery implements EventGameProposalsQu
                 'p.proposed_by',
                 // The community pseudo when the member set one, else the account name.
                 'COALESCE(cp.display_name, u.display_name) AS author_name',
+                // Story 57.4: the votes and owners still registered (a cancelled registration no longer counts).
+                'COUNT(r.id) FILTER (WHERE gr.voted) AS votes',
+                'COUNT(r.id) FILTER (WHERE gr.owns) AS owners',
+                'BOOL_OR(gr.voted AND gr.user_id = :viewerId) AS my_vote',
+                'BOOL_OR(gr.owns AND gr.user_id = :viewerId) AS my_owned',
             )
             ->from('game_proposal', 'p')
             ->leftJoin('p', '"user"', 'u', 'u.id = p.proposed_by')
             ->leftJoin('p', 'community_profile', 'cp', 'cp.user_id = p.proposed_by')
+            ->leftJoin('p', 'game_proposal_reaction', 'gr', 'gr.proposal_id = p.id')
+            ->leftJoin('gr', 'registration', 'r', "r.user_id = gr.user_id AND r.event_id = p.event_id AND r.status <> 'cancelled'")
             ->where($qb->expr()->eq('p.event_id', ':eventId'))
             ->andWhere($qb->expr()->isNull('p.withdrawn_at'))
             ->setParameter('eventId', $eventId)
+            ->setParameter('viewerId', $viewerId ?? '')
+            ->groupBy('p.id', 'u.display_name', 'cp.display_name')
             ->orderBy('p.proposed_at', 'ASC')
             ->addOrderBy('p.id', 'ASC')
             ->executeQuery()
@@ -56,10 +65,24 @@ final readonly class DbalEventGameProposalsQuery implements EventGameProposalsQu
                 'proposedAt' => self::isoDate($row['proposed_at']),
                 'authorId' => is_string($row['proposed_by']) ? $row['proposed_by'] : '',
                 'authorName' => is_string($row['author_name']) && '' !== $row['author_name'] ? $row['author_name'] : 'Un membre',
+                'votes' => is_numeric($row['votes']) ? (int) $row['votes'] : 0,
+                'owners' => is_numeric($row['owners']) ? (int) $row['owners'] : 0,
+                'myVote' => true === $row['my_vote'],
+                'myOwned' => true === $row['my_owned'],
             ];
         }
 
         return $result;
+    }
+
+    public function countRegistrants(string $eventId): int
+    {
+        $count = $this->connection->fetchOne(
+            "SELECT COUNT(*) FROM registration WHERE event_id = :eventId AND status <> 'cancelled'",
+            ['eventId' => $eventId],
+        );
+
+        return is_numeric($count) ? (int) $count : 0;
     }
 
     /**

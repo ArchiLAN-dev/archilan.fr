@@ -4,7 +4,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { server } from "../../tests/setup";
 import { TEST_API_BASE_URL } from "../../tests/constants";
-import { configureGameVote, fetchGameProposals, proposeGame, withdrawGameProposal, type GameProposals } from "./game-proposals-api";
+import {
+  configureGameVote,
+  fetchGameProposals,
+  markGameOwned,
+  proposeGame,
+  voteForGame,
+  withdrawGameProposal,
+  withReaction,
+  type GameProposals,
+} from "./game-proposals-api";
 import { GameProposalsView } from "./game-proposals-section";
 
 const BASE = TEST_API_BASE_URL;
@@ -20,12 +29,18 @@ const proposal = {
   proposedAt: "2027-06-01T10:00:00+00:00",
   authorName: "Alice",
   mine: false,
+  votes: 3,
+  owners: 1,
+  myVote: false,
+  myOwned: false,
+  tooSmall: false,
 };
 const proposals: GameProposals = {
   vote: { closesAt: "2027-06-14T18:00:00+00:00", open: true },
   limit: 5,
   registered: true,
   canPropose: true,
+  registrants: 6,
   proposals: [proposal],
 };
 const noop = () => {};
@@ -35,8 +50,9 @@ function view(data: GameProposals, registerHref?: string): string {
     <QueryClientProvider client={new QueryClient()}>
       <GameProposalsView
       data={data}
-      message={null}
+      notice={null}
       onPropose={noop}
+      onReact={noop}
       onWithdraw={noop}
       pendingIgdbId={null}
       pendingProposalId={null}
@@ -69,7 +85,7 @@ describe("game proposals API", () => {
         return HttpResponse.json({ data: { proposalId: "p2", created: true } }, { status: 201 });
       }),
     );
-    expect(await proposeGame("e1", 1234)).toBeNull();
+    expect(await proposeGame("e1", 1234)).toEqual({ ok: true, message: null });
     expect(body).toEqual({ igdbId: 1234 });
 
     server.use(
@@ -77,7 +93,14 @@ describe("game proposals API", () => {
         HttpResponse.json({ error: { code: "game_proposal_limit", message: "Tu as déjà proposé 5 jeux." } }, { status: 409 }),
       ),
     );
-    expect(await proposeGame("e1", 1234)).toBe("Tu as déjà proposé 5 jeux.");
+    expect(await proposeGame("e1", 1234)).toEqual({ ok: false, message: "Tu as déjà proposé 5 jeux." });
+
+    server.use(
+      http.post(`${BASE}/events/e1/game-proposals`, () =>
+        HttpResponse.json({ data: { proposalId: "p1", created: false }, meta: { message: "Ce jeu est déjà proposé : ton vote est compté." } }),
+      ),
+    );
+    expect(await proposeGame("e1", 1234)).toEqual({ ok: true, message: "Ce jeu est déjà proposé : ton vote est compté." });
   });
 
   it("withdraws a proposal and configures the vote", async () => {
@@ -108,7 +131,7 @@ describe("game proposals section", () => {
   });
 
   it("lets the author withdraw their own proposal while the vote is open", () => {
-    const html = view({ ...proposals, proposals: [{ ...proposal, mine: true }] });
+    const html = view({ ...proposals, proposals: [{ ...proposal, mine: true, votes: 1, myVote: true }] });
 
     expect(html).toContain("Proposé par toi");
     expect(html).toContain('aria-label="Retirer ma proposition : Lockdown Protocol"');
@@ -120,11 +143,63 @@ describe("game proposals section", () => {
     expect(visitor).not.toContain("Chercher un jeu");
 
     const closed = view({ ...proposals, vote: { ...proposals.vote, open: false }, canPropose: false, proposals: [{ ...proposal, mine: true }] });
-    expect(closed).toContain("Les propositions sont closes");
+    expect(closed).toContain("Le vote est clos");
     expect(closed).not.toContain("Retirer ma proposition");
   });
 
   it("tells a registrant at the limit how to propose another", () => {
     expect(view({ ...proposals, canPropose: false })).toContain("Tu as proposé 5 jeux");
+  });
+
+  it("shows the votes and owners, and the member's own choices", () => {
+    const html = view({ ...proposals, proposals: [{ ...proposal, myVote: true, myOwned: true, owners: 2 }] });
+
+    expect(html).toContain("3 <span");
+    expect(html).toContain("votes</span>");
+    expect(html).toContain("2 l&#x27;ont déjà");
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain("Je vote pour");
+  });
+
+  it("keeps a proposal others vote for, and offers no buttons to a visitor", () => {
+    expect(view({ ...proposals, proposals: [{ ...proposal, mine: true, myVote: true }] })).not.toContain("Retirer ma proposition");
+    const visitor = view({ ...proposals, registered: false, canPropose: false });
+    expect(visitor).not.toContain("Voter");
+    expect(visitor).not.toContain("Je l&#x27;ai déjà");
+  });
+
+  it("warns of a game too small for the registrants", () => {
+    expect(view({ ...proposals, proposals: [{ ...proposal, tooSmall: true }] })).toContain("Jusqu&#x27;à 8 joueurs, 6 inscrits");
+    expect(view(proposals)).not.toContain("inscrits</p>");
+  });
+});
+
+/** Story 57.4: a vote or "I own it" shows before the API answers. */
+describe("reactions", () => {
+  it("applies a vote and an owning to the list, once", () => {
+    const voted = withReaction(proposals, "p1", { voted: true });
+    expect(voted.proposals[0]).toMatchObject({ myVote: true, votes: 4 });
+    expect(withReaction(voted, "p1", { voted: true }).proposals[0].votes).toBe(4);
+    expect(withReaction(voted, "p1", { voted: false }).proposals[0]).toMatchObject({ myVote: false, votes: 3 });
+    expect(withReaction(proposals, "p1", { owned: true }).proposals[0]).toMatchObject({ myOwned: true, owners: 2, votes: 3 });
+    expect(withReaction(proposals, "other", { voted: true })).toEqual(proposals);
+  });
+
+  it("sends the vote and the owning", async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.put(`${BASE}/events/e1/game-proposals/p1/vote`, async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ data: null });
+      }),
+      http.put(`${BASE}/events/e1/game-proposals/p1/owned`, async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ error: { code: "game_vote_closed", message: "Le vote sur les jeux est terminé." } }, { status: 409 });
+      }),
+    );
+
+    expect(await voteForGame("e1", "p1", true)).toBeNull();
+    expect(await markGameOwned("e1", "p1", true)).toBe("Le vote sur les jeux est terminé.");
+    expect(bodies).toEqual([{ voted: true }, { owned: true }]);
   });
 });

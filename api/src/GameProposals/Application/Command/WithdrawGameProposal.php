@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\GameProposals\Application\Command;
 
 use App\Events\Domain\Repository\EventRepositoryInterface;
+use App\GameProposals\Domain\Repository\GameProposalReactionRepositoryInterface;
 use App\GameProposals\Domain\Repository\GameProposalRepositoryInterface;
 use App\Registrations\Domain\Repository\RegistrationRepositoryInterface;
 use App\Shared\Application\Exception\ConflictException;
@@ -14,8 +15,8 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Story 57.3: the author withdraws their proposal while the vote is open. Story 57.4 adds the rule that nobody else
- * voted for it yet; until then nobody can.
+ * Story 57.3: the author withdraws their proposal while the vote is open, as long as no other registrant votes for it
+ * (story 57.4): the others' votes are not thrown away.
  */
 final readonly class WithdrawGameProposal
 {
@@ -23,6 +24,7 @@ final readonly class WithdrawGameProposal
         private EventRepositoryInterface $events,
         private RegistrationRepositoryInterface $registrations,
         private GameProposalRepositoryInterface $proposals,
+        private GameProposalReactionRepositoryInterface $reactions,
         private ClockInterface $clock,
         private LoggerInterface $logger,
     ) {
@@ -31,7 +33,7 @@ final readonly class WithdrawGameProposal
     /**
      * @throws NotFoundException  when the proposal does not exist (or is not of this event)
      * @throws ForbiddenException when the member is not its author, or not registered
-     * @throws ConflictException  when the vote is over or the proposal already withdrawn
+     * @throws ConflictException  when the vote is over, others vote for it, or the proposal is already withdrawn
      */
     public function withdraw(string $eventId, string $proposalId, string $userId): void
     {
@@ -42,6 +44,10 @@ final readonly class WithdrawGameProposal
 
         $now = $this->clock->now();
         ProposeGame::assertCanTakePart($this->events, $this->registrations, $eventId, $userId, $now);
+
+        if ($proposal->getProposedBy() === $userId && $this->reactions->hasOtherActiveVoter($proposalId, $eventId, $userId)) {
+            throw new ConflictException('D\'autres inscrits ont voté pour ce jeu : il reste dans la liste.', 'game_proposal_has_votes');
+        }
 
         try {
             $proposal->withdraw($userId, $now);

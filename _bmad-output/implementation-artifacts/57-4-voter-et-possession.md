@@ -1,6 +1,6 @@
 # Story 57.4 - Voter et dire « je l'ai déjà »
 
-**Status:** ready-for-dev
+**Status:** review
 **Epic:** 57 - Events hors Archipelago (`_bmad-output/planning-artifacts/epics/epic-57-events-hors-archipelago.md`)
 **Date:** 2026-12-08
 **Issue:** #1257
@@ -45,10 +45,32 @@ afin que l'orga choisisse un jeu qui plaît et que le groupe peut vraiment lance
 
 ## Tasks / Subtasks
 
-- [ ] **Task 1** - Stockage des votes et possessions (une table `game_proposal_reaction` à deux drapeaux, ou deux
+- [x] **Task 1** - Stockage des votes et possessions (une table `game_proposal_reaction` à deux drapeaux, ou deux
   tables), migration.
-- [ ] **Task 2** - Commandes `CastGameVote`, `WithdrawGameVote`, `MarkGameOwned`, `UnmarkGameOwned` ; vote auto de
+- [x] **Task 2** - Commandes `CastGameVote`, `WithdrawGameVote`, `MarkGameOwned`, `UnmarkGameOwned` ; vote auto de
   l'auteur, et doublon de 57.3 qui devient un vote.
-- [ ] **Task 3** - Requête de classement (totaux filtrés sur les inscriptions actives, choix de l'inscrit courant).
-- [ ] **Task 4** - Front : section « Jeux proposés » avec vote, possession, classement, alerte.
-- [ ] **Task 5** - Tests et gates.
+- [x] **Task 3** - Requête de classement (totaux filtrés sur les inscriptions actives, choix de l'inscrit courant).
+- [x] **Task 4** - Front : section « Jeux proposés » avec vote, possession, classement, alerte.
+- [x] **Task 5** - Tests et gates.
+
+## Dev Agent Record
+
+### Choix
+
+- **Stockage** : une table `game_proposal_reaction` (clé proposition + membre, drapeaux `voted` et `owns`), entité
+  `GameProposalReaction`. La migration `Version20261208130000` donne aux propositions existantes le vote de leur auteur.
+- **Commandes** : une seule commande `ReactToGameProposal` (méthodes `vote` et `own`, idempotentes) au lieu des quatre
+  prévues ; routes `PUT .../game-proposals/{id}/vote` (`{"voted": bool}`) et `PUT .../owned` (`{"owned": bool}`).
+- **Proposer = voter** : `ProposeGame` enregistre le vote de l'auteur ; un doublon devient un vote, la réponse le dit
+  (`meta.message` « Ce jeu est déjà proposé : ton vote est compté. »).
+- **Retrait** : refusé (409 `game_proposal_has_votes`) dès qu'un autre inscrit actif vote pour la proposition.
+- **Lecture** : totaux filtrés sur les inscriptions non annulées (jointure à la lecture), choix du membre courant
+  seulement s'il est inscrit, nombre d'inscrits ; classement et alerte de taille dans `GameProposalRanking` (pur).
+- **Front** : boutons « Voter » et « Je l'ai déjà » avec mise à jour immédiate (`withReaction`) puis relecture,
+  rafraîchissement toutes les 30 s tant que le vote est ouvert, alerte « Jusqu'à N joueurs, X inscrits ».
+
+### Tests
+
+- `tests/Unit/GameProposals/GameProposalRankingTest.php`, `tests/Functional/GameProposalsApiTest.php` (vote, retrait
+  du vote, possession, doublon, fenêtre, droits, annulation, retrait bloqué, classement, alerte).
+- `frontend/src/features/game-proposals/game-proposals.test.tsx`.

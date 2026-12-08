@@ -240,6 +240,160 @@ final class GameProposalsApiTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testTheAuthorVotesForTheirGameAndADuplicateIsAVote(): void
+    {
+        $event = $this->votingEvent();
+        $this->loginAs($this->registrant($event, 'alice@example.org'));
+        $this->client->jsonRequest('POST', $this->proposalsUrl($event), ['igdbId' => self::LOCKDOWN]);
+
+        $this->loginAs($this->registrant($event, 'bob@example.org'));
+        $this->client->jsonRequest('POST', $this->proposalsUrl($event), ['igdbId' => self::LOCKDOWN]);
+        self::assertResponseStatusCodeSame(200);
+        $meta = $this->decodedJsonResponse()['meta'] ?? null;
+        self::assertIsArray($meta);
+        self::assertSame('Ce jeu est déjà proposé : ton vote est compté.', $meta['message']);
+
+        $proposal = $this->onlyProposal($event);
+        self::assertSame(2, $proposal['votes']);
+        self::assertTrue($proposal['myVote']);
+        self::assertFalse($proposal['myOwned']);
+    }
+
+    public function testARegistrantVotesOwnsAndChangesTheirMind(): void
+    {
+        $event = $this->votingEvent();
+        $this->loginAs($this->registrant($event, 'alice@example.org'));
+        $this->client->jsonRequest('POST', $this->proposalsUrl($event), ['igdbId' => self::LOCKDOWN]);
+        $proposalId = $this->data()['proposalId'];
+        self::assertIsString($proposalId);
+        $url = $this->proposalsUrl($event).'/'.$proposalId;
+
+        $this->loginAs($this->registrant($event, 'bob@example.org'));
+        $this->client->jsonRequest('PUT', $url.'/owned', ['owned' => true]);
+        self::assertResponseIsSuccessful();
+        $proposal = $this->onlyProposal($event);
+        self::assertSame(1, $proposal['votes'], 'owning is not voting');
+        self::assertSame(1, $proposal['owners']);
+        self::assertTrue($proposal['myOwned']);
+        self::assertFalse($proposal['myVote']);
+
+        $this->client->jsonRequest('PUT', $url.'/vote', ['voted' => true]);
+        $this->client->jsonRequest('PUT', $url.'/vote', ['voted' => true]);
+        self::assertSame(2, $this->onlyProposal($event)['votes'], 'voting twice is one vote');
+
+        $this->client->jsonRequest('PUT', $url.'/vote', ['voted' => false]);
+        self::assertSame(1, $this->onlyProposal($event)['votes']);
+
+        $this->client->jsonRequest('PUT', $url.'/vote', ['voted' => 'yes']);
+        self::assertResponseStatusCodeSame(422);
+    }
+
+    public function testOnlyRegistrantsVoteAndOnlyWhileTheVoteIsOpen(): void
+    {
+        $event = $this->votingEvent();
+        $alice = $this->registrant($event, 'alice@example.org');
+        $this->loginAs($alice);
+        $this->client->jsonRequest('POST', $this->proposalsUrl($event), ['igdbId' => self::LOCKDOWN]);
+        $proposalId = $this->data()['proposalId'];
+        self::assertIsString($proposalId);
+        $url = $this->proposalsUrl($event).'/'.$proposalId;
+
+        $this->loginAs($this->createUser('stranger@example.org'));
+        $this->client->jsonRequest('PUT', $url.'/vote', ['voted' => true]);
+        self::assertResponseStatusCodeSame(403);
+
+        $this->closeVote($event);
+        $this->loginAs($alice);
+        $this->client->jsonRequest('PUT', $url.'/owned', ['owned' => true]);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('game_vote_closed', $this->errorCode());
+    }
+
+    public function testACancelledRegistrationNoLongerCounts(): void
+    {
+        $event = $this->votingEvent();
+        $this->loginAs($this->registrant($event, 'alice@example.org'));
+        $this->client->jsonRequest('POST', $this->proposalsUrl($event), ['igdbId' => self::LOCKDOWN]);
+        $bob = $this->createUser('bob@example.org');
+        $registration = $this->createRegistration($event->getId(), $bob->getId());
+        $this->loginAs($bob);
+        $this->client->jsonRequest('POST', $this->proposalsUrl($event), ['igdbId' => self::LOCKDOWN]);
+        self::assertSame(2, $this->onlyProposal($event)['votes']);
+
+        // The requests reset the entity manager: read the registration again before changing it.
+        $registration = $this->entityManager->find(Registration::class, $registration->getId());
+        self::assertInstanceOf(Registration::class, $registration);
+        $registration->cancel(new \DateTimeImmutable('2026-05-02T10:00:00+00:00'));
+        $this->entityManager->flush();
+
+        $this->client->getCookieJar()->clear();
+        self::assertSame(1, $this->onlyProposal($event)['votes']);
+        self::assertSame(1, $this->data()['registrants']);
+    }
+
+    public function testTheAuthorCannotWithdrawAGameOthersVoteFor(): void
+    {
+        $event = $this->votingEvent();
+        $alice = $this->registrant($event, 'alice@example.org');
+        $this->loginAs($alice);
+        $this->client->jsonRequest('POST', $this->proposalsUrl($event), ['igdbId' => self::LOCKDOWN]);
+        $proposalId = $this->data()['proposalId'];
+        self::assertIsString($proposalId);
+        $this->loginAs($this->registrant($event, 'bob@example.org'));
+        $this->client->jsonRequest('PUT', $this->proposalsUrl($event).'/'.$proposalId.'/vote', ['voted' => true]);
+
+        $this->loginAs($alice);
+        $this->client->jsonRequest('DELETE', $this->proposalsUrl($event).'/'.$proposalId);
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('game_proposal_has_votes', $this->errorCode());
+    }
+
+    public function testTheListIsRankedAndWarnsOfAGameTooSmall(): void
+    {
+        $event = $this->votingEvent();
+        $this->loginAs($this->registrant($event, 'alice@example.org'));
+        $this->client->jsonRequest('POST', $this->proposalsUrl($event), ['igdbId' => self::HOLLOW_KNIGHT]);
+        $this->client->jsonRequest('POST', $this->proposalsUrl($event), ['igdbId' => self::LOCKDOWN]);
+        for ($i = 0; $i < 8; ++$i) {
+            $this->loginAs($this->registrant($event, "player{$i}@example.org"));
+            $this->client->jsonRequest('POST', $this->proposalsUrl($event), ['igdbId' => self::LOCKDOWN]);
+        }
+
+        $this->client->jsonRequest('GET', $this->proposalsUrl($event));
+        $proposals = $this->data()['proposals'];
+        self::assertIsArray($proposals);
+        self::assertIsArray($proposals[0]);
+        self::assertIsArray($proposals[1]);
+        self::assertSame('Lockdown Protocol', $proposals[0]['name']);
+        self::assertSame(9, $proposals[0]['votes']);
+        self::assertTrue($proposals[0]['tooSmall'], '8 players at most for 9 registrants');
+        self::assertFalse($proposals[1]['tooSmall'], 'unknown maximum, no warning');
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function onlyProposal(Event $event): array
+    {
+        $this->client->jsonRequest('GET', $this->proposalsUrl($event));
+        $proposals = $this->data()['proposals'];
+        self::assertIsArray($proposals);
+        self::assertCount(1, $proposals);
+        self::assertIsArray($proposals[0]);
+
+        return $proposals[0];
+    }
+
+    private function closeVote(Event $event): void
+    {
+        // The requests reset the entity manager: read the event again before changing it.
+        $event = $this->entityManager->find(Event::class, $event->getId());
+        self::assertInstanceOf(Event::class, $event);
+        $event->configureGameVote(true, new \DateTimeImmutable('2026-01-01T00:00:00+00:00'), new \DateTimeImmutable('2026-01-01T00:00:00+00:00'));
+        $this->entityManager->flush();
+    }
+
     private function votingEvent(): Event
     {
         $event = $this->createEvent('Soirée Lockdown', new \DateTimeImmutable('2027-06-15T18:00:00+00:00'), new \DateTimeImmutable('2027-06-16T02:00:00+00:00'), published: true);
