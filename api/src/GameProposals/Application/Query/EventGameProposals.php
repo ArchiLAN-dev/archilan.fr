@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\GameProposals\Application\Query;
+
+use App\Events\Domain\Repository\EventRepositoryInterface;
+use App\GameProposals\Domain\Entity\GameProposal;
+use App\Registrations\Domain\Repository\RegistrationRepositoryInterface;
+use Psr\Clock\ClockInterface;
+
+/**
+ * Story 57.3: the games proposed for an event, readable by anyone who can see the event; the viewer's own proposals
+ * are marked, and `canPropose` says whether the viewer may add one (registered, vote open, under the limit).
+ */
+final readonly class EventGameProposals
+{
+    public function __construct(
+        private EventRepositoryInterface $events,
+        private RegistrationRepositoryInterface $registrations,
+        private EventGameProposalsQueryInterface $query,
+        private ClockInterface $clock,
+    ) {
+    }
+
+    /**
+     * @return array{
+     *     vote: array{closesAt: string, open: bool},
+     *     limit: int,
+     *     registered: bool,
+     *     canPropose: bool,
+     *     proposals: list<array{id: string, igdbId: int, name: string, slug: string, coverUrl: string|null, platforms: list<string>, maxPlayersOnline: int|null, maxPlayersOffline: int|null, proposedAt: string, authorName: string, mine: bool}>,
+     * }|null null when the event is not visible or has no vote
+     */
+    public function forEvent(string $eventId, ?string $viewerId): ?array
+    {
+        $event = $this->events->findById($eventId);
+        $closesAt = $event?->getGameVoteClosesAt();
+        if (null === $event || !$event->isVisiblePublicly() || null === $closesAt) {
+            return null;
+        }
+
+        $open = $event->isGameVoteOpen($this->clock->now());
+        $registration = null === $viewerId ? null : $this->registrations->findByEventAndUser($eventId, $viewerId);
+        $registered = null !== $registration && $registration->isReserved();
+
+        $proposals = [];
+        $mine = 0;
+        foreach ($this->query->activeProposals($eventId) as $row) {
+            $isMine = null !== $viewerId && $row['authorId'] === $viewerId;
+            $mine += $isMine ? 1 : 0;
+            unset($row['authorId']);
+            $proposals[] = [...$row, 'mine' => $isMine];
+        }
+
+        return [
+            'vote' => ['closesAt' => $closesAt->format(\DateTimeInterface::ATOM), 'open' => $open],
+            'limit' => GameProposal::MAX_ACTIVE_PER_MEMBER,
+            'registered' => $registered,
+            'canPropose' => $open && $registered && $mine < GameProposal::MAX_ACTIVE_PER_MEMBER,
+            'proposals' => $proposals,
+        ];
+    }
+}

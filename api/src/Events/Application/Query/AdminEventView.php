@@ -52,6 +52,9 @@ final readonly class AdminEventView
         /** Story 56.5: the target the admin set (null = default) and the one that applies. */
         public ?int $targetHours = null,
         public ?float $effectiveTargetHours = null,
+        /** Story 57.3: the vote on the games and when it ends (null while the vote is off). */
+        public bool $gameVoteEnabled = false,
+        public ?string $gameVoteClosesAt = null,
     ) {
     }
 }

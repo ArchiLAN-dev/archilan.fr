@@ -88,6 +88,7 @@ services:
             - '../src/Notes/Domain/'
             - '../src/Surveys/Domain/'
             - '../src/Trackers/Domain/'
+            - '../src/GameProposals/Domain/'
 
     App\SessionConfig\Domain\Repository\SessionConfigProfileRepositoryInterface: '@App\SessionConfig\Infrastructure\Doctrine\DoctrineSessionConfigProfileRepository'
     App\SessionConfig\Domain\Repository\SessionConfigOverrideRepositoryInterface: '@App\SessionConfig\Infrastructure\Doctrine\DoctrineSessionConfigOverrideRepository'
@@ -580,6 +581,8 @@ services:
     App\Registrations\Application\Query\RegistrantSurveysQueryInterface: '@App\Surveys\Infrastructure\Dbal\DbalRegistrantSurveysQuery'
 
     # Story 54.1: PopTracker packs, imported from GitHub. The games are read behind a port.
+    App\GameProposals\Domain\Repository\GameProposalRepositoryInterface: '@App\GameProposals\Infrastructure\Doctrine\DoctrineGameProposalRepository'
+    App\GameProposals\Application\Query\EventGameProposalsQueryInterface: '@App\GameProposals\Infrastructure\Dbal\DbalEventGameProposalsQuery'
     App\Trackers\Domain\Repository\TrackerPackRepositoryInterface: '@App\Trackers\Infrastructure\Doctrine\DoctrineTrackerPackRepository'
     App\Trackers\Application\Query\AdminTrackerPackQueryInterface: '@App\Trackers\Infrastructure\Dbal\DbalAdminTrackerPackQuery'
     App\Trackers\Application\Query\PublicTrackerPackQueryInterface: '@App\Trackers\Infrastructure\Dbal\DbalPublicTrackerPackQuery'

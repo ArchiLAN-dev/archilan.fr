@@ -1,6 +1,6 @@
 # Story 57.3 - Proposer un jeu pour un event
 
-**Status:** ready-for-dev
+**Status:** review
 **Epic:** 57 - Events hors Archipelago (`_bmad-output/planning-artifacts/epics/epic-57-events-hors-archipelago.md`)
 **Date:** 2026-12-08
 **Issue:** #1256
@@ -53,12 +53,12 @@ afin que le groupe puisse choisir parmi des idées venues des joueurs.
 
 ## Tasks / Subtasks
 
-- [ ] **Task 1** - Event : colonnes `game_vote_enabled`, `game_vote_closes_at`, validation, formulaire admin.
-- [ ] **Task 2** - Module `GameProposals` : entité, repository, migration, commandes `ProposeGame` et
+- [x] **Task 1** - Event : colonnes `game_vote_enabled`, `game_vote_closes_at`, validation, formulaire admin.
+- [x] **Task 2** - Module `GameProposals` : entité, repository, migration, commandes `ProposeGame` et
   `WithdrawGameProposal`.
-- [ ] **Task 3** - Requête `EventGameProposalsQuery` (liste publique) et contrôleurs.
-- [ ] **Task 4** - Front : étape facultative du parcours, section « Jeux proposés » de l'event.
-- [ ] **Task 5** - Tests et gates.
+- [x] **Task 3** - Requête `EventGameProposalsQuery` (liste publique) et contrôleurs.
+- [x] **Task 4** - Front : étape facultative du parcours, section « Jeux proposés » de l'event.
+- [x] **Task 5** - Tests et gates.
 
 ## Dev Notes
 
@@ -66,3 +66,31 @@ afin que le groupe puisse choisir parmi des idées venues des joueurs.
 - Inscription non annulée : `Registration::STATUS_RESERVED` (une inscription confirmée reste `reserved` avec
   `submittedAt`).
 - Horloge injectée (`ClockInterface`) pour la fenêtre de vote.
+
+## Dev Agent Record
+
+### Écarts au cadrage
+
+- **Étape d'inscription** : pas de nouvelle page dans l'entonnoir. La section « Jeux proposés » s'affiche sur le récap
+  de l'inscription (où mène toute réservation, avec ou sans sélection Archipelago) et sur la page de l'event. Elle est
+  facultative par construction : rien à passer, la confirmation n'en dépend pas. À trancher par Jean si une vraie
+  étape avec « Passer » est voulue.
+- **`removedByAdminAt`** : laissé à la 57.6 (modération admin), qui ajoutera la colonne avec son usage.
+- **Retrait** : sans vote en 57.3, l'auteur retire toujours ; la règle « aucun vote d'autrui » arrive avec la 57.4.
+
+### Réalisé
+
+- Event : `game_vote_enabled`, `game_vote_closes_at` (veille du début par défaut, jamais après le début, gardé quand
+  on coupe puis rallume), `configureGameVote`, `isGameVoteOpen`. Commande `ConfigureGameVote`, route
+  `PUT /api/v1/admin/events/{id}/game-vote`. Vue admin (`gameVoteEnabled`, `gameVoteClosesAt`) et fiche publique
+  (`gameVote: {closesAt, open} | null`).
+- Contexte `GameProposals` (validateur DDD, services, mapping Doctrine, liste de `api/CLAUDE.md`) : entité
+  `GameProposal` avec index unique partiel (event_id, igdb_id) sur les propositions actives, `ProposeGame` (relit le
+  jeu via `IgdbHttpClientInterface::fetchGameCard`, doublon = proposition existante avec 200, limite 5, course perdue
+  = 409 `game_proposal_taken`), `WithdrawGameProposal`, `EventGameProposals` + `DbalEventGameProposalsQuery`
+  (pseudo communautaire sinon nom du compte). Routes `GET|POST /api/v1/events/{id}/game-proposals`,
+  `DELETE /api/v1/events/{id}/game-proposals/{proposalId}`. Migration `Version20261208120000`.
+- Front : `GameProposalsSection` (page de l'event si `hasGameVote`, récap d'inscription), page admin
+  `/admin/evenements/{id}/vote`, entrée « Vote sur les jeux » dans le hub et la barre d'onglets.
+- Tests : `tests/Unit/Events/EventGameVoteTest.php`, `tests/Functional/GameProposalsApiTest.php`,
+  `frontend/src/features/game-proposals/game-proposals.test.tsx`, hub mis à jour.

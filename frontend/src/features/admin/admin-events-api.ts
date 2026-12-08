@@ -28,6 +28,9 @@ export type AdminEvent = {
   hasRecap: boolean;
   /** Story 3.15: the event featured on the home page (one at most). */
   featuredOnHome: boolean;
+  /** Story 57.3: the registrants propose games and vote; closesAt is null while the vote is off. */
+  gameVoteEnabled?: boolean;
+  gameVoteClosesAt?: string | null;
   createdAt: string;
   updatedAt: string;
 };

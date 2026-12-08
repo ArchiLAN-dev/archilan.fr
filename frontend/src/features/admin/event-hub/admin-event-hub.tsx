@@ -16,6 +16,7 @@ import {
   Shovel,
   Users,
   Video,
+  Vote,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
@@ -143,6 +144,8 @@ export function hubSections({ event, localStreams = null, onConfigurePrivateAcce
       entries: [
         { kind: "link", label: "Informations", href: `${base}/modifier`, icon: Pencil, state: event.venue || undefined },
         { kind: "link", label: "Jeux", href: `${base}/jeux`, icon: Gamepad2, state: event.gameSelectionEnabled ? "Sélection activée" : "Pas de partie Archipelago" },
+        // Story 57.3: the registrants propose games and vote for them.
+        { kind: "link", label: "Vote sur les jeux", href: `${base}/vote`, icon: Vote, state: event.gameVoteEnabled === true ? "Vote ouvert aux inscrits" : "Désactivé" },
         { kind: "link", label: "Partenaires", href: `${base}/partenaires`, icon: Handshake },
         privateAccess,
       ],
