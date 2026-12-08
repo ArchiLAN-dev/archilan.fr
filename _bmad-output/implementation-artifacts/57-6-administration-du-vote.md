@@ -1,6 +1,6 @@
 # Story 57.6 - Administration du vote
 
-**Status:** ready-for-dev
+**Status:** review
 **Epic:** 57 - Events hors Archipelago (`_bmad-output/planning-artifacts/epics/epic-57-events-hors-archipelago.md`)
 **Date:** 2026-12-08
 **Issue:** #1259
@@ -39,7 +39,39 @@ afin de garder une liste propre et de retenir les jeux en connaissance de cause.
 
 ## Tasks / Subtasks
 
-- [ ] **Task 1** - Commandes `RemoveGameProposal` et `CloseGameProposals` ; colonne `game_proposals_closed_at`.
-- [ ] **Task 2** - Requête admin détaillée.
-- [ ] **Task 3** - Section du hub admin.
-- [ ] **Task 4** - Tests et gates.
+- [x] **Task 1** - Commandes `RemoveGameProposal` et `CloseGameProposals` ; colonne `game_proposals_closed_at`.
+- [x] **Task 2** - Requête admin détaillée.
+- [x] **Task 3** - Section du hub admin.
+- [x] **Task 4** - Tests et gates.
+
+## Dev Agent Record
+
+### Réalisé
+
+- Event : `game_proposals_closed_at`, `closeGameProposals(bool)`, `areGameProposalsOpen` (vote ouvert et propositions
+  non fermées). `ProposeGame` refuse en 409 `game_proposals_closed` ; le vote continue.
+- Proposition : `removed_by_admin_at` et `removal_reason` (200 caractères), `removeByAdmin` ; une proposition retirée
+  n'est plus active (hors liste publique, plus de vote, sort du programme) mais la ligne reste : le même jeu ne peut
+  pas être reproposé (409 `game_proposal_removed`, avec le motif). Migration `Version20261208150000`.
+- Commande `ModerateGameProposals` (`remove`, `closeProposals`) plutôt que deux commandes séparées.
+- Routes admin : `GET /api/v1/admin/events/{id}/game-proposals` (liste détaillée avec noms des votants et
+  possesseurs encore inscrits, retirées en dernier), `DELETE .../game-proposals/{proposalId}` (`{"reason"}`),
+  `PUT .../game-proposals-closed` (`{"closed"}`). Requête `DbalAdminGameProposalsQuery` en QueryBuilder DBAL.
+- Lecture publique : `vote.proposalsOpen`, `myRemoved` (les propositions retirées du lecteur, avec motif ; vide pour
+  les autres). Les noms des votants n'y figurent pas.
+- Front : panneau « Propositions » sur `/admin/evenements/{id}/vote` (page déjà reliée au hub de l'event par
+  l'entrée « Vote sur les jeux » de la 57.3) : noms, joueurs, plateformes, alerte de taille, retrait avec motif,
+  fermer/rouvrir les propositions, liste des retirées. Côté inscrit : message « propositions fermées » et motif de
+  retrait visible de l'auteur.
+
+### Écarts
+
+- Pas de nouvelle section dans la page du hub : la page « Vote sur les jeux » ouverte depuis le hub regroupe
+  réglages, jeux retenus et liste détaillée.
+- Tests front en rendu statique (`renderToStaticMarkup`) comme le reste du module, pas via `jsdom-environment.mjs`.
+
+### Tests
+
+- `tests/Functional/GameVoteModerationApiTest.php`, `tests/Unit/GameProposals/GameProposalTest.php`,
+  `tests/Unit/Events/EventGameVoteTest.php`.
+- `frontend/src/features/game-proposals/game-proposals.test.tsx`.

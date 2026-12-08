@@ -130,6 +130,9 @@ final class Event
         /** Story 57.5: when the games of the evening were first announced to the registrants (the e-mail goes once). */
         #[ORM\Column(name: 'game_vote_announced_at', type: 'datetimetz_immutable', nullable: true)]
         private ?\DateTimeImmutable $gameVoteAnnouncedAt = null,
+        /** Story 57.6: the admin closed the proposals; the registrants still vote on the list. */
+        #[ORM\Column(name: 'game_proposals_closed_at', type: 'datetimetz_immutable', nullable: true)]
+        private ?\DateTimeImmutable $gameProposalsClosedAt = null,
     ) {
     }
 
@@ -552,6 +555,27 @@ final class Event
     public function isGameVoteOpen(\DateTimeImmutable $now): bool
     {
         return $this->gameVoteEnabled && null === $this->gameVoteClosedAt && null !== $this->gameVoteClosesAt && $now < $this->gameVoteClosesAt;
+    }
+
+    /** Story 57.6: new games are taken while the vote is open and the admin did not close the proposals. */
+    public function areGameProposalsOpen(\DateTimeImmutable $now): bool
+    {
+        return $this->isGameVoteOpen($now) && null === $this->gameProposalsClosedAt;
+    }
+
+    /** Story 57.6: the admin closes the proposals (the vote goes on) or opens them again. */
+    public function closeGameProposals(bool $closed, \DateTimeImmutable $now): void
+    {
+        if ($closed === (null !== $this->gameProposalsClosedAt)) {
+            return;
+        }
+        $this->gameProposalsClosedAt = $closed ? $now : null;
+        $this->updatedAt = $now;
+    }
+
+    public function areGameProposalsClosedByAdmin(): bool
+    {
+        return null !== $this->gameProposalsClosedAt;
     }
 
     /** Story 57.5: the admin closes the vote before its date; closing a closed vote changes nothing. */

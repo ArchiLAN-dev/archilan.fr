@@ -19,6 +19,8 @@ final class GameProposal
 {
     /** Story 57.3: one member cannot fill the list alone. */
     public const int MAX_ACTIVE_PER_MEMBER = 5;
+    /** Story 57.6: the admin's short reason for taking a proposal out. */
+    public const int REMOVAL_REASON_MAX_LENGTH = 200;
 
     /**
      * @param list<string> $platforms
@@ -56,6 +58,11 @@ final class GameProposal
         /** Story 57.5: the game's Steam page, read from IGDB when it is retained. */
         #[ORM\Column(name: 'steam_app_id', type: 'integer', nullable: true)]
         private ?int $steamAppId = null,
+        /** Story 57.6: the admin took the proposal out (off topic); its votes no longer count. */
+        #[ORM\Column(name: 'removed_by_admin_at', type: 'datetimetz_immutable', nullable: true)]
+        private ?\DateTimeImmutable $removedByAdminAt = null,
+        #[ORM\Column(name: 'removal_reason', type: 'string', length: 200, nullable: true)]
+        private ?string $removalReason = null,
     ) {
     }
 
@@ -102,7 +109,7 @@ final class GameProposal
      */
     public function retain(?int $rank, ?int $steamAppId): void
     {
-        if (null !== $rank && null !== $this->withdrawnAt) {
+        if (null !== $rank && !$this->isActive()) {
             throw new \DomainException('game_proposal_withdrawn');
         }
         $this->selectedRank = $rank;
@@ -146,8 +153,39 @@ final class GameProposal
         return $this->proposedBy;
     }
 
+    /** Not withdrawn by its author nor taken out by an admin: it is in the list and takes votes. */
     public function isActive(): bool
     {
-        return null === $this->withdrawnAt;
+        return null === $this->withdrawnAt && null === $this->removedByAdminAt;
+    }
+
+    /**
+     * Story 57.6: the admin takes an off-topic proposal out with a short reason its author sees. The row stays (and
+     * keeps the game from being proposed again); it leaves the programme.
+     *
+     * @throws \DomainException game_proposal_removal_reason_invalid, game_proposal_not_active
+     */
+    public function removeByAdmin(string $reason, \DateTimeImmutable $now): void
+    {
+        $reason = trim($reason);
+        if ('' === $reason || mb_strlen($reason) > self::REMOVAL_REASON_MAX_LENGTH) {
+            throw new \DomainException('game_proposal_removal_reason_invalid');
+        }
+        if (!$this->isActive()) {
+            throw new \DomainException('game_proposal_not_active');
+        }
+        $this->removedByAdminAt = $now;
+        $this->removalReason = $reason;
+        $this->selectedRank = null;
+    }
+
+    public function isRemovedByAdmin(): bool
+    {
+        return null !== $this->removedByAdminAt;
+    }
+
+    public function getRemovalReason(): ?string
+    {
+        return $this->removalReason;
     }
 }

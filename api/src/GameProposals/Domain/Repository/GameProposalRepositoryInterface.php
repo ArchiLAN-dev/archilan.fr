@@ -10,7 +10,7 @@ interface GameProposalRepositoryInterface
 {
     public function find(string $id): ?GameProposal;
 
-    /** The active (not withdrawn) proposal of this game for this event, if any. */
+    /** The proposal of this game for this event that its author did not withdraw (story 57.6: it may be removed by an admin). */
     public function findActive(string $eventId, int $igdbId): ?GameProposal;
 
     /**

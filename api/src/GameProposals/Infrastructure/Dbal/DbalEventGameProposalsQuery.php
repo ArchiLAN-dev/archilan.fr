@@ -45,6 +45,8 @@ final readonly class DbalEventGameProposalsQuery implements EventGameProposalsQu
             ->leftJoin('gr', 'registration', 'r', "r.user_id = gr.user_id AND r.event_id = p.event_id AND r.status <> 'cancelled'")
             ->where($qb->expr()->eq('p.event_id', ':eventId'))
             ->andWhere($qb->expr()->isNull('p.withdrawn_at'))
+            // Story 57.6: a proposal an admin took out leaves the list.
+            ->andWhere($qb->expr()->isNull('p.removed_by_admin_at'))
             ->setParameter('eventId', $eventId)
             ->setParameter('viewerId', $viewerId ?? '')
             ->groupBy('p.id', 'u.display_name', 'cp.display_name')
@@ -77,6 +79,29 @@ final readonly class DbalEventGameProposalsQuery implements EventGameProposalsQu
         }
 
         return $result;
+    }
+
+    public function removedFor(string $eventId, string $userId): array
+    {
+        $qb = $this->connection->createQueryBuilder();
+        $rows = $qb
+            ->select('p.name', 'p.removal_reason')
+            ->from('game_proposal', 'p')
+            ->where($qb->expr()->eq('p.event_id', ':eventId'))
+            ->andWhere($qb->expr()->eq('p.proposed_by', ':userId'))
+            ->andWhere($qb->expr()->isNotNull('p.removed_by_admin_at'))
+            ->andWhere($qb->expr()->isNull('p.withdrawn_at'))
+            ->orderBy('p.removed_by_admin_at')
+            ->addOrderBy('p.id')
+            ->setParameter('eventId', $eventId)
+            ->setParameter('userId', $userId)
+            ->executeQuery()
+            ->fetchAllAssociative();
+
+        return array_map(static fn (array $row): array => [
+            'name' => is_string($row['name']) ? $row['name'] : '',
+            'reason' => is_string($row['removal_reason']) ? $row['removal_reason'] : '',
+        ], $rows);
     }
 
     public function countRegistrants(string $eventId): int

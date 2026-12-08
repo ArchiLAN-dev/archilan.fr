@@ -50,7 +50,15 @@ final readonly class ProposeGame
         $now = $this->clock->now();
         self::assertCanTakePart($this->events, $this->registrations, $eventId, $userId, $now);
 
+        $event = $this->events->findById($eventId);
+        if (null !== $event && !$event->areGameProposalsOpen($now)) {
+            throw new ConflictException('Les propositions sont fermées : tu peux encore voter pour les jeux de la liste.', 'game_proposals_closed');
+        }
+
         $existing = $this->proposals->findActive($eventId, $igdbId);
+        if (null !== $existing && $existing->isRemovedByAdmin()) {
+            throw new ConflictException(sprintf('L\'orga a retiré ce jeu de la liste : %s', $existing->getRemovalReason() ?? ''), 'game_proposal_removed');
+        }
         if (null !== $existing) {
             $this->voteFor($existing->getId(), $userId, $now);
 

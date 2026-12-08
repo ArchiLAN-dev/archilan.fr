@@ -14,8 +14,9 @@ import {
   withReaction,
   type GameProposals,
 } from "./game-proposals-api";
+import { AdminGameProposalsView } from "./admin-game-proposals";
 import { AdminGamePicksEditor } from "./admin-game-vote";
-import { movePick, retainedIds } from "./game-proposals-api";
+import { movePick, retainedIds, type AdminGameProposal, type AdminGameProposals } from "./game-proposals-api";
 import { GameProposalsView } from "./game-proposals-section";
 
 const BASE = TEST_API_BASE_URL;
@@ -40,12 +41,13 @@ const proposal = {
   steamAppId: null,
 };
 const proposals: GameProposals = {
-  vote: { closesAt: "2027-06-14T18:00:00+00:00", open: true },
+  vote: { closesAt: "2027-06-14T18:00:00+00:00", open: true, proposalsOpen: true },
   limit: 5,
   registered: true,
   canPropose: true,
   registrants: 6,
   proposals: [proposal],
+  myRemoved: [],
 };
 const noop = () => {};
 
@@ -247,5 +249,59 @@ describe("retained games", () => {
     expect(html).toContain('aria-label="Monter Among Us"');
     expect(html).toContain('aria-label="Retenir Lockdown Protocol"');
     expect(html).toContain("3 votes · 1 l&#x27;a");
+  });
+});
+
+/** Story 57.6: the moderation of the vote. */
+describe("vote moderation", () => {
+  it("tells the registrants the proposals are closed while they still vote", () => {
+    const html = view({ ...proposals, vote: { ...proposals.vote, proposalsOpen: false }, canPropose: false });
+
+    expect(html).toContain("Les propositions sont fermées : vote pour les jeux de la liste");
+    expect(html).not.toContain("Tu as proposé 5 jeux");
+    expect(html).toContain("Voter");
+  });
+
+  it("shows its author why a proposal was taken out", () => {
+    const html = view({ ...proposals, myRemoved: [{ name: "Tetris", reason: "Hors sujet" }] });
+
+    expect(html).toContain("L&#x27;orga a retiré <strong");
+    expect(html).toContain("Tetris</strong> de la liste : Hors sujet");
+  });
+
+  it("shows the admins the names of the voters and owners, and the ones taken out", () => {
+    const base: AdminGameProposal = {
+      id: "p1",
+      igdbId: 250616,
+      name: "Lockdown Protocol",
+      platforms: ["PC"],
+      maxPlayersOnline: 8,
+      maxPlayersOffline: null,
+      proposedAt: "2027-06-01T10:00:00+00:00",
+      authorName: "Alice",
+      selectedRank: null,
+      removed: false,
+      removalReason: null,
+      voters: ["Alice", "Bob"],
+      owners: ["Bob"],
+      tooSmall: true,
+    };
+    const data: AdminGameProposals = {
+      vote: { closesAt: "2027-06-14T18:00:00+00:00", open: true, proposalsOpen: false, proposalsClosedByAdmin: true },
+      registrants: 12,
+      proposals: [base, { ...base, id: "p2", name: "Tetris", removed: true, removalReason: "Hors sujet", voters: [], owners: [], tooSmall: false }],
+    };
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={new QueryClient()}>
+        <AdminGameProposalsView data={data} eventId="e1" />
+      </QueryClientProvider>,
+    );
+
+    expect(html).toContain("Propositions (1)");
+    expect(html).toContain("Rouvrir les propositions");
+    expect(html).toContain("2 votes</span> : Alice, Bob");
+    expect(html).toContain("1 l&#x27;a déjà</span> : Bob");
+    expect(html).toContain("Jusqu&#x27;à 8 joueurs, 12 inscrits");
+    expect(html).toContain("Tetris</span> (Alice) : Hors sujet");
   });
 });

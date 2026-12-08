@@ -127,7 +127,9 @@ export function GameProposalsView({ data, notice, onPropose, onReact, onWithdraw
   return (
     <GameProposalsFrame>
       <p className="text-sm text-muted-foreground">
-        {vote.open
+        {vote.open && !vote.proposalsOpen
+          ? `Les propositions sont fermées : vote pour les jeux de la liste jusqu'au ${dayAndHour(vote.closesAt)}. Le vote est indicatif : les organisateurs choisissent ensuite.`
+          : vote.open
           ? `Les inscrits proposent les jeux de la soirée et votent pour tous ceux qui les tentent, jusqu'au ${dayAndHour(vote.closesAt)}. Le vote est indicatif : les organisateurs choisissent ensuite.`
           : retained > 0
             ? `Le vote est clos. Au programme : ${retained > 1 ? "les jeux marqués, dans l'ordre" : "le jeu marqué"}. Pense à l'installer avant le jour J ; le classement du vote suit.`
@@ -154,6 +156,17 @@ export function GameProposalsView({ data, notice, onPropose, onReact, onWithdraw
         </ol>
       )}
 
+      {data.myRemoved.length > 0 ? (
+        // Story 57.6: only the author sees why the organisers took their proposal out.
+        <ul className="grid gap-1 rounded-lg border border-border p-3 text-sm text-muted-foreground" role="list">
+          {data.myRemoved.map((removed) => (
+            <li key={removed.name}>
+              L&apos;orga a retiré <strong className="text-foreground">{removed.name}</strong> de la liste : {removed.reason}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
       {notice !== null ? <p className={cn("text-sm", notice.tone === "error" ? "text-danger" : "text-success")}>{notice.text}</p> : null}
 
       {vote.open && data.canPropose ? (
@@ -164,7 +177,7 @@ export function GameProposalsView({ data, notice, onPropose, onReact, onWithdraw
           <IgdbGameSearch actionLabel="Proposer" onPick={onPropose} pendingIgdbId={pendingIgdbId} />
         </div>
       ) : null}
-      {vote.open && data.registered && !data.canPropose ? (
+      {vote.open && vote.proposalsOpen && data.registered && !data.canPropose ? (
         <p className="text-sm text-muted-foreground">
           Tu as proposé {data.limit} jeux : retires-en un pour en proposer un autre.
         </p>
