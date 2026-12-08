@@ -3,7 +3,9 @@ import { server } from "../../tests/setup";
 import { TEST_API_BASE_URL } from "../../tests/constants";
 import { fetchMyRegistrationCta, fetchRegistrationRecap } from "./events-api";
 import { canContinueToRecap } from "./game-selection-gate";
-import { apiFailure, codeCheckFailure } from "./registration-eligibility-gate";
+import { cancelFailureMessage } from "./registration-cancel";
+import { apiFailure, codeCheckFailure, stepAfterReservation } from "./registration-eligibility-gate";
+import { registrationSteps } from "./registration-stepper";
 
 const BASE = TEST_API_BASE_URL;
 
@@ -32,6 +34,33 @@ describe("registration fixes", () => {
     expect(canContinueToRecap({ ...base, gameSelectionEnabled: true })).toBe(false);
     expect(canContinueToRecap({ ...base, gameSelectionEnabled: true, selectedCount: 2, saved: true })).toBe(true);
     expect(canContinueToRecap({ ...base, gameSelectionEnabled: false, registrationOpen: false })).toBe(false);
+  });
+
+  it("skips the games step of an event without Archipelago selection (story 57.1)", () => {
+    expect(stepAfterReservation("reserved", true)).toEqual({ step: "jeux", label: "Choisir mes jeux →" });
+    // The questions step moves on to the recap by itself when the organisers ask nothing.
+    expect(stepAfterReservation("reserved", false)).toEqual({ step: "questions", label: "Confirmer mon inscription →" });
+    expect(stepAfterReservation("already_registered", false).step).toBe("recap");
+    expect(stepAfterReservation("already_registered", true).step).toBe("recap");
+  });
+
+  it("shows the steps without the games one when the event has none (story 57.1)", () => {
+    expect(registrationSteps(2, false, true)).toEqual([
+      { label: "Réservation", status: "done" },
+      { label: "Sélection des jeux", status: "done" },
+      { label: "Récapitulatif & options", status: "current" },
+    ]);
+    expect(registrationSteps(2, false, false)).toEqual([
+      { label: "Réservation", status: "done" },
+      { label: "Récapitulatif & options", status: "current" },
+    ]);
+    expect(registrationSteps(2, true, false).map((step) => step.label)).toEqual(["Réservation", "Questions", "Récapitulatif & options"]);
+  });
+
+  it("reads the API's reason when a cancellation is refused", () => {
+    expect(cancelFailureMessage({ error: { message: "Trop tard." } })).toBe("Trop tard.");
+    expect(cancelFailureMessage({ error: "nope" })).toBeNull();
+    expect(cancelFailureMessage(null)).toBeNull();
   });
 
   it("reads why the API refused a reservation", () => {

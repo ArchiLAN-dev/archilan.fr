@@ -164,7 +164,7 @@ export function RegistrationEligibilityGate({
       />
 
       {result.eligible ? (
-        <EligiblePanel eventSlug={eventSlug} />
+        <EligiblePanel eventSlug={eventSlug} withGames={result.event.gameSelectionEnabled !== false} />
       ) : result.reason === "private_event" ? (
         <>
           <IneligiblePanel
@@ -215,7 +215,20 @@ type ReserveState =
   | { kind: "email_not_verified" }
   | { kind: "error"; message: string | null };
 
-function EligiblePanel({ eventSlug }: { eventSlug: string }) {
+/**
+ * Story 57.1: where the panel sends the member once their seat is held. A fresh reservation goes to the games step,
+ * or, on an event without Archipelago selection, to the questions step (which moves on to the recap when there are
+ * none); a member already registered goes to the recap.
+ */
+export function stepAfterReservation(
+  kind: "reserved" | "already_registered",
+  withGames: boolean,
+): { step: "jeux" | "questions" | "recap"; label: string } {
+  if (kind === "already_registered") return { step: "recap", label: "Voir mon récapitulatif →" };
+  return withGames ? { step: "jeux", label: "Choisir mes jeux →" } : { step: "questions", label: "Confirmer mon inscription →" };
+}
+
+function EligiblePanel({ eventSlug, withGames }: { eventSlug: string; withGames: boolean }) {
   const queryClient = useQueryClient();
   const [state, setState] = useState<ReserveState>({ kind: "idle" });
 
@@ -240,6 +253,7 @@ function EligiblePanel({ eventSlug }: { eventSlug: string }) {
   }
 
   if (state.kind === "reserved" || state.kind === "already_registered") {
+    const next = stepAfterReservation(state.kind, withGames);
     return (
       <div className="grid gap-4 rounded-lg border border-success/40 bg-surface/40 backdrop-blur-md p-6">
         <div className="flex items-center gap-3">
@@ -250,17 +264,21 @@ function EligiblePanel({ eventSlug }: { eventSlug: string }) {
         </div>
         <p className="text-sm leading-6 text-muted-foreground">
           {state.kind === "already_registered"
-            ? "Tu as déjà une inscription pour cet événement. Retrouve tes jeux et confirme-la depuis le récapitulatif si ce n'est pas encore fait."
-            : "Ta place est réservée, mais ton inscription n'est pas encore confirmée. Choisis tes jeux, puis confirme ton inscription depuis le récapitulatif : tu recevras alors un email de confirmation."}
+            ? withGames
+              ? "Tu as déjà une inscription pour cet événement. Retrouve tes jeux et confirme-la depuis le récapitulatif si ce n'est pas encore fait."
+              : "Tu as déjà une inscription pour cet événement. Confirme-la depuis le récapitulatif si ce n'est pas encore fait."
+            : withGames
+              ? "Ta place est réservée, mais ton inscription n'est pas encore confirmée. Choisis tes jeux, puis confirme ton inscription depuis le récapitulatif : tu recevras alors un email de confirmation."
+              : "Ta place est réservée, mais ton inscription n'est pas encore confirmée. Confirme-la depuis le récapitulatif : tu recevras alors un email de confirmation."}
         </p>
         <p className="text-xs text-muted-foreground">
           Réf. inscription&nbsp;: <code className="font-mono">{state.registrationId}</code>
         </p>
         <Link
           className="inline-flex min-h-12 w-fit items-center justify-center rounded bg-accent px-6 font-semibold text-white transition-colors hover:bg-accent-hover"
-          href={`/evenements/${eventSlug}/inscription/${state.registrationId}/${state.kind === "already_registered" ? "recap" : "jeux"}`}
+          href={`/evenements/${eventSlug}/inscription/${state.registrationId}/${next.step}`}
         >
-          {state.kind === "already_registered" ? "Voir mon récapitulatif →" : "Choisir mes jeux →"}
+          {next.label}
         </Link>
       </div>
     );

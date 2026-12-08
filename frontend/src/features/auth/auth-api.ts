@@ -101,6 +101,8 @@ export type Registration = {
   eventStartsAt?: string | null;
   eventEndsAt?: string | null;
   eventStatus?: string;
+  /** Story 57.1: whether the event has Archipelago games to pick; absent from an older API, read as true. */
+  gameSelectionEnabled?: boolean;
 };
 
 const SESSION_STATUSES: readonly SessionStatus[] = [
@@ -126,6 +128,10 @@ function isOptionalString(v: unknown): boolean {
   return v === undefined || typeof v === "string";
 }
 
+function isOptionalBoolean(v: unknown): boolean {
+  return v === undefined || typeof v === "boolean";
+}
+
 function isRegistration(v: unknown): v is Registration {
   if (typeof v !== "object" || v === null) return false;
   const sessionStatus: unknown = Reflect.get(v, "sessionStatus");
@@ -139,7 +145,8 @@ function isRegistration(v: unknown): v is Registration {
     (sessionStatus === null || isSessionStatus(sessionStatus)) &&
     isOptionalNullableString(Reflect.get(v, "eventStartsAt")) &&
     isOptionalNullableString(Reflect.get(v, "eventEndsAt")) &&
-    isOptionalString(Reflect.get(v, "eventStatus"))
+    isOptionalString(Reflect.get(v, "eventStatus")) &&
+    isOptionalBoolean(Reflect.get(v, "gameSelectionEnabled"))
   );
 }
 

@@ -15,8 +15,11 @@ import { eventHubHref, formatDateShort, visibilityLabel } from "./event-status";
 export type NavItem = { label: string; href: string; icon: LucideIcon };
 export type NavGroup = { title: string; items: NavItem[] };
 
-/** Story 3.17: the sections of an event, as the hub lists them; story 3.18 gives each its icon. */
-export function eventNavGroups(eventId: string): NavGroup[] {
+/**
+ * Story 3.17: the sections of an event, as the hub lists them; story 3.18 gives each its icon. Story 57.1: an event
+ * without Archipelago selection has no balance nor run to show.
+ */
+export function eventNavGroups(eventId: string, withGames = true): NavGroup[] {
   const base = eventHubHref(eventId);
   return [
     { title: "", items: [{ label: "Vue d'ensemble", href: base, icon: LayoutDashboard }] },
@@ -41,8 +44,12 @@ export function eventNavGroups(eventId: string): NavGroup[] {
       title: "Jour J",
       items: [
         // Story 56.3: the dry generation, before the run.
-        { label: "Équilibre", href: `${base}/equilibre`, icon: Scale },
-        { label: "Run et sessions", href: `${base}/session`, icon: Server },
+        ...(withGames
+          ? [
+              { label: "Équilibre", href: `${base}/equilibre`, icon: Scale },
+              { label: "Run et sessions", href: `${base}/session`, icon: Server },
+            ]
+          : []),
         // Story 53.7: the QR code of the registrant space, for the LAN's tables.
         { label: "QR code de l'espace", href: `${base}/qr-espace`, icon: QrCode },
       ],
@@ -74,7 +81,7 @@ export function AdminEventNav({ eventId }: { eventId: string }) {
  * Two siblings, so the tabs stay stuck at the top (under the mobile admin header) the whole page long.
  */
 export function AdminEventNavView({ event, eventId, pathname }: { event: AdminEvent | null; eventId: string; pathname: string }) {
-  const groups = eventNavGroups(eventId);
+  const groups = eventNavGroups(eventId, event?.gameSelectionEnabled !== false);
 
   return (
     <>
