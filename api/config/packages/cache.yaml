@@ -28,6 +28,10 @@ framework:
             game_paces.cache:
                 adapter: cache.app
                 default_lifetime: 3600
+            # Story 57.2: the members' IGDB searches, by normalised query (a game's name and player counts move rarely).
+            igdb_search.cache:
+                adapter: cache.app
+                default_lifetime: 86400
 
 # As in rate_limiter.yaml: in memory, gone with the container, so one test never sees another's snapshot.
 when@test:
@@ -37,4 +41,6 @@ when@test:
         weekly_quests.cache:
             class: Symfony\Component\Cache\Adapter\ArrayAdapter
         game_paces.cache:
+            class: Symfony\Component\Cache\Adapter\ArrayAdapter
+        igdb_search.cache:
             class: Symfony\Component\Cache\Adapter\ArrayAdapter
