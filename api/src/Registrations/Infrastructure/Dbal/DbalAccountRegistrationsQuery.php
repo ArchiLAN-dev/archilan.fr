@@ -28,6 +28,7 @@ final readonly class DbalAccountRegistrationsQuery implements AccountRegistratio
                 'e.starts_at AS event_starts_at',
                 'e.ends_at AS event_ends_at',
                 'e.status AS event_status',
+                'e.game_selection_enabled',
             )
             ->from('registration', 'r')
             ->join('r', 'event', 'e', $qb->expr()->eq('e.id', 'r.event_id'))
@@ -74,6 +75,8 @@ final readonly class DbalAccountRegistrationsQuery implements AccountRegistratio
                 'eventStartsAt' => $this->isoDate($row['event_starts_at']),
                 'eventEndsAt' => $this->isoDate($row['event_ends_at']),
                 'eventStatus' => is_string($row['event_status']) ? $row['event_status'] : '',
+                // Story 57.1: an event without Archipelago selection has no games to edit.
+                'gameSelectionEnabled' => true === filter_var($row['game_selection_enabled'], \FILTER_VALIDATE_BOOLEAN),
             ];
         }
 

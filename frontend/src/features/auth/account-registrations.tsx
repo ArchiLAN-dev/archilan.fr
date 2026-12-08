@@ -174,12 +174,21 @@ export function AccountRegistrations() {
                 {/* Actions */}
                 {isActive && (
                   <div className="flex shrink-0 flex-wrap gap-2">
-                    <Link
-                      className="inline-flex min-h-9 items-center rounded border border-border px-3 text-sm font-semibold text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
-                      href={`/evenements/${reg.eventSlug}/inscription/${reg.registrationId}/jeux`}
-                    >
-                      Mes jeux
-                    </Link>
+                    {reg.gameSelectionEnabled !== false ? (
+                      <Link
+                        className="inline-flex min-h-9 items-center rounded border border-border px-3 text-sm font-semibold text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
+                        href={`/evenements/${reg.eventSlug}/inscription/${reg.registrationId}/jeux`}
+                      >
+                        Mes jeux
+                      </Link>
+                    ) : (
+                      <Link
+                        className="inline-flex min-h-9 items-center rounded border border-border px-3 text-sm font-semibold text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
+                        href={`/evenements/${reg.eventSlug}/inscription/${reg.registrationId}/recap`}
+                      >
+                        Mon inscription
+                      </Link>
+                    )}
                     {hasSession && (
                       <Link
                         className={[

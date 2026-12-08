@@ -18,6 +18,7 @@ interface AccountRegistrationsQueryInterface
      *     eventStartsAt: string|null,
      *     eventEndsAt: string|null,
      *     eventStatus: string,
+     *     gameSelectionEnabled: bool,
      * }>
      */
     public function findForUser(string $userId): array;

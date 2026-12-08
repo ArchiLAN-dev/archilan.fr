@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle, CircleDashed } from "lucide-react";
 
-import { fetchAuthProbe } from "@/features/events/events-api";
+import { fetchAuthProbe, registrationRecapQuery } from "@/features/events/events-api";
 import { RegistrationStepper } from "@/features/events/registration-stepper";
 import { SurveyResponseForm } from "./survey-response-form";
 import { fetchMySurveys, fetchSurveyForm, mySurveysKey, surveyFormKey, type MySurvey, type SurveyAnswer, type SurveyForm } from "./surveys-api";
@@ -41,6 +41,14 @@ export function RegistrationQuestionsGate({ params }: { params: Promise<{ eventS
   }, [authQuery.data, eventSlug, registrationId, router]);
 
   const surveys = useRegistrationSurveys(eventSlug);
+  // Story 57.1: an event without Archipelago selection has no games step to show.
+  const recapQuery = useQuery({
+    ...registrationRecapQuery(registrationId),
+    enabled: authQuery.data === "authenticated",
+    staleTime: 30_000,
+    retry: false,
+  });
+  const withGames = recapQuery.data?.kind === "success" ? recapQuery.data.data.gameSelectionEnabled : true;
   // Nothing to ask (any more): straight to the recap.
   useEffect(() => {
     if (surveys !== undefined && surveys.length === 0) router.replace(recapHref);
@@ -59,7 +67,7 @@ export function RegistrationQuestionsGate({ params }: { params: Promise<{ eventS
 
   return (
     <div className="grid gap-8">
-      <RegistrationStepper currentStep={2} withQuestions />
+      <RegistrationStepper currentStep={2} withGames={withGames} withQuestions />
       <QuestionsProgress surveys={surveys} />
       {next === undefined ? (
         <div className="grid gap-3 rounded-xl border border-success/40 bg-success/5 p-6">

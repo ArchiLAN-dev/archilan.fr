@@ -69,6 +69,8 @@ export type EligibilityEvent = {
   isPublic: boolean;
   /** Story 4.23: whether a code can open this private event; absent from an older API, read as false. */
   hasPrivateAccessPassword?: boolean;
+  /** Story 57.1: whether the event has a games step; absent from an older API, read as true. */
+  gameSelectionEnabled?: boolean;
 };
 
 export type EligibilityResult = {
@@ -368,6 +370,21 @@ export async function fetchRegistrationRecap(
   const data = parseRecapData(raw.payload);
   if (!data) return { kind: "error", message: "Réponse API invalide." };
   return { kind: "success", data };
+}
+
+/**
+ * The recap query, shared by the recap and the questions step (story 57.1: the questions step reads whether the
+ * event has a games step). Errors are thrown so a failed background refetch keeps the last good data.
+ */
+export function registrationRecapQuery(registrationId: string) {
+  return {
+    queryKey: ["registration-recap", registrationId] as const,
+    queryFn: async (): Promise<Exclude<RegistrationRecapResult, { kind: "error" }>> => {
+      const result = await fetchRegistrationRecap(registrationId);
+      if (result.kind === "error") throw new Error(result.message);
+      return result;
+    },
+  };
 }
 
 // ── Slot YAML options ─────────────────────────────────────────────────────────
