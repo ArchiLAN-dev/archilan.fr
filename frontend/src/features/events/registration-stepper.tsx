@@ -4,17 +4,35 @@ import { Check } from "lucide-react";
 
 type StepStatus = "done" | "current" | "upcoming";
 
-const STEPS = ["Réservation", "Sélection des jeux", "Récapitulatif & options"] as const;
+const GAMES_STEP = "Sélection des jeux";
+const STEPS = ["Réservation", GAMES_STEP, "Récapitulatif & options"] as const;
 /** Story 51.5: the organisers' questions come between the games and the recap, only when there are some. */
-const STEPS_WITH_QUESTIONS = ["Réservation", "Sélection des jeux", "Questions", "Récapitulatif & options"] as const;
+const STEPS_WITH_QUESTIONS = ["Réservation", GAMES_STEP, "Questions", "Récapitulatif & options"] as const;
 
-type Props = { currentStep: 0 | 1 | 2 | 3; withQuestions?: boolean };
+/**
+ * The steps shown, with their status. `currentStep` counts on the full list (games included) so callers keep one
+ * numbering; story 57.1 then drops the games step of an event without Archipelago selection.
+ */
+export function registrationSteps(
+  currentStep: number,
+  withQuestions: boolean,
+  withGames: boolean,
+): { label: string; status: StepStatus }[] {
+  const labels: readonly string[] = withQuestions ? STEPS_WITH_QUESTIONS : STEPS;
+  return labels
+    .map((label, i): { label: string; status: StepStatus } => ({
+      label,
+      status: i < currentStep ? "done" : i === currentStep ? "current" : "upcoming",
+    }))
+    .filter((step) => withGames || step.label !== GAMES_STEP);
+}
 
-export function RegistrationStepper({ currentStep, withQuestions = false }: Props) {
-  const LABELS: readonly string[] = withQuestions ? STEPS_WITH_QUESTIONS : STEPS;
-  const statuses: StepStatus[] = LABELS.map((_, i) =>
-    i < currentStep ? "done" : i === currentStep ? "current" : "upcoming",
-  );
+type Props = { currentStep: 0 | 1 | 2 | 3; withQuestions?: boolean; withGames?: boolean };
+
+export function RegistrationStepper({ currentStep, withQuestions = false, withGames = true }: Props) {
+  const steps = registrationSteps(currentStep, withQuestions, withGames);
+  const LABELS = steps.map((step) => step.label);
+  const statuses = steps.map((step) => step.status);
 
   return (
     <nav aria-label="Étapes d'inscription" className="w-full">

@@ -39,6 +39,8 @@ type PublicEventPayload = {
   partners?: unknown;
   /** Story 3.15: optional for the same reason; only `true` features the event. */
   featuredOnHome?: unknown;
+  /** Story 57.3: `{ closesAt, open }` when the registrants vote on the games, else null. */
+  gameVote?: unknown;
 };
 
 export async function getPublicEvents(): Promise<{ upcoming: PublicEvent[]; past: PublicEvent[] }> {
@@ -113,6 +115,7 @@ function toPublicEvent(event: PublicEventPayload): PublicEvent {
     checkoutUnavailable: event.checkoutUnavailable,
     partners: eventPartnerRefs(event.partners),
     featuredOnHome: event.featuredOnHome === true,
+    hasGameVote: typeof event.gameVote === "object" && event.gameVote !== null,
     ...(event.vodUrl ? { vodUrl: event.vodUrl } : {}),
     ...(event.recapPostSlug ? { recap: event.recapPostSlug } : {}),
     ...(event.checkoutEmbedUrl ? { checkoutEmbedUrl: event.checkoutEmbedUrl } : {}),

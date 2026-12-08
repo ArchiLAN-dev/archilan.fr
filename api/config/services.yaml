@@ -88,6 +88,7 @@ services:
             - '../src/Notes/Domain/'
             - '../src/Surveys/Domain/'
             - '../src/Trackers/Domain/'
+            - '../src/GameProposals/Domain/'
 
     App\SessionConfig\Domain\Repository\SessionConfigProfileRepositoryInterface: '@App\SessionConfig\Infrastructure\Doctrine\DoctrineSessionConfigProfileRepository'
     App\SessionConfig\Domain\Repository\SessionConfigOverrideRepositoryInterface: '@App\SessionConfig\Infrastructure\Doctrine\DoctrineSessionConfigOverrideRepository'
@@ -437,6 +438,11 @@ services:
         arguments:
             $cache: '@game_paces.cache'
 
+    # Story 57.2: the members' IGDB searches, kept a day by normalised query in their own pool (in memory in tests).
+    App\GameSelection\Application\Query\MemberIgdbSearch:
+        arguments:
+            $cache: '@igdb_search.cache'
+
     # Story 41.73: the weekly quests' progress and collective total, in their own pool (in memory in tests).
     App\Wallet\Application\Query\MyWeeklyQuests:
         arguments:
@@ -575,6 +581,11 @@ services:
     App\Registrations\Application\Query\RegistrantSurveysQueryInterface: '@App\Surveys\Infrastructure\Dbal\DbalRegistrantSurveysQuery'
 
     # Story 54.1: PopTracker packs, imported from GitHub. The games are read behind a port.
+    App\GameProposals\Domain\Repository\GameProposalReactionRepositoryInterface: '@App\GameProposals\Infrastructure\Doctrine\DoctrineGameProposalReactionRepository'
+    App\GameProposals\Domain\Repository\GameProposalRepositoryInterface: '@App\GameProposals\Infrastructure\Doctrine\DoctrineGameProposalRepository'
+    App\GameProposals\Application\Query\EventRegistrantsQueryInterface: '@App\GameProposals\Infrastructure\Dbal\DbalEventRegistrantsQuery'
+    App\GameProposals\Application\Query\AdminGameProposalsQueryInterface: '@App\GameProposals\Infrastructure\Dbal\DbalAdminGameProposalsQuery'
+    App\GameProposals\Application\Query\EventGameProposalsQueryInterface: '@App\GameProposals\Infrastructure\Dbal\DbalEventGameProposalsQuery'
     App\Trackers\Domain\Repository\TrackerPackRepositoryInterface: '@App\Trackers\Infrastructure\Doctrine\DoctrineTrackerPackRepository'
     App\Trackers\Application\Query\AdminTrackerPackQueryInterface: '@App\Trackers\Infrastructure\Dbal\DbalAdminTrackerPackQuery'
     App\Trackers\Application\Query\PublicTrackerPackQueryInterface: '@App\Trackers\Infrastructure\Dbal\DbalPublicTrackerPackQuery'

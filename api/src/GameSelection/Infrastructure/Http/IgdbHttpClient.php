@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\GameSelection\Infrastructure\Http;
 
 use App\GameSelection\Application\Port\IgdbHttpClientInterface;
+use App\GameSelection\Application\Support\IgdbGameCard;
 use App\GameSelection\Infrastructure\Exception\IgdbAuthException;
 use App\GameSelection\Infrastructure\Exception\IgdbSearchException;
 use Symfony\Contracts\Cache\CacheInterface;
@@ -13,6 +14,10 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final readonly class IgdbHttpClient implements IgdbHttpClientInterface
 {
+    /** Story 57.2: what a game card needs, in one request (expanded fields, not one request per game). */
+    private const string GAME_CARD_FIELDS = 'fields id,name,slug,cover.image_id,platforms.name,'
+        .'multiplayer_modes.onlinemax,multiplayer_modes.onlinecoopmax,multiplayer_modes.offlinemax,multiplayer_modes.offlinecoopmax;';
+
     public function __construct(
         private HttpClientInterface $httpClient,
         private CacheInterface $cache,
@@ -155,6 +160,117 @@ final readonly class IgdbHttpClient implements IgdbHttpClientInterface
         }
 
         return $result;
+    }
+
+    public function searchGameCards(string $query, int $limit): array
+    {
+        // A backslash would escape the closing quote of the IGDB query: drop it, escape the quotes.
+        $search = str_replace(['\\', '"'], ['', '\\"'], $query);
+        $rows = $this->postGames(sprintf('%s search "%s"; limit %d;', self::GAME_CARD_FIELDS, $search, $limit), 'search');
+
+        $cards = [];
+        foreach ($rows as $row) {
+            $card = self::gameCard($row);
+            if (null !== $card) {
+                $cards[] = $card;
+            }
+        }
+
+        return $cards;
+    }
+
+    public function fetchGameCard(int $igdbId): ?IgdbGameCard
+    {
+        $rows = $this->postGames(sprintf('%s where id = %d; limit 1;', self::GAME_CARD_FIELDS, $igdbId), 'game card');
+
+        return [] === $rows ? null : self::gameCard($rows[0]);
+    }
+
+    /**
+     * Story 57.2: a raw IGDB game as a card; null without an id or a name. The player counts are the largest of the
+     * game's multiplayer modes (one per platform), co-op included; null when IGDB lists none.
+     *
+     * @param array<mixed> $game
+     */
+    public static function gameCard(array $game): ?IgdbGameCard
+    {
+        $id = $game['id'] ?? null;
+        $name = $game['name'] ?? null;
+        if (!is_int($id) || $id <= 0 || !is_string($name) || '' === $name) {
+            return null;
+        }
+        $slug = $game['slug'] ?? null;
+        $cover = $game['cover'] ?? null;
+        $imageId = is_array($cover) ? ($cover['image_id'] ?? null) : null;
+
+        $platforms = [];
+        foreach (is_array($game['platforms'] ?? null) ? $game['platforms'] : [] as $platform) {
+            $platformName = is_array($platform) ? ($platform['name'] ?? null) : null;
+            if (is_string($platformName) && '' !== $platformName && !in_array($platformName, $platforms, true)) {
+                $platforms[] = $platformName;
+            }
+        }
+
+        $modes = is_array($game['multiplayer_modes'] ?? null) ? $game['multiplayer_modes'] : [];
+
+        return new IgdbGameCard(
+            $id,
+            $name,
+            is_string($slug) ? $slug : '',
+            is_string($imageId) && '' !== $imageId ? sprintf('https://images.igdb.com/igdb/image/upload/t_cover_big/%s.jpg', $imageId) : null,
+            $platforms,
+            self::maxPlayers($modes, ['onlinemax', 'onlinecoopmax']),
+            self::maxPlayers($modes, ['offlinemax', 'offlinecoopmax']),
+        );
+    }
+
+    /**
+     * @param array<mixed> $modes
+     * @param list<string> $keys
+     */
+    private static function maxPlayers(array $modes, array $keys): ?int
+    {
+        $max = null;
+        foreach ($modes as $mode) {
+            if (!is_array($mode)) {
+                continue;
+            }
+            foreach ($keys as $key) {
+                $value = $mode[$key] ?? null;
+                if (is_int($value) && $value > 0 && (null === $max || $value > $max)) {
+                    $max = $value;
+                }
+            }
+        }
+
+        return $max;
+    }
+
+    /**
+     * @return list<array<mixed>>
+     */
+    private function postGames(string $body, string $what): array
+    {
+        $response = $this->httpClient->request('POST', 'https://api.igdb.com/v4/games', [
+            'headers' => [
+                'Client-ID' => $this->clientId,
+                'Authorization' => 'Bearer '.$this->getAccessToken(),
+            ],
+            'body' => $body,
+        ]);
+
+        if ($response->getStatusCode() >= 400) {
+            throw new IgdbSearchException(sprintf('IGDB %s failed with status %d', $what, $response->getStatusCode()));
+        }
+
+        $rows = [];
+        foreach ($response->toArray() as $row) {
+            if (is_array($row)) {
+                $rows[] = $row;
+            }
+        }
+
+        return $rows;
     }
 
     private function getAccessToken(): string

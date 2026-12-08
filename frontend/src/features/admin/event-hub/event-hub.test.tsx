@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { EventList } from "../admin-event-dashboard";
 import type { AdminEvent, AdminEventsResult } from "../admin-events-api";
 import { AdminEventHub, AdminEventHubView, hubSections } from "./admin-event-hub";
-import { AdminEventNavView, isCurrentSection } from "./admin-event-nav";
+import { AdminEventNavView, eventNavGroups, isCurrentSection } from "./admin-event-nav";
 import { menuActions, primaryAction } from "./event-status";
 
 jest.mock("next/navigation", () => ({
@@ -105,6 +105,7 @@ describe("the event hub (story 3.17)", () => {
     expect(sections.flatMap((section) => section.entries.map((entry) => entry.label))).toEqual([
       "Informations",
       "Jeux",
+      "Vote sur les jeux",
       "Partenaires",
       "Accès privé",
       "Inscriptions",
@@ -143,9 +144,22 @@ describe("the event hub (story 3.17)", () => {
       />,
     );
 
-    expect(html).toContain("Activer d&#x27;abord la sélection de jeux");
     expect(html).not.toContain('href="/admin/evenements/e1/session"');
     expect(html).toContain("Publier d&#x27;abord l&#x27;événement");
+  });
+
+  it("leaves out the Archipelago sections of an event without games (story 57.1)", () => {
+    const sections = hubSections({ event: adminEvent({ gameSelectionEnabled: false }), onConfigurePrivateAccess: noop, onConfigureRecap: noop, onFeature: noop });
+    const entries = sections.flatMap((section) => section.entries);
+
+    expect(entries.map((entry) => entry.label)).not.toContain("Équilibre");
+    expect(entries.map((entry) => entry.label)).not.toContain("Run et sessions");
+    expect(entries.find((entry) => entry.label === "Jeux")?.state).toBe("Pas de partie Archipelago");
+
+    const nav = eventNavGroups("e1", false).flatMap((group) => group.items.map((item) => item.label));
+    expect(nav).not.toContain("Équilibre");
+    expect(nav).not.toContain("Run et sessions");
+    expect(eventNavGroups("e1").flatMap((group) => group.items.map((item) => item.label))).toContain("Run et sessions");
   });
 
   it("offers the recap once the event is over", () => {
@@ -179,7 +193,7 @@ describe("the sections of an event (story 3.17)", () => {
     expect(html).toContain("Clermont-Ferrand");
     // The site's tabs, each with its icon.
     expect(html).toContain("border-b-2 px-4 text-sm font-semibold");
-    expect(html.match(/<a [^>]*href="\/admin\/evenements\/e1[^"]*"[^>]*><svg/g)).toHaveLength(11);
+    expect(html.match(/<a [^>]*href="\/admin\/evenements\/e1[^"]*"[^>]*><svg/g)).toHaveLength(12);
     expect(html).toMatch(/aria-current="page"[^>]*href="\/admin\/evenements\/e1\/presences"/);
     // No side column any more.
     expect(html).not.toContain("lg:grid-cols");

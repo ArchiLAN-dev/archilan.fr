@@ -23,7 +23,7 @@ final readonly class PublicEventCatalog
     }
 
     /**
-     * @return list<array{id: string, title: string, description: string, status: string, startsAt: string, endsAt: string, venue: string, capacity: int, confirmedRegistrations: int, registrationOpensAt: string, registrationClosesAt: string, isPublic: bool, hasPrivateAccessPassword: bool, vodUrl: string|null, recapPostSlug: string|null, hasRecap: bool, checkoutEmbedUrl: string|null, checkoutUnavailable: bool, partners: list<array{partnerId: string, mention: string|null}>, featuredOnHome: bool}>
+     * @return list<array{id: string, title: string, description: string, status: string, startsAt: string, endsAt: string, venue: string, capacity: int, confirmedRegistrations: int, registrationOpensAt: string, registrationClosesAt: string, isPublic: bool, hasPrivateAccessPassword: bool, vodUrl: string|null, recapPostSlug: string|null, hasRecap: bool, checkoutEmbedUrl: string|null, checkoutUnavailable: bool, partners: list<array{partnerId: string, mention: string|null}>, featuredOnHome: bool, gameVote: array{closesAt: string, open: bool}|null}>
      */
     public function list(): array
     {
@@ -35,7 +35,7 @@ final readonly class PublicEventCatalog
     }
 
     /**
-     * @return array{id: string, title: string, description: string, status: string, startsAt: string, endsAt: string, venue: string, capacity: int, confirmedRegistrations: int, registrationOpensAt: string, registrationClosesAt: string, isPublic: bool, hasPrivateAccessPassword: bool, vodUrl: string|null, recapPostSlug: string|null, hasRecap: bool, checkoutEmbedUrl: string|null, checkoutUnavailable: bool, partners: list<array{partnerId: string, mention: string|null}>, featuredOnHome: bool}|null
+     * @return array{id: string, title: string, description: string, status: string, startsAt: string, endsAt: string, venue: string, capacity: int, confirmedRegistrations: int, registrationOpensAt: string, registrationClosesAt: string, isPublic: bool, hasPrivateAccessPassword: bool, vodUrl: string|null, recapPostSlug: string|null, hasRecap: bool, checkoutEmbedUrl: string|null, checkoutUnavailable: bool, partners: list<array{partnerId: string, mention: string|null}>, featuredOnHome: bool, gameVote: array{closesAt: string, open: bool}|null}|null
      */
     public function get(string $eventId): ?array
     {
@@ -52,7 +52,7 @@ final readonly class PublicEventCatalog
     }
 
     /**
-     * @return array{id: string, title: string, description: string, status: string, startsAt: string, endsAt: string, venue: string, capacity: int, confirmedRegistrations: int, registrationOpensAt: string, registrationClosesAt: string, isPublic: bool, hasPrivateAccessPassword: bool, vodUrl: string|null, recapPostSlug: string|null, hasRecap: bool, checkoutEmbedUrl: string|null, checkoutUnavailable: bool, partners: list<array{partnerId: string, mention: string|null}>, featuredOnHome: bool}
+     * @return array{id: string, title: string, description: string, status: string, startsAt: string, endsAt: string, venue: string, capacity: int, confirmedRegistrations: int, registrationOpensAt: string, registrationClosesAt: string, isPublic: bool, hasPrivateAccessPassword: bool, vodUrl: string|null, recapPostSlug: string|null, hasRecap: bool, checkoutEmbedUrl: string|null, checkoutUnavailable: bool, partners: list<array{partnerId: string, mention: string|null}>, featuredOnHome: bool, gameVote: array{closesAt: string, open: bool}|null}
      */
     private function payload(Event $event): array
     {
@@ -84,7 +84,22 @@ final readonly class PublicEventCatalog
             'partners' => $event->getPartners(),
             // Story 3.15: the admin's pick for the home page, which otherwise takes the next event.
             'featuredOnHome' => $event->isFeaturedOnHome(),
+            // Story 57.3: the registrants propose games and vote for them, until closesAt.
+            'gameVote' => $this->gameVote($event),
         ];
+    }
+
+    /**
+     * @return array{closesAt: string, open: bool}|null
+     */
+    private function gameVote(Event $event): ?array
+    {
+        $closesAt = $event->getGameVoteClosesAt();
+        if (null === $closesAt) {
+            return null;
+        }
+
+        return ['closesAt' => $closesAt->format(DATE_ATOM), 'open' => $event->isGameVoteOpen($this->clock->now())];
     }
 
     private function resolveCoverImageUrl(Event $event): ?string

@@ -347,6 +347,12 @@ export function messageFor(item: NotificationItem): string {
       const buyer = hasStringProp(item.data, "buyerName") && item.data.buyerName !== "" ? item.data.buyerName : "un joueur";
       return `Le Passeur a ouvert un coffre de ton monde pour ${buyer}`;
     }
+    case "event_games_selected":
+    case "event_games_updated": {
+      // Story 57.5: the games of an evening the member is registered to.
+      const event = hasStringProp(item.data, "eventTitle") && item.data.eventTitle !== "" ? `« ${item.data.eventTitle} »` : "ta soirée";
+      return item.type === "event_games_updated" ? `Le programme de ${event} change` : `Au programme de ${event}`;
+    }
     case "survey_opened":
     case "survey_reminder": {
       // Story 51.3: a survey of one of the member's events opened, or still waits for their answer.
@@ -421,6 +427,9 @@ export function hrefFor(item: NotificationItem): string {
   }
   if (item.type === "passeur_opened" || item.type === "departure_requested") {
     return hasStringProp(item.data, "url") && item.data.url.startsWith("/") ? item.data.url : "/compte";
+  }
+  if (item.type === "event_games_selected" || item.type === "event_games_updated") {
+    return hasStringProp(item.data, "eventId") && item.data.eventId !== "" ? `/evenements/${item.data.eventId}#jeux-proposes` : "/evenements";
   }
   if (item.type === "survey_opened" || item.type === "survey_reminder") {
     if (!hasStringProp(item.data, "surveyId") || item.data.surveyId === "") return "/compte";

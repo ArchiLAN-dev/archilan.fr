@@ -42,6 +42,12 @@ framework:
             policy: sliding_window
             limit: 600
             interval: '10 minutes'
+        # Story 57.2: a member's IGDB searches that miss the cache. IGDB answers about 4 requests per second for the
+        # whole site; a member typing a name sends a search per pause, far below this.
+        igdb_member_search:
+            policy: sliding_window
+            limit: 20
+            interval: '1 minute'
 
 # Tests count in memory, in an unmanaged pool that dies with the container. The client rebuilds the container
 # between two requests, so the suite never trips a limit; a test that disables the reboot gets the real ones.

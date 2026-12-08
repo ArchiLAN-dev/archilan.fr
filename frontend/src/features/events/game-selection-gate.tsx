@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, ArrowLeft, CheckCircle, ChevronLeft, ChevronRight, Search, Trash2, X, XCircle } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle, ChevronLeft, ChevronRight, Search, X, XCircle } from "lucide-react";
 
+import { CancelRegistration, RegistrationCancelledScreen } from "@/features/events/registration-cancel";
 import { RegistrationStepper } from "@/features/events/registration-stepper";
 import { afterGamesHref, useRegistrationSurveys } from "@/features/surveys/registration-questions";
 import { InstallNudge } from "@/features/games/install-nudge";
@@ -40,13 +41,6 @@ type SaveState =
   | { kind: "saved" }
   | { kind: "error"; message: string };
 
-type CancelState =
-  | { kind: "idle" }
-  | { kind: "confirming" }
-  | { kind: "cancelling" }
-  | { kind: "cancelled" }
-  | { kind: "error"; message: string };
-
 const PAGE_SIZE = 20;
 
 // ─── Main gate ───────────────────────────────────────────────────────────────
@@ -65,7 +59,7 @@ export function GameSelectionGate({
   const [gameSearch, setGameSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [saveState, setSaveState] = useState<SaveState>({ kind: "idle" });
-  const [cancelState, setCancelState] = useState<CancelState>({ kind: "idle" });
+  const [cancelled, setCancelled] = useState(false);
   const [coverPreview, setCoverPreview] = useState<{ url: string; x: number; y: number } | null>(null);
   const [justAdded, setJustAdded] = useState<Set<string>>(new Set());
   const [fadingOut, setFadingOut] = useState<Set<string>>(new Set());
@@ -167,6 +161,14 @@ export function GameSelectionGate({
     setSaveState({ kind: "saved" });
   }, [selectionData]);
 
+  // Story 57.1: no Archipelago selection on this event, so no games step. Wait for the
+  // registration questions to know where the next step is (questions or recap).
+  const skipsGamesStep = selectionData !== null && !selectionData.gameSelectionEnabled;
+  useEffect(() => {
+    if (!skipsGamesStep || registrationSurveys === undefined) return;
+    router.replace(afterGamesHref(eventSlug, registrationId, registrationSurveys));
+  }, [eventSlug, registrationId, registrationSurveys, router, skipsGamesStep]);
+
   async function handleSave() {
     if (selectionData === null) return;
     setSaveState({ kind: "saving" });
@@ -187,28 +189,6 @@ export function GameSelectionGate({
     }
   }
 
-  async function handleCancelConfirmed() {
-    setCancelState({ kind: "cancelling" });
-    try {
-      const res = await apiFetch(`${env.apiBaseUrl}/registrations/${registrationId}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) {
-        const body = (await res.json()) as { error?: { message?: string } };
-        setCancelState({
-          kind: "error",
-          message: body.error?.message ?? "Impossible d'annuler l'inscription.",
-        });
-        return;
-      }
-      setCancelState({ kind: "cancelled" });
-      // The event-page CTA caches my-registration: a cancellation must invalidate it.
-      void queryClient.invalidateQueries({ queryKey: ["event-my-registration"] });
-    } catch {
-      setCancelState({ kind: "error", message: "Impossible de contacter l'API." });
-    }
-  }
-
   // The API is unreachable (auth probe network failure) - same terminal error as before.
   if (authQuery.data === null) {
     return (
@@ -222,7 +202,9 @@ export function GameSelectionGate({
 
   const gateResult = selectionQuery.data;
 
-  if (gateResult === undefined) {
+  // Story 57.1: an event without Archipelago selection has no games step; the redirect effect
+  // above moves on, the skeleton covers the hand-off.
+  if (gateResult === undefined || skipsGamesStep) {
     if (selectionQuery.isError) {
       const message =
         selectionQuery.error instanceof Error
@@ -286,22 +268,8 @@ export function GameSelectionGate({
     );
   }
 
-  if (cancelState.kind === "cancelled") {
-    return (
-      <div className="grid gap-4 card-glow rounded-lg border border-border p-8 text-center">
-        <CheckCircle aria-hidden="true" className="mx-auto size-10 text-success" />
-        <h1 className="font-heading text-2xl font-bold text-foreground">Inscription annulée</h1>
-        <p className="text-sm text-muted-foreground">
-          Ta place a été libérée. Tu peux revenir sur la page de l&apos;événement si tu changes d&apos;avis.
-        </p>
-        <Link
-          className="inline-flex min-h-11 items-center justify-center justify-self-center rounded border border-accent px-5 text-sm font-semibold text-accent-text transition-colors hover:bg-accent/10"
-          href={`/evenements/${eventSlug}`}
-        >
-          Retour à l&apos;événement
-        </Link>
-      </div>
-    );
+  if (cancelled) {
+    return <RegistrationCancelledScreen eventSlug={eventSlug} />;
   }
 
   const { data } = gateResult;
@@ -460,9 +428,7 @@ export function GameSelectionGate({
 
         {selectionItems.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            {data.gameSelectionEnabled
-              ? "Aucun jeu sélectionné. Parcourez le catalogue ci-dessous pour ajouter des jeux."
-              : "Pas de choix de jeux pour cet événement : passe directement au récapitulatif pour confirmer ton inscription."}
+            Aucun jeu sélectionné. Parcourez le catalogue ci-dessous pour ajouter des jeux.
           </p>
         ) : (
           <ul className="grid gap-1.5" role="list">
@@ -493,16 +459,14 @@ export function GameSelectionGate({
         {data.registrationOpen ? (
           <div className="grid gap-2">
             <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:gap-3">
-              {data.gameSelectionEnabled ? (
-                <button
-                  className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-                  disabled={saveState.kind === "saving"}
-                  type="button"
-                  onClick={() => { void handleSave(); }}
-                >
-                  {saveState.kind === "saving" ? "Sauvegarde…" : "Sauvegarder ma sélection"}
-                </button>
-              ) : null}
+              <button
+                className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={saveState.kind === "saving"}
+                type="button"
+                onClick={() => { void handleSave(); }}
+              >
+                {saveState.kind === "saving" ? "Sauvegarde…" : "Sauvegarder ma sélection"}
+              </button>
               <button
                 className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded border border-accent px-5 text-sm font-semibold text-accent-text transition-colors hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-40"
                 disabled={!canContinue}
@@ -541,167 +505,159 @@ export function GameSelectionGate({
       <InstallNudge games={selectedGamesForNudge} />
 
       {/* ── Game catalog ── */}
-      {!data.gameSelectionEnabled ? (
-        <div className="card-glow rounded-lg border border-border p-6">
-          <p className="text-sm text-muted-foreground">
-            La sélection de jeux n&apos;est pas encore disponible pour cet événement.
-          </p>
-        </div>
-      ) : (
-        <section className="grid gap-4">
-          <h2 className="font-heading text-xl font-semibold text-foreground">
-            Catalogue des jeux
-            <span className="ml-2 text-sm font-normal text-muted-foreground">
-              ({data.availableGames.length})
-            </span>
-          </h2>
+      <section className="grid gap-4">
+        <h2 className="font-heading text-xl font-semibold text-foreground">
+          Catalogue des jeux
+          <span className="ml-2 text-sm font-normal text-muted-foreground">
+            ({data.availableGames.length})
+          </span>
+        </h2>
 
-          <div className="relative">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <input
-              className="min-h-10 w-full rounded border border-border bg-background pl-9 pr-3 text-sm text-foreground outline-none focus:border-accent"
-              placeholder={`Rechercher parmi ${data.availableGames.length} jeux…`}
-              type="search"
-              value={gameSearch}
-              onChange={(e) => handleSearchChange(e.target.value)}
-            />
-          </div>
-
-          <FilterTokenBar
-            activeTokens={activeTokens}
-            groups={filterGroups}
-            hasActiveFilters={hasActiveFilters}
-            onAdd={addFilter}
-            onClear={clearFilters}
+        <div className="relative">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
           />
+          <input
+            className="min-h-10 w-full rounded border border-border bg-background pl-9 pr-3 text-sm text-foreground outline-none focus:border-accent"
+            placeholder={`Rechercher parmi ${data.availableGames.length} jeux…`}
+            type="search"
+            value={gameSearch}
+            onChange={(e) => handleSearchChange(e.target.value)}
+          />
+        </div>
 
-          {filteredGames.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Aucun jeu ne correspond à la recherche.
-            </p>
-          ) : (
-            <>
-              <ul className="divide-y divide-border rounded-lg border border-border" role="list">
-                {/* eslint-disable-next-line react-hooks/refs -- addTimers.current accessed only on click, not during render */}
-                {pageGames.map((game) => (
-                  <li
-                    key={game.id}
-                    className={`flex items-center gap-3 bg-background px-3 py-3 first:rounded-t-lg last:rounded-b-lg transition-colors hover:bg-surface ${game.disabled ? "opacity-60" : ""}`}
+        <FilterTokenBar
+          activeTokens={activeTokens}
+          groups={filterGroups}
+          hasActiveFilters={hasActiveFilters}
+          onAdd={addFilter}
+          onClear={clearFilters}
+        />
+
+        {filteredGames.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Aucun jeu ne correspond à la recherche.
+          </p>
+        ) : (
+          <>
+            <ul className="divide-y divide-border rounded-lg border border-border" role="list">
+              {/* eslint-disable-next-line react-hooks/refs -- addTimers.current accessed only on click, not during render */}
+              {pageGames.map((game) => (
+                <li
+                  key={game.id}
+                  className={`flex items-center gap-3 bg-background px-3 py-3 first:rounded-t-lg last:rounded-b-lg transition-colors hover:bg-surface ${game.disabled ? "opacity-60" : ""}`}
+                >
+                  <div
+                    className="h-16 w-12 shrink-0 cursor-default overflow-hidden rounded border border-border bg-surface"
+                    onMouseEnter={game.coverImageUrl ? (e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      setCoverPreview({ url: game.coverImageUrl!, x: rect.right + 10, y: rect.top });
+                    } : undefined}
+                    onMouseLeave={() => setCoverPreview(null)}
                   >
-                    <div
-                      className="h-16 w-12 shrink-0 cursor-default overflow-hidden rounded border border-border bg-surface"
-                      onMouseEnter={game.coverImageUrl ? (e) => {
-                        const rect = e.currentTarget.getBoundingClientRect();
-                        setCoverPreview({ url: game.coverImageUrl!, x: rect.right + 10, y: rect.top });
-                      } : undefined}
-                      onMouseLeave={() => setCoverPreview(null)}
-                    >
-                      {game.coverImageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          alt={game.coverImageAlt ?? game.name}
-                          className="h-full w-full object-cover object-top"
-                          src={game.coverImageUrl}
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-muted-foreground">
-                          {game.name.slice(0, 2).toUpperCase()}
-                        </div>
+                    {game.coverImageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        alt={game.coverImageAlt ?? game.name}
+                        className="h-full w-full object-cover object-top"
+                        src={game.coverImageUrl}
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-muted-foreground">
+                        {game.name.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-2 text-sm font-semibold leading-tight text-foreground">
+                      {game.name}
+                      {game.disabled && (
+                        <span className="inline-flex shrink-0 items-center rounded border border-danger/50 bg-danger/10 px-1.5 py-0.5 text-[10px] font-semibold text-danger">
+                          Désactivé
+                        </span>
                       )}
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-2 text-sm font-semibold leading-tight text-foreground">
-                        {game.name}
-                        {game.disabled && (
-                          <span className="inline-flex shrink-0 items-center rounded border border-danger/50 bg-danger/10 px-1.5 py-0.5 text-[10px] font-semibold text-danger">
-                            Désactivé
-                          </span>
-                        )}
+                    </p>
+                    {game.disabled ? (
+                      <p className="mt-0.5 text-xs text-danger">
+                        Temporairement désactivé{game.disabledMessage ? ` : ${game.disabledMessage}` : "."}
                       </p>
-                      {game.disabled ? (
-                        <p className="mt-0.5 text-xs text-danger">
-                          Temporairement désactivé{game.disabledMessage ? ` : ${game.disabledMessage}` : "."}
-                        </p>
-                      ) : game.description ? (
-                        <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
-                          {game.description}
-                        </p>
-                      ) : null}
-                    </div>
+                    ) : game.description ? (
+                      <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+                        {game.description}
+                      </p>
+                    ) : null}
+                  </div>
 
-                    {data.registrationOpen && (() => {
-                      const added = justAdded.has(game.id);
-                      const fading = fadingOut.has(game.id);
-                      return (
-                        <button
-                          className={[
-                            "shrink-0 inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded border px-3 text-xs font-semibold transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-40",
-                            added
-                              ? "border-success/30 bg-success/10 text-success"
-                              : "border-border text-foreground hover:border-accent hover:text-accent-text",
-                            fading ? "opacity-0" : "opacity-100",
-                          ].join(" ")}
-                          disabled={(limitReached && !added) || game.disabled}
-                          title={
-                            game.disabled
-                              ? (game.disabledMessage ?? "Jeu temporairement désactivé")
-                              : limitReached && !added
-                                ? `Limite de ${max} jeux atteinte`
-                                : undefined
-                          }
-                          type="button"
-                          onClick={() => handleAddGame(game.id)}
-                        >
-                          {added ? (
-                            <>
-                              <CheckCircle aria-hidden="true" className="size-3" />
-                              Ajouté
-                            </>
-                          ) : (
-                            "+ Ajouter"
-                          )}
-                        </button>
-                      );
-                    })()}
-                  </li>
-                ))}
-              </ul>
+                  {data.registrationOpen && (() => {
+                    const added = justAdded.has(game.id);
+                    const fading = fadingOut.has(game.id);
+                    return (
+                      <button
+                        className={[
+                          "shrink-0 inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded border px-3 text-xs font-semibold transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-40",
+                          added
+                            ? "border-success/30 bg-success/10 text-success"
+                            : "border-border text-foreground hover:border-accent hover:text-accent-text",
+                          fading ? "opacity-0" : "opacity-100",
+                        ].join(" ")}
+                        disabled={(limitReached && !added) || game.disabled}
+                        title={
+                          game.disabled
+                            ? (game.disabledMessage ?? "Jeu temporairement désactivé")
+                            : limitReached && !added
+                              ? `Limite de ${max} jeux atteinte`
+                              : undefined
+                        }
+                        type="button"
+                        onClick={() => handleAddGame(game.id)}
+                      >
+                        {added ? (
+                          <>
+                            <CheckCircle aria-hidden="true" className="size-3" />
+                            Ajouté
+                          </>
+                        ) : (
+                          "+ Ajouter"
+                        )}
+                      </button>
+                    );
+                  })()}
+                </li>
+              ))}
+            </ul>
 
-              {totalPages > 1 && (
-                <div className="flex items-center justify-between gap-2">
-                  <button
-                    className="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-40"
-                    disabled={safePage === 1}
-                    type="button"
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  >
-                    <ChevronLeft aria-hidden="true" className="size-3.5" />
-                    Précédent
-                  </button>
-                  <span className="text-center text-xs text-muted-foreground">
-                    {safePage} / {totalPages}
-                    <span className="mx-1 text-border">·</span>
-                    {filteredGames.length} jeux
-                  </span>
-                  <button
-                    className="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-40"
-                    disabled={safePage === totalPages}
-                    type="button"
-                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  >
-                    Suivant
-                    <ChevronRight aria-hidden="true" className="size-3.5" />
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-        </section>
-      )}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  className="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-40"
+                  disabled={safePage === 1}
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                >
+                  <ChevronLeft aria-hidden="true" className="size-3.5" />
+                  Précédent
+                </button>
+                <span className="text-center text-xs text-muted-foreground">
+                  {safePage} / {totalPages}
+                  <span className="mx-1 text-border">·</span>
+                  {filteredGames.length} jeux
+                </span>
+                <button
+                  className="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-40"
+                  disabled={safePage === totalPages}
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  Suivant
+                  <ChevronRight aria-hidden="true" className="size-3.5" />
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </section>
 
       {/* ── Footer ── */}
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -712,16 +668,7 @@ export function GameSelectionGate({
           <ArrowLeft aria-hidden="true" className="size-4" />
           Retour à l&apos;inscription
         </Link>
-        {cancelState.kind === "idle" || cancelState.kind === "error" ? (
-          <button
-            className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded border border-danger/30 px-4 text-sm font-medium text-danger transition-colors hover:border-danger hover:bg-danger/10"
-            type="button"
-            onClick={() => setCancelState({ kind: "confirming" })}
-          >
-            <Trash2 aria-hidden="true" className="size-4" />
-            Annuler mon inscription
-          </button>
-        ) : null}
+        <CancelRegistration registrationId={registrationId} onCancelled={() => setCancelled(true)} />
       </div>
 
       {coverPreview && (
@@ -734,41 +681,6 @@ export function GameSelectionGate({
           <img alt="" className="w-full h-auto block" src={coverPreview.url} />
         </div>
       )}
-
-      {cancelState.kind === "confirming" ? (
-        <div className="rounded-lg border border-danger/40 bg-surface/40 backdrop-blur-md p-5">
-          <p className="font-semibold text-foreground">Annuler mon inscription ?</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Ta place sera libérée et tu ne pourras plus accéder à cet événement avec cette inscription.
-            Cette action est irréversible.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <button
-              className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded border border-danger bg-danger px-5 text-sm font-semibold text-white transition-colors hover:bg-danger/90"
-              type="button"
-              onClick={() => {
-                void handleCancelConfirmed();
-              }}
-            >
-              Confirmer l&apos;annulation
-            </button>
-            <button
-              className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded border border-border px-5 text-sm font-semibold text-foreground transition-colors hover:border-accent"
-              type="button"
-              onClick={() => setCancelState({ kind: "idle" })}
-            >
-              Garder mon inscription
-            </button>
-          </div>
-        </div>
-      ) : cancelState.kind === "cancelling" ? (
-        <p className="text-sm text-muted-foreground">Annulation en cours…</p>
-      ) : cancelState.kind === "error" ? (
-        <p className="flex items-center gap-2 text-sm text-danger">
-          <AlertCircle aria-hidden="true" className="size-4 shrink-0" />
-          {cancelState.message}
-        </p>
-      ) : null}
     </article>
   );
 }

@@ -8,7 +8,7 @@ import { ExternalLink, Gamepad2, Shovel } from "lucide-react";
 import { ConnectionFields } from "@/components/connection-fields";
 import { HelpLink } from "@/components/help-link";
 import { fetchHelpGuides, HELP_GUIDE_SLUGS, helpGuidePath, type HelpGuideCard } from "@/features/content/help-guides-api";
-import { fetchSessionConnection, type SessionConnectionResult } from "@/features/events/events-api";
+import { fetchSessionConnection, registrationRecapQuery, type SessionConnectionResult } from "@/features/events/events-api";
 import { EventSurveyBanner } from "@/features/surveys/event-survey-banner";
 import { PasseurNoticeCard } from "@/features/passeur/passeur-notice";
 import { RegistrationPresenceCard } from "@/features/presence/presence-editor";
@@ -65,10 +65,18 @@ export function HubTile({ children, id }: { children?: ReactNode; id?: string })
  * were away during it (story 52.5).
  */
 export function HubGame({ registrationId, eventSlug, confirmed, phase = "before" }: Props) {
-  const { data: connection } = useHubSession(registrationId, phase !== "after" && confirmed);
+  const { data: recap } = useQuery({
+    ...registrationRecapQuery(registrationId),
+    enabled: phase !== "after" && confirmed,
+    staleTime: DEFAULT_STALE_TIME,
+    retry: false,
+  });
+  // Story 57.1: an event without Archipelago selection has no game session to join.
+  const withGames = recap?.kind === "success" ? recap.data.gameSelectionEnabled : true;
+  const { data: connection } = useHubSession(registrationId, phase !== "after" && confirmed && withGames);
   const { data: guides } = useHelpGuides();
   const help = (slug: string) => guideHref(guides ?? null, slug);
-  if (!confirmed || phase === "after") return null;
+  if (!confirmed || phase === "after" || !withGames) return null;
 
   const sessionPath = `/evenements/${eventSlug}/inscription/${registrationId}/session`;
   const runningSessionId = connection?.kind === "success" && connection.data.session?.status === "running" ? connection.data.session.id : null;

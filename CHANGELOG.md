@@ -5,6 +5,49 @@ Toutes les versions notables d'archilan.fr sont documentées dans ce fichier.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 projet adopte le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [1.3.0] - 2026-12-08
+
+Soirées hors Archipelago et vote des inscrits sur les jeux (épic 57). Quatre migrations Doctrine (vote sur l'événement,
+propositions de jeux, votes et possession, clôture et modération), aucune variable d'environnement, aucun service à
+déployer avec le site.
+
+### Ajouté
+
+- **Event sans Archipelago** (story 57.1, #1260) : quand la sélection de jeux est coupée, l'inscription saute l'étape
+  des jeux et mène au récapitulatif ; plus de « Mes jeux » ni de « sélection pas encore disponible ». Le hub admin dit
+  « Pas de partie Archipelago » et masque Équilibre et Run et sessions.
+- **Recherche IGDB pour les membres** (story 57.2, #1261) : `GET /api/v1/igdb/search`, avec plateformes et nombre de
+  joueurs maximum (inconnu plutôt qu'inventé). Réponses en cache un jour, 20 recherches par minute et par membre.
+- **Proposer un jeu** (story 57.3, #1262) : l'admin ouvre un vote sur les jeux d'un événement
+  (`/admin/evenements/{id}/vote`, entrée « Vote sur les jeux » du hub), indépendant de la sélection Archipelago. Les
+  inscrits proposent n'importe quel jeu IGDB (5 au plus chacun), sur la page de l'événement et leur récapitulatif.
+- **Voter et « je l'ai déjà »** (story 57.4, #1263) : vote par approbation sans limite, proposer un jeu déjà listé
+  compte comme un vote. Classement par votes puis possesseurs, alerte quand un jeu accepte moins de joueurs que
+  d'inscrits.
+- **Clôture et jeux retenus** (story 57.5, #1264) : le vote se ferme à sa date ou à la main ; l'admin retient les jeux
+  de la soirée dans l'ordre voulu. Les inscrits sont prévenus (mail « Au programme » la première fois, notification
+  et push ensuite). Jeux retenus en tête avec un lien vers leur page Steam ; section ajoutée à « Mon event ».
+- **Administration du vote** (story 57.6, #1265) : liste détaillée pour les admins (noms des votants et des
+  possesseurs, réservés aux admins), retrait d'une proposition hors sujet avec un motif visible de son auteur,
+  fermeture des propositions sans fermer le vote.
+
+### Corrigé
+
+- Correctifs de la revue de l'épic 57 (#1265) : un auteur ne peut plus lever le retrait d'une proposition par l'orga,
+  réenregistrer la même date ne rouvre plus un vote clos, un jeu au programme ne se retire pas sans passer par les
+  jeux retenus.
+
+### Sécurité
+
+- `web-token/jwt-library` et `spomky-labs/pki-framework` montés en version corrigée (#1252).
+- Images de l'API reconstruites pour `sqlite-libs` 3.54.1 (CVE-2026-119373, CVE-2026-119374, CVE-2026-119379, #1267).
+
+### Déploiement
+
+- Images `api-web`, `api-worker` et `frontend`, puis les quatre migrations (tables `game_proposal` et
+  `game_proposal_reaction`, colonnes du vote sur `event`). Rien d'autre.
+- À la première soirée votée : vérifier la réception du mail « Au programme ».
+
 ## [1.2.1] - 2026-12-03
 
 Correctif de l'API. Aucune migration, aucune variable d'environnement.

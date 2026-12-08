@@ -19,6 +19,7 @@ import { fetchDiscordStats } from "@/features/discord/discord-api";
 import { DiscordNudge } from "@/features/discord/discord-promo";
 import { LiveSeatCounter } from "@/features/events/live-seat-counter";
 import { ParticipantStreams } from "@/features/streaming/participant-streams";
+import { GameProposalsSection } from "@/features/game-proposals/game-proposals-section";
 import { getEventRecapIndex } from "@/features/recap/recap-api.server";
 import { EventPartners } from "@/features/content/partner-card";
 import { getPartners, joinEventPartners } from "@/features/content/partners-api";
@@ -292,6 +293,9 @@ export default async function EventDetailPage({ params }: EventDetailPageProps) 
         <EventPartners partners={eventPartners} variant="page" />
 
         {event.status !== "completed" && <ParticipantStreams id={event.id} kind="event" />}
+
+        {/* Story 57.3: an evening whose games the registrants propose; the list loads in the browser (the viewer's own). */}
+        {event.hasGameVote ? <GameProposalsSection eventId={event.id} registerHref={`/evenements/${eventSlug}/inscription`} /> : null}
 
         {event.checkoutEmbedUrl ? (
           <EventCheckout checkoutEmbedUrl={event.checkoutEmbedUrl} />

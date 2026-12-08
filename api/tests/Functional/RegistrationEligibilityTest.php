@@ -51,6 +51,22 @@ final class RegistrationEligibilityTest extends FunctionalTestCase
         self::assertNull($data['opensAt']);
     }
 
+    public function testEligibilitySaysWhetherTheEventHasAGamesStep(): void
+    {
+        $user = $this->createUser('user@example.org', ['ROLE_USER']);
+        $this->loginAs($user);
+        $event = $this->makeEvent(Event::STATUS_PUBLISHED);
+
+        $this->client->jsonRequest('GET', sprintf('/api/v1/events/%s/registration-eligibility', $event->getId()));
+
+        self::assertResponseIsSuccessful();
+        $data = $this->decodedJsonResponse()['data'] ?? null;
+        self::assertIsArray($data);
+        self::assertIsArray($data['event']);
+        // Story 57.1: without Archipelago selection, a fresh reservation skips the games step.
+        self::assertFalse($data['event']['gameSelectionEnabled']);
+    }
+
     public function testPrivateEventStillReportsRegistrationWindowBeforeAccessType(): void
     {
         $user = $this->createUser('user@example.org', ['ROLE_USER']);

@@ -99,6 +99,11 @@ doctrine:
                 is_bundle: false
                 dir: '%kernel.project_dir%/src/Trackers/Domain/Entity'
                 prefix: 'App\Trackers\Domain\Entity'
+            GameProposals:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/GameProposals/Domain/Entity'
+                prefix: 'App\GameProposals\Domain\Entity'
             CatalogSync:
                 type: attribute
                 is_bundle: false

@@ -16,6 +16,7 @@ import {
   Shovel,
   Users,
   Video,
+  Vote,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
@@ -114,9 +115,14 @@ export function hubSections({ event, localStreams = null, onConfigurePrivateAcce
         onClick: () => onConfigurePrivateAccess(event),
         state: event.hasPrivateAccessPassword ? "Mot de passe défini" : "Sans mot de passe",
       };
-  const run: HubEntry = event.gameSelectionEnabled
-    ? { kind: "link", label: "Run et sessions", href: `${base}/session`, icon: Server }
-    : { kind: "note", label: "Run et sessions", icon: Server, state: "Activer d'abord la sélection de jeux" };
+  // Story 57.1: an event without Archipelago selection (an evening on another game) has no balance nor run.
+  const archipelago: HubEntry[] = event.gameSelectionEnabled
+    ? [
+        // Story 56.3: a dry generation of the whole party, to read its balance before the day.
+        { kind: "link", label: "Équilibre", href: `${base}/equilibre`, icon: Scale },
+        { kind: "link", label: "Run et sessions", href: `${base}/session`, icon: Server },
+      ]
+    : [];
   const recap: HubEntry =
     event.status === "completed"
       ? { kind: "button", label: "Récap / VOD", icon: Video, onClick: () => onConfigureRecap(event), state: event.hasRecap ? "Récap attaché" : "À attacher" }
@@ -137,7 +143,9 @@ export function hubSections({ event, localStreams = null, onConfigurePrivateAcce
       title: "Préparation",
       entries: [
         { kind: "link", label: "Informations", href: `${base}/modifier`, icon: Pencil, state: event.venue || undefined },
-        { kind: "link", label: "Jeux", href: `${base}/jeux`, icon: Gamepad2, state: event.gameSelectionEnabled ? "Sélection activée" : "Sélection non configurée" },
+        { kind: "link", label: "Jeux", href: `${base}/jeux`, icon: Gamepad2, state: event.gameSelectionEnabled ? "Sélection activée" : "Pas de partie Archipelago" },
+        // Story 57.3: the registrants propose games and vote for them.
+        { kind: "link", label: "Vote sur les jeux", href: `${base}/vote`, icon: Vote, state: event.gameVoteEnabled === true ? "Vote ouvert aux inscrits" : "Désactivé" },
         { kind: "link", label: "Partenaires", href: `${base}/partenaires`, icon: Handshake },
         privateAccess,
       ],
@@ -161,11 +169,7 @@ export function hubSections({ event, localStreams = null, onConfigurePrivateAcce
     {
       title: "Jour J",
       entries: [
-        // Story 56.3: a dry generation of the whole party, to read its balance before the day.
-        event.gameSelectionEnabled
-          ? { kind: "link", label: "Équilibre", href: `${base}/equilibre`, icon: Scale }
-          : { kind: "note", label: "Équilibre", icon: Scale, state: "Activer d'abord la sélection de jeux" },
-        run,
+        ...archipelago,
         // Story 47.9: the LAN media server and its régie agent, set on the event's page.
         { kind: "link", label: "Serveur média", href: `${base}/modifier`, icon: MonitorUp, state: mediaServerHubState(localStreams) },
         { kind: "link", label: "QR code de l'espace", href: `${base}/qr-espace`, icon: QrCode },

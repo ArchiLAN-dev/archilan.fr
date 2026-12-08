@@ -8,6 +8,7 @@ use App\Communications\Application\Email\AdminDirectMessageEmail;
 use App\Communications\Application\Email\ArchilanEmail;
 use App\Communications\Application\Email\EventCapacityReachedEmail;
 use App\Communications\Application\Email\EventEveReminderEmail;
+use App\Communications\Application\Email\EventGamesSelectedEmail;
 use App\Communications\Application\Email\RegistrationConfirmationEmail;
 use App\Communications\Application\Email\RegistrationConfirmationReminderEmail;
 use App\Communications\Application\Email\RegistrationReleasedEmail;
@@ -47,6 +48,10 @@ final class HtmlEmailsTest extends TestCase
         yield 'survey opened' => [
             new SurveyOpenedEmail('a@example.org', 'Alice', 'Quand viens-tu ?', 'ArchiLAN #4', '20/11/2026 à 18h00', false, self::SITE.'/evenements/e1/sondages/s1', self::SITE),
             ['L&#039;orga a une question pour toi', 'Quand viens-tu ?', '20/11/2026 à 18h00', 'href="https://archilan.fr/evenements/e1/sondages/s1"', 'Répondre'],
+        ];
+        yield 'event games selected' => [
+            new EventGamesSelectedEmail('a@example.org', 'Alice', 'Soirée Lockdown', '15/06/2027 à 20h00', ['Lockdown Protocol', 'Among Us'], self::SITE.'/evenements/e1#jeux-proposes', self::SITE),
+            ['Au programme', 'Soirée Lockdown', '15/06/2027 à 20h00', 'Lockdown Protocol', 'Among Us', 'href="https://archilan.fr/evenements/e1#jeux-proposes"', 'Voir les jeux'],
         ];
         yield 'survey reminder' => [
             new SurveyReminderEmail('a@example.org', 'Alice', 'Ton retour', 'ArchiLAN #4', '27/11/2026 à 18h00', true, self::SITE.'/evenements/e1/sondages/s2', self::SITE),

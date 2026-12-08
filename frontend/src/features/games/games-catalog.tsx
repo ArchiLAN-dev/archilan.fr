@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Gamepad2, Search } from "lucide-react";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { GameCard } from "./game-card";
 import { SteamCoupling } from "./steam-coupling";
 import { useSteamCoupling } from "./use-steam-coupling";
@@ -249,17 +250,4 @@ export function GamesCatalog({ initialGames }: { initialGames: PublicGame[] }) {
       )}
     </div>
   );
-}
-
-// ── Hooks ─────────────────────────────────────────────────────────────────────
-
-function useDebouncedValue<T>(value: T, delayMs: number): T {
-  const [debounced, setDebounced] = useState(value);
-
-  useEffect(() => {
-    const id = setTimeout(() => setDebounced(value), delayMs);
-    return () => clearTimeout(id);
-  }, [value, delayMs]);
-
-  return debounced;
 }

@@ -5,6 +5,7 @@ import { use, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, CheckCircle, XCircle } from "lucide-react";
 
+import { CancelRegistration, RegistrationCancelledScreen } from "@/features/events/registration-cancel";
 import { RegistrationStepper } from "@/features/events/registration-stepper";
 import { RegistrationSurveysRecap, useRegistrationSurveys } from "@/features/surveys/registration-questions";
 import { SlotNeedsReview } from "@/features/games/slot-needs-review";
@@ -14,18 +15,9 @@ import { apiFetch } from "@/lib/apiFetch";
 import { env } from "@/lib/env";
 import { useRouter } from "next/navigation";
 import { DiscordNudge } from "@/features/discord/discord-promo";
-import {
-  fetchAuthProbe,
-  fetchRegistrationRecap,
-  type RecapSlot,
-  type RegistrationRecapResult,
-} from "./events-api";
+import { fetchAuthProbe, registrationRecapQuery, type RecapSlot } from "./events-api";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
-
-// "error" results are thrown inside the queryFn so a failed background refetch keeps the
-// last good data instead of blanking the page.
-type RecapQueryData = Exclude<RegistrationRecapResult, { kind: "error" }>;
 
 type SubmitState =
   | { kind: "idle" }
@@ -43,6 +35,7 @@ export function RegistrationRecapGate({
   const router = useRouter();
   const { eventSlug, registrationId } = use(params);
   const [submitState, setSubmitState] = useState<SubmitState>({ kind: "idle" });
+  const [cancelled, setCancelled] = useState(false);
 
   // Fresh session probe on every gate entry (staleTime 0), like the pre-TanStack effect.
   const authQuery = useQuery({
@@ -59,12 +52,7 @@ export function RegistrationRecapGate({
   }, [authQuery.data, eventSlug, registrationId, router]);
 
   const recapQuery = useQuery({
-    queryKey: ["registration-recap", registrationId],
-    queryFn: async (): Promise<RecapQueryData> => {
-      const result = await fetchRegistrationRecap(registrationId);
-      if (result.kind === "error") throw new Error(result.message);
-      return result;
-    },
+    ...registrationRecapQuery(registrationId),
     enabled: authQuery.data === "authenticated",
     // Funnel steps write to each other's data (selection save, yaml edits): refetch on
     // every mount like the pre-TanStack effect did.
@@ -188,6 +176,10 @@ export function RegistrationRecapGate({
     );
   }
 
+  if (cancelled) {
+    return <RegistrationCancelledScreen eventSlug={eventSlug} />;
+  }
+
   if (submitState.kind === "confirmed") {
     return (
       <ConfirmationScreen
@@ -216,7 +208,7 @@ export function RegistrationRecapGate({
 
   return (
     <article className="grid gap-8">
-      <RegistrationStepper currentStep={withQuestions ? 3 : 2} withQuestions={withQuestions} />
+      <RegistrationStepper currentStep={withQuestions ? 3 : 2} withGames={data.gameSelectionEnabled} withQuestions={withQuestions} />
 
       <header className="grid gap-2">
         <h1 className="font-heading text-3xl font-bold leading-tight text-foreground">
@@ -229,12 +221,16 @@ export function RegistrationRecapGate({
       {data.submittedAt !== null ? (
         <p className="flex items-center gap-2 rounded-lg border border-success/40 p-4 text-sm text-foreground">
           <CheckCircle aria-hidden="true" className="size-4 shrink-0 text-success" />
-          Ton inscription est confirmée. Tu peux encore modifier tes jeux tant que les inscriptions sont ouvertes.
+          {data.gameSelectionEnabled
+            ? "Ton inscription est confirmée. Tu peux encore modifier tes jeux tant que les inscriptions sont ouvertes."
+            : "Ton inscription est confirmée."}
         </p>
       ) : (
         <p className="flex items-center gap-2 rounded-lg border border-accent-warm/50 p-4 text-sm text-foreground">
           <AlertCircle aria-hidden="true" className="size-4 shrink-0 text-accent-warm" />
-          Ton inscription n&apos;est pas encore confirmée : vérifie tes jeux puis clique sur « Confirmer l&apos;inscription ».
+          {data.gameSelectionEnabled
+            ? "Ton inscription n'est pas encore confirmée : vérifie tes jeux puis clique sur « Confirmer l'inscription »."
+            : "Ton inscription n'est pas encore confirmée : clique sur « Confirmer l'inscription »."}
         </p>
       )}
 
@@ -310,14 +306,21 @@ export function RegistrationRecapGate({
               {submitState.kind === "submitting" ? "Confirmation…" : "Confirmer l'inscription"}
             </button>
           ) : null}
-          <Link
-            className="inline-flex min-h-12 w-full items-center justify-center rounded border border-accent px-6 font-semibold text-accent-text transition-colors hover:bg-accent/10 sm:w-auto"
-            href={`/evenements/${eventSlug}/inscription/${registrationId}/jeux`}
-          >
-            Modifier ma sélection
-          </Link>
+          {data.gameSelectionEnabled ? (
+            <Link
+              className="inline-flex min-h-12 w-full items-center justify-center rounded border border-accent px-6 font-semibold text-accent-text transition-colors hover:bg-accent/10 sm:w-auto"
+              href={`/evenements/${eventSlug}/inscription/${registrationId}/jeux`}
+            >
+              Modifier ma sélection
+            </Link>
+          ) : null}
         </div>
       </div>
+
+      {/* Story 57.1: without games there is no games step, where the cancellation used to live. */}
+      {data.gameSelectionEnabled ? null : (
+        <CancelRegistration registrationId={registrationId} onCancelled={() => setCancelled(true)} />
+      )}
     </article>
   );
 }

@@ -1076,6 +1076,7 @@ final class DddArchitectureValidatorTest extends TestCase
             'Notes',
             'Surveys',
             'Trackers',
+            'GameProposals',
         ];
         $layers = ['Domain', 'Application', 'Infrastructure', 'Presentation'];
 

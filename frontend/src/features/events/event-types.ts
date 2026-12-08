@@ -35,6 +35,8 @@ export type PublicEvent = {
   partners?: EventPartnerRef[];
   /** Story 3.15: the admin's pick for the home page, which otherwise takes the next event. */
   featuredOnHome?: boolean;
+  /** Story 57.3: the registrants propose games and vote for them; absent without a vote. */
+  hasGameVote?: boolean;
   stats?: {
     players: number;
     games: number;

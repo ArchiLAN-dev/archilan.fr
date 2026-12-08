@@ -309,6 +309,15 @@ export function contentFor(item: NotificationItem, fallback: string): Notificati
       const detail = [location !== "" ? `Coffre : ${location}` : "", share > 0 ? `Tu reçois ${share} ${share > 1 ? "pelles" : "pelle"}` : ""].filter((part) => part !== "").join(" · ");
       return { ...base("run", "Le Passeur", icon("pelles"), [{ text: "Le Passeur a ouvert un coffre de ton monde pour " }, strong(buyer)]), detail: detail !== "" ? detail : null };
     }
+    case "event_games_selected":
+    case "event_games_updated": {
+      // Story 57.5: the games of an evening the member is registered to, chosen by the organisers.
+      const event = text(data, "eventTitle") || "ta soirée";
+      const games = Array.isArray(data.games) ? data.games.filter((game): game is string => typeof game === "string").join(", ") : "";
+      const title: Segment[] =
+        item.type === "event_games_updated" ? [{ text: "Le programme de " }, strong(event), { text: " change" }] : [{ text: "Au programme de " }, strong(event)];
+      return { ...base("action", "Jeux de la soirée", icon("puzzle"), title), detail: games !== "" ? games : null };
+    }
     case "survey_opened":
     case "survey_reminder": {
       // Story 51.3: the survey by its title, its event under it.

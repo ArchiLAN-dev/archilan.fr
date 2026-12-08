@@ -14,6 +14,7 @@ import type { EventStatus } from "@/features/events/event-types";
 import { eventSchedule } from "@/features/events/event-schedule";
 import { eventPhase, eventPhaseLabel, type EventPhase } from "./event-phase";
 import { hubMainSections, type HubMainKey } from "./hub-sections";
+import { GameProposalsSection } from "@/features/game-proposals/game-proposals-section";
 import { HELP_GUIDES_QUERY_KEY, HubGame, HubParticipation, HubRelive, HubSideTools, HubSurveys } from "./hub-tools";
 import { checklistReady, RegistrantChecklist } from "./registrant-checklist";
 import {
@@ -128,7 +129,13 @@ export function RegistrantHub({ event }: Props) {
           vodUrl={event.vodUrl ?? null}
         />
       }
-      game={<HubGame confirmed={data.confirmed} eventId={event.id} eventSlug={event.slug} phase={phase} registrationId={data.registrationId} />}
+      game={
+        <>
+          <HubGame confirmed={data.confirmed} eventId={event.id} eventSlug={event.slug} phase={phase} registrationId={data.registrationId} />
+          {/* Story 57.5: the games of an evening the registrants voted on, the retained ones first. */}
+          <GameProposalsSection eventId={event.id} />
+        </>
+      }
       participation={<HubParticipation confirmed={data.confirmed} phase={phase} registrationId={data.registrationId} />}
       surveys={<HubSurveys eventId={event.id} eventSlug={event.slug} />}
       tools={<HubSideTools eventId={event.id} phase={phase} />}

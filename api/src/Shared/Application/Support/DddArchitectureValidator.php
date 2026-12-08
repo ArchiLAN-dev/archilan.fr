@@ -35,6 +35,7 @@ final readonly class DddArchitectureValidator
         'Notes',
         'Surveys',
         'Trackers',
+        'GameProposals',
     ];
 
     /**
