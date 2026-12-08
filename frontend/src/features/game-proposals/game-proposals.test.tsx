@@ -14,6 +14,8 @@ import {
   withReaction,
   type GameProposals,
 } from "./game-proposals-api";
+import { AdminGamePicksEditor } from "./admin-game-vote";
+import { movePick, retainedIds } from "./game-proposals-api";
 import { GameProposalsView } from "./game-proposals-section";
 
 const BASE = TEST_API_BASE_URL;
@@ -34,6 +36,8 @@ const proposal = {
   myVote: false,
   myOwned: false,
   tooSmall: false,
+  selectedRank: null,
+  steamAppId: null,
 };
 const proposals: GameProposals = {
   vote: { closesAt: "2027-06-14T18:00:00+00:00", open: true },
@@ -201,5 +205,47 @@ describe("reactions", () => {
     expect(await voteForGame("e1", "p1", true)).toBeNull();
     expect(await markGameOwned("e1", "p1", true)).toBe("Le vote sur les jeux est terminé.");
     expect(bodies).toEqual([{ voted: true }, { owned: true }]);
+  });
+});
+
+/** Story 57.5: the games retained by the organisers. */
+describe("retained games", () => {
+  const closed: GameProposals = { ...proposals, vote: { ...proposals.vote, open: false }, canPropose: false };
+  const retained = { ...proposal, id: "p2", name: "Among Us", selectedRank: 1, steamAppId: 945360 };
+
+  it("marks the retained games and links their Steam page", () => {
+    const html = view({ ...closed, proposals: [retained, proposal] });
+
+    expect(html).toContain("Au programme");
+    expect(html).toContain('href="https://store.steampowered.com/app/945360"');
+    expect(html).toContain("Le vote est clos. Au programme : le jeu marqué");
+    expect(html.match(/Au programme<\/p>/g)).toHaveLength(1);
+  });
+
+  it("says nothing is retained yet once the vote is over", () => {
+    const html = view({ ...closed, proposals: [proposal] });
+
+    expect(html).toContain("Le vote est clos : les organisateurs choisissent");
+    expect(html).not.toContain("Page Steam");
+  });
+
+  it("reads and reorders the programme", () => {
+    const list = [{ ...proposal, id: "a", selectedRank: 2 }, { ...proposal, id: "b", selectedRank: null }, { ...proposal, id: "c", selectedRank: 1 }];
+    expect(retainedIds(list)).toEqual(["c", "a"]);
+    expect(movePick(["c", "a"], 1, -1)).toEqual(["a", "c"]);
+    expect(movePick(["c", "a"], 0, -1)).toEqual(["c", "a"]);
+  });
+
+  it("shows the admin the programme and the other games to retain", () => {
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={new QueryClient()}>
+        <AdminGamePicksEditor data={{ ...proposals, proposals: [retained, proposal] }} eventId="e1" />
+      </QueryClientProvider>,
+    );
+
+    expect(html).toContain("Clore le vote maintenant");
+    expect(html).toContain('aria-label="Monter Among Us"');
+    expect(html).toContain('aria-label="Retenir Lockdown Protocol"');
+    expect(html).toContain("3 votes · 1 l&#x27;a");
   });
 });

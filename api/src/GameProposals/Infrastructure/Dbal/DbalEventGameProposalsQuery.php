@@ -28,6 +28,8 @@ final readonly class DbalEventGameProposalsQuery implements EventGameProposalsQu
                 'p.max_players_offline',
                 'p.proposed_at',
                 'p.proposed_by',
+                'p.selected_rank',
+                'p.steam_app_id',
                 // The community pseudo when the member set one, else the account name.
                 'COALESCE(cp.display_name, u.display_name) AS author_name',
                 // Story 57.4: the votes and owners still registered (a cancelled registration no longer counts).
@@ -69,6 +71,8 @@ final readonly class DbalEventGameProposalsQuery implements EventGameProposalsQu
                 'owners' => is_numeric($row['owners']) ? (int) $row['owners'] : 0,
                 'myVote' => true === $row['my_vote'],
                 'myOwned' => true === $row['my_owned'],
+                'selectedRank' => is_numeric($row['selected_rank']) ? (int) $row['selected_rank'] : null,
+                'steamAppId' => is_numeric($row['steam_app_id']) ? (int) $row['steam_app_id'] : null,
             ];
         }
 

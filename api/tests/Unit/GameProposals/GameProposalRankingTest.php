@@ -13,13 +13,24 @@ final class GameProposalRankingTest extends TestCase
     public function testMostVotesFirstThenMostOwnersThenTheEarliest(): void
     {
         $ranked = GameProposalRanking::rank([
-            ['id' => 'a', 'votes' => 2, 'owners' => 0, 'proposedAt' => '2027-06-01T10:00:00+00:00'],
-            ['id' => 'b', 'votes' => 3, 'owners' => 0, 'proposedAt' => '2027-06-03T10:00:00+00:00'],
-            ['id' => 'c', 'votes' => 2, 'owners' => 4, 'proposedAt' => '2027-06-04T10:00:00+00:00'],
-            ['id' => 'd', 'votes' => 2, 'owners' => 0, 'proposedAt' => '2027-05-30T10:00:00+00:00'],
+            ['id' => 'a', 'selectedRank' => null, 'votes' => 2, 'owners' => 0, 'proposedAt' => '2027-06-01T10:00:00+00:00'],
+            ['id' => 'b', 'selectedRank' => null, 'votes' => 3, 'owners' => 0, 'proposedAt' => '2027-06-03T10:00:00+00:00'],
+            ['id' => 'c', 'selectedRank' => null, 'votes' => 2, 'owners' => 4, 'proposedAt' => '2027-06-04T10:00:00+00:00'],
+            ['id' => 'd', 'selectedRank' => null, 'votes' => 2, 'owners' => 0, 'proposedAt' => '2027-05-30T10:00:00+00:00'],
         ]);
 
         self::assertSame(['b', 'c', 'd', 'a'], array_column($ranked, 'id'));
+    }
+
+    public function testTheRetainedGamesComeFirstInTheirOrder(): void
+    {
+        $ranked = GameProposalRanking::rank([
+            ['id' => 'a', 'selectedRank' => null, 'votes' => 9, 'owners' => 0, 'proposedAt' => '2027-06-01T10:00:00+00:00'],
+            ['id' => 'b', 'selectedRank' => 2, 'votes' => 1, 'owners' => 0, 'proposedAt' => '2027-06-01T10:00:00+00:00'],
+            ['id' => 'c', 'selectedRank' => 1, 'votes' => 0, 'owners' => 0, 'proposedAt' => '2027-06-01T10:00:00+00:00'],
+        ]);
+
+        self::assertSame(['c', 'b', 'a'], array_column($ranked, 'id'));
     }
 
     public function testAGameTooSmallForTheRegistrantsIsFlagged(): void

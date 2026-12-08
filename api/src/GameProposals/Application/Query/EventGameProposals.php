@@ -12,7 +12,8 @@ use Psr\Clock\ClockInterface;
 /**
  * Story 57.3: the games proposed for an event, readable by anyone who can see the event; the viewer's own proposals
  * are marked, and `canPropose` says whether the viewer may add one (registered, vote open, under the limit). Story
- * 57.4: ranked by votes, then owners, then age; the totals are public, the viewer sees their own choices.
+ * 57.4: ranked by votes, then owners, then age; the totals are public, the viewer sees their own choices. Story 57.5:
+ * the games the organisers retained come first, in their order.
  */
 final readonly class EventGameProposals
 {
@@ -31,7 +32,7 @@ final readonly class EventGameProposals
      *     registered: bool,
      *     canPropose: bool,
      *     registrants: int,
-     *     proposals: list<array{id: string, igdbId: int, name: string, slug: string, coverUrl: string|null, platforms: list<string>, maxPlayersOnline: int|null, maxPlayersOffline: int|null, proposedAt: string, authorName: string, votes: int, owners: int, myVote: bool, myOwned: bool, mine: bool, tooSmall: bool}>,
+     *     proposals: list<array{id: string, igdbId: int, name: string, slug: string, coverUrl: string|null, platforms: list<string>, maxPlayersOnline: int|null, maxPlayersOffline: int|null, proposedAt: string, authorName: string, votes: int, owners: int, myVote: bool, myOwned: bool, selectedRank: int|null, steamAppId: int|null, mine: bool, tooSmall: bool}>,
      * }|null null when the event is not visible or has no vote
      */
     public function forEvent(string $eventId, ?string $viewerId): ?array
