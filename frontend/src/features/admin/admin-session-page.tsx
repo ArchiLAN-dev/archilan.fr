@@ -487,7 +487,7 @@ function PageShell({
   children: React.ReactNode;
 }) {
   return (
-    <section className="grid w-full gap-8 px-4 py-10">
+    <section className="grid w-full gap-8">
       <header>
         <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-accent-warm">
           Backoffice · Sessions

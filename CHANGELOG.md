@@ -5,6 +5,23 @@ Toutes les versions notables d'archilan.fr sont documentées dans ce fichier.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 projet adopte le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [1.3.1] - 2026-12-09
+
+Correctif du frontend après les premiers essais de la v1.3.0. Aucune migration, aucune variable d'environnement.
+
+### Corrigé
+
+- **Inscription en un clic** (story 57.7, #1270) : sur un événement sans partie Archipelago, « S'inscrire » réserve et
+  confirme d'un coup, mail de confirmation compris, au lieu de faire confirmer deux fois. Les questions de l'orga, quand
+  il y en a, passent d'abord et leur dernière réponse confirme. L'écran « Inscription confirmée » propose aussitôt les
+  jeux de la soirée quand un vote est ouvert.
+- **Marges des pages admin d'un événement** (story 57.7) : la marge vient du layout commun ; la page « Vote sur les
+  jeux » n'est plus collée aux bords, et toutes les sous-pages ont la même.
+
+### Déploiement
+
+- Image `frontend` seulement.
+
 ## [1.3.0] - 2026-12-08
 
 Soirées hors Archipelago et vote des inscrits sur les jeux (épic 57). Quatre migrations Doctrine (vote sur l'événement,

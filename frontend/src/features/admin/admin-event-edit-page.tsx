@@ -52,7 +52,7 @@ export function AdminEventEditPage({ eventId }: { eventId: string }) {
 
   if (state.kind === "loading") {
     return (
-      <section className="grid w-full gap-8 px-4 py-10">
+      <section className="grid w-full gap-8">
         <div className="animate-pulse">
           <div className="h-4 w-32 rounded bg-surface-2" />
           <div className="mt-6 h-3.5 w-20 rounded bg-surface-2" />
@@ -76,7 +76,7 @@ export function AdminEventEditPage({ eventId }: { eventId: string }) {
 
   if (state.kind === "not-found" || state.kind === "error") {
     return (
-      <section className="grid w-full gap-8 px-4 py-10">
+      <section className="grid w-full gap-8">
         <div className="grid justify-items-center gap-3 rounded-lg border border-border bg-surface p-8 text-center">
           <ShieldAlert aria-hidden="true" className="size-8 text-danger" />
           <p className="text-sm text-muted-foreground">
@@ -91,7 +91,7 @@ export function AdminEventEditPage({ eventId }: { eventId: string }) {
   }
 
   return (
-    <section className="grid w-full gap-8 px-4 py-10">
+    <section className="grid w-full gap-8">
       <header>
         <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-accent-warm">Backoffice</p>
         <div className="flex items-center gap-3">

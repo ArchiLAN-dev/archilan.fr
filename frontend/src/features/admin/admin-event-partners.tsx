@@ -60,7 +60,7 @@ export function AdminEventPartnersPage({ params }: { params: Promise<{ eventId: 
   const failed = !isLoading && (partners.data === null || chosen.data === null);
 
   return (
-    <div className="grid gap-6 p-6 md:p-8">
+    <div className="grid gap-6">
       <header>
         <h1 className="font-heading text-2xl font-bold text-foreground">Partenaires de l&apos;événement</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
