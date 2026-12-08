@@ -250,7 +250,7 @@ export function AdminEventGameSelectionPage({ eventId }: { eventId: string }) {
 
   if (state.kind === "loading") {
     return (
-      <section className="grid w-full gap-8 px-4 py-10">
+      <section className="grid w-full gap-8">
         <div className="animate-pulse">
           <div className="h-4 w-32 rounded bg-surface-2" />
           <div className="mt-6 h-3.5 w-20 rounded bg-surface-2" />
@@ -266,7 +266,7 @@ export function AdminEventGameSelectionPage({ eventId }: { eventId: string }) {
 
   if (state.kind === "error") {
     return (
-      <section className="grid w-full gap-8 px-4 py-10">
+      <section className="grid w-full gap-8">
         <div className="grid justify-items-center gap-3 rounded-lg border border-border bg-surface p-8 text-center">
           <ShieldAlert aria-hidden="true" className="size-8 text-danger" />
           <p className="text-sm text-muted-foreground">{state.message}</p>
@@ -281,7 +281,7 @@ export function AdminEventGameSelectionPage({ eventId }: { eventId: string }) {
   const selectedCount = selectedGameIds.size;
 
   return (
-    <section className="grid w-full gap-6 px-4 pb-0 pt-10">
+    <section className="grid w-full gap-6">
       <header>
         <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-accent-warm">Backoffice</p>
         <div className="flex items-center gap-3">
@@ -553,7 +553,7 @@ export function AdminEventGameSelectionPage({ eventId }: { eventId: string }) {
         ) : null}
 
         {/* Story 3.16: the save bar stays on screen, whatever the length of the catalogue. */}
-        <div className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur-sm">
+        <div className="sticky bottom-0 z-20 -mx-4 -mb-10 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur-sm md:-mx-6 md:px-6">
           <p aria-live="polite" className="text-sm">
             <span className="font-semibold text-foreground">
               {selectedCount} jeu{selectedCount !== 1 ? "x" : ""} sélectionné{selectedCount !== 1 ? "s" : ""}

@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { use, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { CheckCircle, CircleDashed } from "lucide-react";
 
-import { fetchAuthProbe, registrationRecapQuery } from "@/features/events/events-api";
+import { fetchAuthProbe, registrationRecapQuery, submitRegistration } from "@/features/events/events-api";
+import { RegistrationConfirmedScreen } from "@/features/events/registration-confirmed";
 import { RegistrationStepper } from "@/features/events/registration-stepper";
 import { SurveyResponseForm } from "./survey-response-form";
 import { fetchMySurveys, fetchSurveyForm, mySurveysKey, surveyFormKey, type MySurvey, type SurveyAnswer, type SurveyForm } from "./surveys-api";
@@ -48,13 +49,21 @@ export function RegistrationQuestionsGate({ params }: { params: Promise<{ eventS
     staleTime: 30_000,
     retry: false,
   });
-  const withGames = recapQuery.data?.kind === "success" ? recapQuery.data.data.gameSelectionEnabled : true;
+  const recap = recapQuery.data?.kind === "success" ? recapQuery.data.data : null;
+  const withGames = recap?.gameSelectionEnabled ?? true;
   // Nothing to ask (any more): straight to the recap.
   useEffect(() => {
     if (surveys !== undefined && surveys.length === 0) router.replace(recapHref);
   }, [recapHref, router, surveys]);
 
   const next = surveys?.find((survey) => !survey.answered);
+  // Story 57.7: without Archipelago selection, the last answer confirms the registration (nothing else to check).
+  const confirm = useMutation({ mutationFn: () => submitRegistration(registrationId) });
+  const { mutate: confirmNow, status: confirmStatus } = confirm;
+  const confirmOnAnswer = recap !== null && !recap.gameSelectionEnabled && recap.submittedAt === null;
+  useEffect(() => {
+    if (confirmOnAnswer && surveys !== undefined && next === undefined && confirmStatus === "idle") confirmNow();
+  }, [confirmNow, confirmOnAnswer, confirmStatus, next, surveys]);
   const formQuery = useQuery({
     queryKey: surveyFormKey(next?.id ?? "none"),
     queryFn: () => fetchSurveyForm(next?.id ?? ""),
@@ -64,6 +73,9 @@ export function RegistrationQuestionsGate({ params }: { params: Promise<{ eventS
   });
 
   if (surveys === undefined || surveys.length === 0) return <div className="h-64 w-full animate-pulse rounded-xl bg-surface" />;
+  if (confirm.data?.kind === "confirmed" && recap !== null) {
+    return <RegistrationConfirmedScreen eventSlug={eventSlug} eventTitle={confirm.data.eventTitle ?? recap.eventTitle} slots={[]} withProposals />;
+  }
 
   return (
     <div className="grid gap-8">
@@ -73,8 +85,11 @@ export function RegistrationQuestionsGate({ params }: { params: Promise<{ eventS
         <div className="grid gap-3 rounded-xl border border-success/40 bg-success/5 p-6">
           <p className="flex items-center gap-2 font-semibold text-foreground">
             <CheckCircle aria-hidden className="size-5 text-success" />
-            Merci, tu as répondu aux questions de l&apos;orga.
+            {confirmOnAnswer && confirm.data === undefined ? "Merci ! Confirmation de ton inscription…" : "Merci, tu as répondu aux questions de l'orga."}
           </p>
+          {confirm.data !== undefined && confirm.data.kind !== "confirmed" ? (
+            <p className="text-sm text-danger" role="alert">{confirm.data.message}</p>
+          ) : null}
         </div>
       ) : formQuery.data?.kind === "ok" ? (
         <SurveyResponseForm back={{ href: `/evenements/${eventSlug}`, label: "Retour à l'événement" }} form={formQuery.data.form} key={formQuery.data.form.id} nextLink={null} />

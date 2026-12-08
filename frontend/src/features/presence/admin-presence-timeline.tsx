@@ -224,7 +224,7 @@ export function AdminPresenceTimelinePage({ params }: { params: Promise<{ eventI
   });
 
   return (
-    <div className="grid gap-6 px-4 pb-10 pt-6 md:px-6">
+    <div className="grid gap-6">
       <header className="grid gap-1">
         <h1 className="font-heading text-3xl font-bold text-foreground">Qui est là quand</h1>
         <p className="text-sm text-muted-foreground">

@@ -98,7 +98,7 @@ export function AdminEventPellesPage({ params }: { params: Promise<{ eventId: st
   });
 
   return (
-    <div className="grid gap-6 p-6 md:p-8">
+    <div className="grid gap-6">
       {isLoading ? <p className="text-sm text-muted-foreground">Chargement…</p> : null}
       {!isLoading && !data ? <p className="text-sm text-danger">Impossible de charger les pelles de cet événement.</p> : null}
       {data ? (
