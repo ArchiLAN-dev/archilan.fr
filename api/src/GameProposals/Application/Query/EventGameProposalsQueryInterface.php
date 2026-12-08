@@ -7,9 +7,13 @@ namespace App\GameProposals\Application\Query;
 interface EventGameProposalsQueryInterface
 {
     /**
-     * Story 57.3: the active proposals of an event, oldest first, with their author's public name.
+     * Story 57.3: the active proposals of an event, with their author's public name. Story 57.4: the votes and owners
+     * among the members still registered, and the viewer's own choices.
      *
-     * @return list<array{id: string, igdbId: int, name: string, slug: string, coverUrl: string|null, platforms: list<string>, maxPlayersOnline: int|null, maxPlayersOffline: int|null, proposedAt: string, authorId: string, authorName: string}>
+     * @return list<array{id: string, igdbId: int, name: string, slug: string, coverUrl: string|null, platforms: list<string>, maxPlayersOnline: int|null, maxPlayersOffline: int|null, proposedAt: string, authorId: string, authorName: string, votes: int, owners: int, myVote: bool, myOwned: bool}>
      */
-    public function activeProposals(string $eventId): array;
+    public function activeProposals(string $eventId, ?string $viewerId): array;
+
+    /** Story 57.4: the members registered to the event (cancelled ones aside). */
+    public function countRegistrants(string $eventId): int;
 }

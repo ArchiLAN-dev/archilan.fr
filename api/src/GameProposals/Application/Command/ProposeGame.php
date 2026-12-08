@@ -6,6 +6,8 @@ namespace App\GameProposals\Application\Command;
 
 use App\Events\Domain\Repository\EventRepositoryInterface;
 use App\GameProposals\Domain\Entity\GameProposal;
+use App\GameProposals\Domain\Entity\GameProposalReaction;
+use App\GameProposals\Domain\Repository\GameProposalReactionRepositoryInterface;
 use App\GameProposals\Domain\Repository\GameProposalRepositoryInterface;
 use App\GameSelection\Application\Port\IgdbHttpClientInterface;
 use App\Registrations\Domain\Repository\RegistrationRepositoryInterface;
@@ -20,8 +22,8 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Story 57.3: a registrant proposes a game for the evening, any game IGDB knows. The client sends only the IGDB id;
- * the name, cover, platforms and player counts are read again from IGDB. A game already proposed is not proposed
- * twice: the member gets the existing proposal (story 57.4 counts it as their vote).
+ * the name, cover, platforms and player counts are read again from IGDB. Proposing is voting (story 57.4): the author
+ * votes for their game, and a game already proposed is not proposed twice, the member's vote goes to it instead.
  */
 final readonly class ProposeGame
 {
@@ -29,6 +31,7 @@ final readonly class ProposeGame
         private EventRepositoryInterface $events,
         private RegistrationRepositoryInterface $registrations,
         private GameProposalRepositoryInterface $proposals,
+        private GameProposalReactionRepositoryInterface $reactions,
         private IgdbHttpClientInterface $igdb,
         private ClockInterface $clock,
         private LoggerInterface $logger,
@@ -49,6 +52,8 @@ final readonly class ProposeGame
 
         $existing = $this->proposals->findActive($eventId, $igdbId);
         if (null !== $existing) {
+            $this->voteFor($existing->getId(), $userId, $now);
+
             return new ProposeGameResult($existing->getId(), false);
         }
 
@@ -87,6 +92,7 @@ final readonly class ProposeGame
             throw new ConflictException('Ce jeu vient d\'être proposé par quelqu\'un d\'autre : recharge la liste.', 'game_proposal_taken');
         }
 
+        $this->voteFor($proposal->getId(), $userId, $now);
         $this->logger->info('game_proposal.proposed', ['eventId' => $eventId, 'proposalId' => $proposal->getId(), 'igdbId' => $igdbId]);
 
         return new ProposeGameResult($proposal->getId(), true);
@@ -118,6 +124,13 @@ final readonly class ProposeGame
         if (null === $registration || !$registration->isReserved()) {
             throw new ForbiddenException('Inscris-toi à l\'événement pour proposer un jeu.', 'game_vote_not_registered');
         }
+    }
+
+    private function voteFor(string $proposalId, string $userId, \DateTimeImmutable $now): void
+    {
+        $reaction = $this->reactions->find($proposalId, $userId) ?? GameProposalReaction::none($proposalId, $userId, $now);
+        $reaction->vote(true, $now);
+        $this->reactions->save($reaction);
     }
 
     private static function newId(\DateTimeImmutable $now): string

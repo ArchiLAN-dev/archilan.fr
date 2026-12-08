@@ -11,7 +11,8 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Story 57.3: the games proposed for an event, readable by anyone who can see the event; the viewer's own proposals
- * are marked, and `canPropose` says whether the viewer may add one (registered, vote open, under the limit).
+ * are marked, and `canPropose` says whether the viewer may add one (registered, vote open, under the limit). Story
+ * 57.4: ranked by votes, then owners, then age; the totals are public, the viewer sees their own choices.
  */
 final readonly class EventGameProposals
 {
@@ -29,7 +30,8 @@ final readonly class EventGameProposals
      *     limit: int,
      *     registered: bool,
      *     canPropose: bool,
-     *     proposals: list<array{id: string, igdbId: int, name: string, slug: string, coverUrl: string|null, platforms: list<string>, maxPlayersOnline: int|null, maxPlayersOffline: int|null, proposedAt: string, authorName: string, mine: bool}>,
+     *     registrants: int,
+     *     proposals: list<array{id: string, igdbId: int, name: string, slug: string, coverUrl: string|null, platforms: list<string>, maxPlayersOnline: int|null, maxPlayersOffline: int|null, proposedAt: string, authorName: string, votes: int, owners: int, myVote: bool, myOwned: bool, mine: bool, tooSmall: bool}>,
      * }|null null when the event is not visible or has no vote
      */
     public function forEvent(string $eventId, ?string $viewerId): ?array
@@ -44,13 +46,18 @@ final readonly class EventGameProposals
         $registration = null === $viewerId ? null : $this->registrations->findByEventAndUser($eventId, $viewerId);
         $registered = null !== $registration && $registration->isReserved();
 
+        $registrants = $this->query->countRegistrants($eventId);
         $proposals = [];
         $mine = 0;
-        foreach ($this->query->activeProposals($eventId) as $row) {
+        foreach ($this->query->activeProposals($eventId, $registered ? $viewerId : null) as $row) {
             $isMine = null !== $viewerId && $row['authorId'] === $viewerId;
             $mine += $isMine ? 1 : 0;
             unset($row['authorId']);
-            $proposals[] = [...$row, 'mine' => $isMine];
+            $proposals[] = [
+                ...$row,
+                'mine' => $isMine,
+                'tooSmall' => GameProposalRanking::tooSmall($row['maxPlayersOnline'], $row['maxPlayersOffline'], $registrants),
+            ];
         }
 
         return [
@@ -58,7 +65,8 @@ final readonly class EventGameProposals
             'limit' => GameProposal::MAX_ACTIVE_PER_MEMBER,
             'registered' => $registered,
             'canPropose' => $open && $registered && $mine < GameProposal::MAX_ACTIVE_PER_MEMBER,
-            'proposals' => $proposals,
+            'registrants' => $registrants,
+            'proposals' => GameProposalRanking::rank($proposals),
         ];
     }
 }

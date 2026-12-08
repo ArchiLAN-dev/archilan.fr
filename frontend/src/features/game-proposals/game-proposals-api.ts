@@ -66,12 +66,20 @@ export function playersLabel(game: Pick<IgdbGameCard, "maxPlayersOnline" | "maxP
   return `Jusqu'à ${offline ?? 0} joueurs en local`;
 }
 
-/** Story 57.3: a game proposed for an evening; `mine` when the viewer proposed it. */
+/**
+ * Story 57.3: a game proposed for an evening; `mine` when the viewer proposed it. Story 57.4: the votes and owners
+ * among the registrants, the viewer's own choices, and whether the game cannot take every registrant.
+ */
 export type GameProposal = IgdbGameCard & {
   id: string;
   proposedAt: string;
   authorName: string;
   mine: boolean;
+  votes: number;
+  owners: number;
+  myVote: boolean;
+  myOwned: boolean;
+  tooSmall: boolean;
 };
 
 export type GameProposals = {
@@ -80,6 +88,8 @@ export type GameProposals = {
   limit: number;
   registered: boolean;
   canPropose: boolean;
+  /** Story 57.4: the members registered (cancelled ones aside), for the size warning. */
+  registrants: number;
   proposals: GameProposal[];
 };
 
@@ -87,7 +97,17 @@ export type GameProposalsResult = { kind: "ready"; data: GameProposals } | { kin
 
 export function isGameProposal(v: unknown): v is GameProposal {
   if (!isIgdbGameCard(v)) return false;
-  return hasStringProp(v, "id") && hasStringProp(v, "proposedAt") && hasStringProp(v, "authorName") && hasBooleanProp(v, "mine");
+  return (
+    hasStringProp(v, "id") &&
+    hasStringProp(v, "proposedAt") &&
+    hasStringProp(v, "authorName") &&
+    hasBooleanProp(v, "mine") &&
+    hasNumberProp(v, "votes") &&
+    hasNumberProp(v, "owners") &&
+    hasBooleanProp(v, "myVote") &&
+    hasBooleanProp(v, "myOwned") &&
+    hasBooleanProp(v, "tooSmall")
+  );
 }
 
 export function isGameProposals(v: unknown): v is GameProposals {
@@ -98,6 +118,7 @@ export function isGameProposals(v: unknown): v is GameProposals {
     hasNumberProp(v, "limit") &&
     hasBooleanProp(v, "registered") &&
     hasBooleanProp(v, "canPropose") &&
+    hasNumberProp(v, "registrants") &&
     "proposals" in v &&
     Array.isArray(v.proposals) &&
     v.proposals.every(isGameProposal)
@@ -138,13 +159,31 @@ async function send(url: string, init: RequestInit, fallback: string): Promise<A
   }
 }
 
-/** Story 57.3: proposes a game; a game already proposed is not an error (it stays one proposal). */
-export function proposeGame(eventId: string, igdbId: number): Promise<ActionResult> {
-  return send(
-    `${env.apiBaseUrl}/events/${encodeURIComponent(eventId)}/game-proposals`,
-    { body: JSON.stringify({ igdbId }), method: "POST" },
-    "Le jeu n'a pas pu être proposé.",
-  );
+export type ProposeResult = { ok: true; message: string | null } | { ok: false; message: string };
+
+/**
+ * Story 57.3: proposes a game. Story 57.4: a game already proposed is not an error, the member's vote goes to it and
+ * the API says so (its `meta.message`).
+ */
+export async function proposeGame(eventId: string, igdbId: number): Promise<ProposeResult> {
+  try {
+    const res = await apiFetch(`${env.apiBaseUrl}/events/${encodeURIComponent(eventId)}/game-proposals`, {
+      body: JSON.stringify({ igdbId }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
+    });
+    const payload: unknown = await res.json().catch(() => null);
+    if (!res.ok) return { ok: false, message: apiErrorMessage(payload) ?? "Le jeu n'a pas pu être proposé." };
+    return { ok: true, message: metaMessage(payload) };
+  } catch {
+    return { ok: false, message: "Impossible de contacter l'API." };
+  }
+}
+
+function metaMessage(payload: unknown): string | null {
+  if (typeof payload !== "object" || payload === null || !("meta" in payload)) return null;
+  const meta: unknown = payload.meta;
+  return typeof meta === "object" && meta !== null && "message" in meta && typeof meta.message === "string" ? meta.message : null;
 }
 
 export function withdrawGameProposal(eventId: string, proposalId: string): Promise<ActionResult> {
@@ -162,4 +201,38 @@ export function configureGameVote(eventId: string, enabled: boolean, closesAt: s
     { body: JSON.stringify({ enabled, closesAt }), method: "PUT" },
     "Le vote n'a pas pu être enregistré.",
   );
+}
+
+/** Story 57.4: votes for a proposed game, or withdraws the vote (as many games as the member likes). */
+export function voteForGame(eventId: string, proposalId: string, voted: boolean): Promise<ActionResult> {
+  return send(
+    `${env.apiBaseUrl}/events/${encodeURIComponent(eventId)}/game-proposals/${encodeURIComponent(proposalId)}/vote`,
+    { body: JSON.stringify({ voted }), method: "PUT" },
+    "Le vote n'a pas pu être enregistré.",
+  );
+}
+
+/** Story 57.4: "I already own it", apart from the vote. */
+export function markGameOwned(eventId: string, proposalId: string, owned: boolean): Promise<ActionResult> {
+  return send(
+    `${env.apiBaseUrl}/events/${encodeURIComponent(eventId)}/game-proposals/${encodeURIComponent(proposalId)}/owned`,
+    { body: JSON.stringify({ owned }), method: "PUT" },
+    "Le choix n'a pas pu être enregistré.",
+  );
+}
+
+/** Story 57.4: the list as it will be once the member's choice is saved, shown before the API answers. */
+export function withReaction(data: GameProposals, proposalId: string, change: { voted: boolean } | { owned: boolean }): GameProposals {
+  return {
+    ...data,
+    proposals: data.proposals.map((proposal) => {
+      if (proposal.id !== proposalId) return proposal;
+      if ("voted" in change) {
+        if (change.voted === proposal.myVote) return proposal;
+        return { ...proposal, myVote: change.voted, votes: proposal.votes + (change.voted ? 1 : -1) };
+      }
+      if (change.owned === proposal.myOwned) return proposal;
+      return { ...proposal, myOwned: change.owned, owners: proposal.owners + (change.owned ? 1 : -1) };
+    }),
+  };
 }
