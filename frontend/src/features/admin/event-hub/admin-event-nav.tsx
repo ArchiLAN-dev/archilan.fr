@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, ChevronLeft, ClipboardList, Gamepad2, Handshake, LayoutDashboard, Pencil, QrCode, Scale, Server, Shovel, Users } from "lucide-react";
+import { CalendarClock, ChevronLeft, ClipboardList, Gamepad2, Handshake, LayoutDashboard, Pencil, QrCode, Scale, Server, Shovel, Users, Vote } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -28,6 +28,7 @@ export function eventNavGroups(eventId: string, withGames = true): NavGroup[] {
       items: [
         { label: "Informations", href: `${base}/modifier`, icon: Pencil },
         { label: "Jeux", href: `${base}/jeux`, icon: Gamepad2 },
+        { label: "Vote sur les jeux", href: `${base}/vote`, icon: Vote },
         { label: "Partenaires", href: `${base}/partenaires`, icon: Handshake },
       ],
     },

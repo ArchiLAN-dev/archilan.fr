@@ -461,6 +461,8 @@ final readonly class AdminEventDrafts
             $event->getMediaServerHost(),
             $event->getTargetHours(),
             null === $event->targetHours() ? null : round($event->targetHours(), 1),
+            $event->isGameVoteEnabled(),
+            $event->getGameVoteClosesAt()?->format(\DateTimeInterface::ATOM),
         );
     }
 

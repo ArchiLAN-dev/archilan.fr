@@ -118,6 +118,12 @@ final class Event
         /** Story 56.5: how long a world should last at this event, in hours; null = the event's length minus 20 %. */
         #[ORM\Column(name: 'target_hours', type: 'integer', nullable: true)]
         private ?int $targetHours = null,
+        /** Story 57.3: the registrants propose games for the evening and vote for them. */
+        #[ORM\Column(name: 'game_vote_enabled', type: 'boolean', options: ['default' => false])]
+        private bool $gameVoteEnabled = false,
+        /** Story 57.3: when proposals and votes close; set whenever the vote is on. */
+        #[ORM\Column(name: 'game_vote_closes_at', type: 'datetimetz_immutable', nullable: true)]
+        private ?\DateTimeImmutable $gameVoteClosesAt = null,
     ) {
     }
 
@@ -501,6 +507,41 @@ final class Event
     public function isGameSelectionEnabled(): bool
     {
         return $this->gameSelectionEnabled;
+    }
+
+    /**
+     * Story 57.3: the registrants propose games and vote for them, until `closesAt` (by default the day before the
+     * event starts; never after it starts). Independent of the Archipelago selection: an event may have both.
+     *
+     * @throws \DomainException game_vote_closes_after_start
+     */
+    public function configureGameVote(bool $enabled, ?\DateTimeImmutable $closesAt, \DateTimeImmutable $now): void
+    {
+        if ($enabled) {
+            $closesAt ??= $this->gameVoteClosesAt ?? $this->startsAt->modify('-1 day');
+            if ($closesAt > $this->startsAt) {
+                throw new \DomainException('game_vote_closes_after_start');
+            }
+            $this->gameVoteClosesAt = $closesAt;
+        }
+        $this->gameVoteEnabled = $enabled;
+        $this->updatedAt = $now;
+    }
+
+    public function isGameVoteEnabled(): bool
+    {
+        return $this->gameVoteEnabled;
+    }
+
+    public function getGameVoteClosesAt(): ?\DateTimeImmutable
+    {
+        return $this->gameVoteEnabled ? $this->gameVoteClosesAt : null;
+    }
+
+    /** Story 57.3: proposals and votes are taken until the closing time. */
+    public function isGameVoteOpen(\DateTimeImmutable $now): bool
+    {
+        return $this->gameVoteEnabled && null !== $this->gameVoteClosesAt && $now < $this->gameVoteClosesAt;
     }
 
     public function getGameSelectionMaxPerRegistrant(): ?int
