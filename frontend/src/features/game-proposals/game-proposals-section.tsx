@@ -4,7 +4,7 @@ import { use, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Check, Gamepad2, Heart, Package, Users, X } from "lucide-react";
+import { AlertTriangle, Check, ExternalLink, Gamepad2, Heart, Package, Star, Users, X } from "lucide-react";
 
 import { dayAndHour } from "@/features/events/event-schedule";
 import { DEFAULT_STALE_TIME } from "@/lib/query-client";
@@ -121,13 +121,17 @@ export function GameProposalsView({ data, notice, onPropose, onReact, onWithdraw
   const { vote } = data;
   const mine = data.proposals.filter((proposal) => proposal.mine).length;
   const canReact = vote.open && data.registered;
+  // Story 57.5: the server lists the retained games first, in the programme's order.
+  const retained = data.proposals.filter((proposal) => proposal.selectedRank !== null).length;
 
   return (
     <GameProposalsFrame>
       <p className="text-sm text-muted-foreground">
         {vote.open
           ? `Les inscrits proposent les jeux de la soirée et votent pour tous ceux qui les tentent, jusqu'au ${dayAndHour(vote.closesAt)}. Le vote est indicatif : les organisateurs choisissent ensuite.`
-          : "Le vote est clos : les organisateurs choisissent les jeux de la soirée."}
+          : retained > 0
+            ? `Le vote est clos. Au programme : ${retained > 1 ? "les jeux marqués, dans l'ordre" : "le jeu marqué"}. Pense à l'installer avant le jour J ; le classement du vote suit.`
+            : "Le vote est clos : les organisateurs choisissent les jeux de la soirée."}
       </p>
 
       {data.proposals.length === 0 ? (
@@ -206,7 +210,7 @@ const TOGGLE =
 
 function ProposalCard({ canReact, canWithdraw, onReact, onWithdraw, pending, proposal, registrants }: CardProps) {
   return (
-    <li className="grid gap-2 rounded-lg border border-border bg-surface p-3">
+    <li className={cn("grid gap-2 rounded-lg border bg-surface p-3", proposal.selectedRank !== null ? "border-accent" : "border-border")}>
       <div className="flex items-center gap-3">
         {proposal.coverUrl !== null ? (
           // eslint-disable-next-line @next/next/no-img-element -- IGDB covers come from their CDN, outside next/image's allow-list
@@ -217,12 +221,29 @@ function ProposalCard({ canReact, canWithdraw, onReact, onWithdraw, pending, pro
           </span>
         )}
         <div className="min-w-0 flex-1">
+          {proposal.selectedRank !== null ? (
+            <p className="mb-1 inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent-text">
+              <Star aria-hidden="true" className="size-3 fill-current" />
+              Au programme
+            </p>
+          ) : null}
           <p className="truncate text-sm font-semibold text-foreground">{proposal.name}</p>
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
             <Users aria-hidden="true" className="size-3 shrink-0" />
             {playersLabel(proposal)}
           </p>
           {proposal.platforms.length > 0 ? <p className="truncate text-xs text-muted-foreground">{proposal.platforms.join(" · ")}</p> : null}
+          {proposal.steamAppId !== null ? (
+            <a
+              className="inline-flex items-center gap-1 text-xs font-semibold text-accent-text underline-offset-4 hover:underline"
+              href={`https://store.steampowered.com/app/${proposal.steamAppId}`}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              Page Steam
+              <ExternalLink aria-hidden="true" className="size-3" />
+            </a>
+          ) : null}
           <p className="truncate text-xs text-muted-foreground">{proposal.mine ? "Proposé par toi" : `Proposé par ${proposal.authorName}`}</p>
         </div>
         <div className="grid shrink-0 justify-items-end gap-0.5 text-right">

@@ -80,6 +80,10 @@ export type GameProposal = IgdbGameCard & {
   myVote: boolean;
   myOwned: boolean;
   tooSmall: boolean;
+  /** Story 57.5: the game's place in the evening's programme, null when it is not retained. */
+  selectedRank: number | null;
+  /** Story 57.5: the game's Steam page, known once it is retained. */
+  steamAppId: number | null;
 };
 
 export type GameProposals = {
@@ -106,7 +110,9 @@ export function isGameProposal(v: unknown): v is GameProposal {
     hasNumberProp(v, "owners") &&
     hasBooleanProp(v, "myVote") &&
     hasBooleanProp(v, "myOwned") &&
-    hasBooleanProp(v, "tooSmall")
+    hasBooleanProp(v, "tooSmall") &&
+    hasNullableNumberProp(v, "selectedRank") &&
+    hasNullableNumberProp(v, "steamAppId")
   );
 }
 
@@ -235,4 +241,35 @@ export function withReaction(data: GameProposals, proposalId: string, change: { 
       return { ...proposal, myOwned: change.owned, owners: proposal.owners + (change.owned ? 1 : -1) };
     }),
   };
+}
+
+/** Story 57.5: the admin closes the vote before its date. */
+export function closeGameVote(eventId: string): Promise<ActionResult> {
+  return send(`${env.apiBaseUrl}/admin/events/${encodeURIComponent(eventId)}/game-vote/close`, { method: "POST" }, "Le vote n'a pas pu être clos.");
+}
+
+/** Story 57.5: the retained games, first of the programme first; the registrants are told. */
+export function selectEventGames(eventId: string, proposalIds: string[]): Promise<ActionResult> {
+  return send(
+    `${env.apiBaseUrl}/admin/events/${encodeURIComponent(eventId)}/game-picks`,
+    { body: JSON.stringify({ proposalIds }), method: "PUT" },
+    "Les jeux retenus n'ont pas pu être enregistrés.",
+  );
+}
+
+/** Story 57.5: the retained proposals' ids, in the programme's order. */
+export function retainedIds(proposals: GameProposal[]): string[] {
+  return proposals
+    .filter((proposal) => proposal.selectedRank !== null)
+    .sort((a, b) => (a.selectedRank ?? 0) - (b.selectedRank ?? 0))
+    .map((proposal) => proposal.id);
+}
+
+/** Moves the id at `from` by `delta` (-1 up, +1 down); unchanged at the ends. */
+export function movePick(ids: readonly string[], from: number, delta: -1 | 1): string[] {
+  const to = from + delta;
+  if (from < 0 || from >= ids.length || to < 0 || to >= ids.length) return [...ids];
+  const next = [...ids];
+  [next[from], next[to]] = [next[to], next[from]];
+  return next;
 }

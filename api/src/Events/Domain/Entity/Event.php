@@ -124,6 +124,12 @@ final class Event
         /** Story 57.3: when proposals and votes close; set whenever the vote is on. */
         #[ORM\Column(name: 'game_vote_closes_at', type: 'datetimetz_immutable', nullable: true)]
         private ?\DateTimeImmutable $gameVoteClosesAt = null,
+        /** Story 57.5: when the admin closed the vote by hand, before its date. */
+        #[ORM\Column(name: 'game_vote_closed_at', type: 'datetimetz_immutable', nullable: true)]
+        private ?\DateTimeImmutable $gameVoteClosedAt = null,
+        /** Story 57.5: when the games of the evening were first announced to the registrants (the e-mail goes once). */
+        #[ORM\Column(name: 'game_vote_announced_at', type: 'datetimetz_immutable', nullable: true)]
+        private ?\DateTimeImmutable $gameVoteAnnouncedAt = null,
     ) {
     }
 
@@ -523,6 +529,10 @@ final class Event
                 throw new \DomainException('game_vote_closes_after_start');
             }
             $this->gameVoteClosesAt = $closesAt;
+            // A new closing date opens the vote again after a manual close.
+            if (null !== $this->gameVoteClosedAt && $closesAt > $this->gameVoteClosedAt) {
+                $this->gameVoteClosedAt = null;
+            }
         }
         $this->gameVoteEnabled = $enabled;
         $this->updatedAt = $now;
@@ -538,10 +548,34 @@ final class Event
         return $this->gameVoteEnabled ? $this->gameVoteClosesAt : null;
     }
 
-    /** Story 57.3: proposals and votes are taken until the closing time. */
+    /** Story 57.3: proposals and votes are taken until the closing time; story 57.5: or until the admin closes it. */
     public function isGameVoteOpen(\DateTimeImmutable $now): bool
     {
-        return $this->gameVoteEnabled && null !== $this->gameVoteClosesAt && $now < $this->gameVoteClosesAt;
+        return $this->gameVoteEnabled && null === $this->gameVoteClosedAt && null !== $this->gameVoteClosesAt && $now < $this->gameVoteClosesAt;
+    }
+
+    /** Story 57.5: the admin closes the vote before its date; closing a closed vote changes nothing. */
+    public function closeGameVote(\DateTimeImmutable $now): void
+    {
+        if (!$this->isGameVoteOpen($now)) {
+            return;
+        }
+        $this->gameVoteClosedAt = $now;
+        $this->updatedAt = $now;
+    }
+
+    /**
+     * Story 57.5: records the announcement of the games; true the first time only (the e-mail goes then, the later
+     * changes are told by a notification).
+     */
+    public function announceGames(\DateTimeImmutable $now): bool
+    {
+        if (null !== $this->gameVoteAnnouncedAt) {
+            return false;
+        }
+        $this->gameVoteAnnouncedAt = $now;
+
+        return true;
     }
 
     public function getGameSelectionMaxPerRegistrant(): ?int

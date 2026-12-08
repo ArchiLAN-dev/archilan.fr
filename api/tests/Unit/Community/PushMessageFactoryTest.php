@@ -48,6 +48,19 @@ final class PushMessageFactoryTest extends TestCase
         self::assertTrue(PushMessageFactory::isPushable('survey_reminder'));
     }
 
+    /** Story 57.5: the games of an evening are chosen, or changed; the push leads to them. */
+    public function testTheGamesOfAnEveningLeadToTheEvent(): void
+    {
+        $payload = ['eventId' => 'e1', 'eventTitle' => 'Soirée Lockdown', 'games' => ['Lockdown Protocol', 'Among Us']];
+        $selected = PushMessageFactory::forNotification('event_games_selected', $payload);
+        $updated = PushMessageFactory::forNotification('event_games_updated', $payload);
+
+        self::assertSame('Au programme de « Soirée Lockdown » : Lockdown Protocol, Among Us', $selected?->body);
+        self::assertSame('/evenements/e1#jeux-proposes', $selected->url);
+        self::assertSame('Le programme de « Soirée Lockdown » change : Lockdown Protocol, Among Us', $updated?->body);
+        self::assertTrue(PushMessageFactory::isPushable('event_games_updated'));
+    }
+
     /** Story 51.7: a community survey has no event, it opens on its own page. */
     public function testACommunitySurveyNoticeLeadsToItsOwnPage(): void
     {

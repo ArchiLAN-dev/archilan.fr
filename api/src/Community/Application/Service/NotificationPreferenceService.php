@@ -45,6 +45,9 @@ final readonly class NotificationPreferenceService
         'passeur_opened' => NotificationChannel::BellAndPush,
         // Story 52.6: a player left - the staff of an event, the owner of a private run, release their world or not.
         'departure_requested' => NotificationChannel::BellAndPush,
+        // Story 57.5: the games of an evening the member is registered to are chosen, or changed.
+        'event_games_selected' => NotificationChannel::BellAndPush,
+        'event_games_updated' => NotificationChannel::Bell,
     ];
 
     /**

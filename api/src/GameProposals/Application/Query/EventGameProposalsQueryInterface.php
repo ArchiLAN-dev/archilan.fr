@@ -10,7 +10,7 @@ interface EventGameProposalsQueryInterface
      * Story 57.3: the active proposals of an event, with their author's public name. Story 57.4: the votes and owners
      * among the members still registered, and the viewer's own choices.
      *
-     * @return list<array{id: string, igdbId: int, name: string, slug: string, coverUrl: string|null, platforms: list<string>, maxPlayersOnline: int|null, maxPlayersOffline: int|null, proposedAt: string, authorId: string, authorName: string, votes: int, owners: int, myVote: bool, myOwned: bool}>
+     * @return list<array{id: string, igdbId: int, name: string, slug: string, coverUrl: string|null, platforms: list<string>, maxPlayersOnline: int|null, maxPlayersOffline: int|null, proposedAt: string, authorId: string, authorName: string, votes: int, owners: int, myVote: bool, myOwned: bool, selectedRank: int|null, steamAppId: int|null}>
      */
     public function activeProposals(string $eventId, ?string $viewerId): array;
 

@@ -24,6 +24,11 @@ final readonly class DoctrineGameProposalRepository implements GameProposalRepos
         return $this->entityManager->getRepository(GameProposal::class)->findOneBy(['eventId' => $eventId, 'igdbId' => $igdbId, 'withdrawnAt' => null]);
     }
 
+    public function findActiveByEvent(string $eventId): array
+    {
+        return $this->entityManager->getRepository(GameProposal::class)->findBy(['eventId' => $eventId, 'withdrawnAt' => null]);
+    }
+
     public function countActiveBy(string $eventId, string $userId): int
     {
         return $this->entityManager->getRepository(GameProposal::class)->count(['eventId' => $eventId, 'proposedBy' => $userId, 'withdrawnAt' => null]);

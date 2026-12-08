@@ -50,6 +50,12 @@ final class GameProposal
         private \DateTimeImmutable $proposedAt,
         #[ORM\Column(name: 'withdrawn_at', type: 'datetimetz_immutable', nullable: true)]
         private ?\DateTimeImmutable $withdrawnAt = null,
+        /** Story 57.5: the place of the game in the evening's programme, null when the admin did not retain it. */
+        #[ORM\Column(name: 'selected_rank', type: 'integer', nullable: true)]
+        private ?int $selectedRank = null,
+        /** Story 57.5: the game's Steam page, read from IGDB when it is retained. */
+        #[ORM\Column(name: 'steam_app_id', type: 'integer', nullable: true)]
+        private ?int $steamAppId = null,
     ) {
     }
 
@@ -86,6 +92,38 @@ final class GameProposal
             throw new \DomainException('game_proposal_already_withdrawn');
         }
         $this->withdrawnAt = $now;
+    }
+
+    /**
+     * Story 57.5: puts the game in the programme at `rank` (1 first), or takes it out with null. A withdrawn proposal
+     * cannot be retained.
+     *
+     * @throws \DomainException game_proposal_withdrawn
+     */
+    public function retain(?int $rank, ?int $steamAppId): void
+    {
+        if (null !== $rank && null !== $this->withdrawnAt) {
+            throw new \DomainException('game_proposal_withdrawn');
+        }
+        $this->selectedRank = $rank;
+        if (null !== $steamAppId) {
+            $this->steamAppId = $steamAppId;
+        }
+    }
+
+    public function getSelectedRank(): ?int
+    {
+        return $this->selectedRank;
+    }
+
+    public function getSteamAppId(): ?int
+    {
+        return $this->steamAppId;
+    }
+
+    public function getName(): string
+    {
+        return $this->name;
     }
 
     public function getId(): string

@@ -63,6 +63,26 @@ final class EventGameVoteTest extends TestCase
         self::assertEquals($closesAt, $event->getGameVoteClosesAt());
     }
 
+    public function testTheAdminClosesTheVoteBeforeItsDateAndANewDateOpensItAgain(): void
+    {
+        $event = $this->event();
+        $event->configureGameVote(true, null, $this->now());
+
+        $event->closeGameVote($this->now()->modify('+1 day'));
+        self::assertFalse($event->isGameVoteOpen($this->now()->modify('+1 day')));
+
+        $event->configureGameVote(true, $this->now()->modify('+8 days'), $this->now()->modify('+2 days'));
+        self::assertTrue($event->isGameVoteOpen($this->now()->modify('+2 days')));
+    }
+
+    public function testTheGamesAreAnnouncedForTheFirstTimeOnce(): void
+    {
+        $event = $this->event();
+
+        self::assertTrue($event->announceGames($this->now()));
+        self::assertFalse($event->announceGames($this->now()->modify('+1 hour')));
+    }
+
     private function now(): \DateTimeImmutable
     {
         return new \DateTimeImmutable('2026-05-01T10:00:00+00:00');

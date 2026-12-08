@@ -27,6 +27,8 @@ final class PushMessageFactory
         // Story 52.4.
         'passeur_opened',
         'departure_requested',
+        // Story 57.5.
+        'event_games_selected', 'event_games_updated',
     ];
 
     public static function isPushable(string $type): bool
@@ -49,6 +51,7 @@ final class PushMessageFactory
             'survey_opened', 'survey_reminder' => self::survey($type, $payload),
             'passeur_opened' => self::passeurOpened($payload),
             'departure_requested' => self::departureRequested($payload),
+            'event_games_selected', 'event_games_updated' => self::eventGames($type, $payload),
             default => null,
         };
     }
@@ -262,6 +265,28 @@ final class PushMessageFactory
         $body = sprintf('%s a quitté la partie%s : libérer son monde ?', $player, null !== $session ? sprintf(' (%s)', $session) : '');
 
         return new WebPushMessage(self::TITLE, $body, self::text($payload, 'url') ?? '/admin', sprintf('departure_requested-%s', $player));
+    }
+
+    /**
+     * Story 57.5: the organisers retained the games of an evening the member is registered to, or changed them.
+     *
+     * @param array<string, mixed> $payload
+     */
+    private static function eventGames(string $type, array $payload): WebPushMessage
+    {
+        $eventId = self::text($payload, 'eventId');
+        $eventTitle = self::text($payload, 'eventTitle') ?? 'ta soirée';
+        $games = $payload['games'] ?? null;
+        $names = is_array($games) ? implode(', ', array_filter($games, is_string(...))) : '';
+        $body = sprintf('event_games_selected' === $type ? 'Au programme de « %s »' : 'Le programme de « %s » change', $eventTitle)
+            .('' !== $names ? ' : '.$names : '');
+
+        return new WebPushMessage(
+            self::TITLE,
+            $body,
+            null === $eventId ? '/evenements' : sprintf('/evenements/%s#jeux-proposes', $eventId),
+            sprintf('%s-%s', $type, $eventId ?? 'event'),
+        );
     }
 
     /**

@@ -34,6 +34,8 @@ const TYPE_LABELS: Record<string, { label: string; hint: string }> = {
   survey_reminder: { label: "Relances de sondage", hint: "Un sondage qui te concerne attend encore ta réponse." },
   departure_requested: { label: "Départs", hint: "Un joueur a quitté une partie que tu gères : libérer son monde ou non." },
   passeur_opened: { label: "Le Passeur", hint: "Le Passeur a ouvert un coffre de ton monde pour un joueur bloqué." },
+  event_games_selected: { label: "Jeux de la soirée", hint: "L'orga a choisi les jeux d'une soirée où tu es inscrit." },
+  event_games_updated: { label: "Changements de programme", hint: "L'orga change les jeux d'une soirée où tu es inscrit." },
 };
 
 /**

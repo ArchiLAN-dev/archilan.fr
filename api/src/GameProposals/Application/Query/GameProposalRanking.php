@@ -11,7 +11,9 @@ namespace App\GameProposals\Application\Query;
 final class GameProposalRanking
 {
     /**
-     * @template T of array{votes: int, owners: int, proposedAt: string, id: string}
+     * Story 57.5: the games retained by the organisers first, in their order, then the others by the vote.
+     *
+     * @template T of array{votes: int, owners: int, proposedAt: string, id: string, selectedRank: int|null}
      *
      * @param list<T> $proposals
      *
@@ -19,7 +21,11 @@ final class GameProposalRanking
      */
     public static function rank(array $proposals): array
     {
-        usort($proposals, static fn (array $a, array $b): int => [$b['votes'], $b['owners'], $a['proposedAt'], $a['id']] <=> [$a['votes'], $a['owners'], $b['proposedAt'], $b['id']]);
+        usort($proposals, static fn (array $a, array $b): int => [
+            $a['selectedRank'] ?? PHP_INT_MAX, $b['votes'], $b['owners'], $a['proposedAt'], $a['id'],
+        ] <=> [
+            $b['selectedRank'] ?? PHP_INT_MAX, $a['votes'], $a['owners'], $b['proposedAt'], $b['id'],
+        ]);
 
         return $proposals;
     }

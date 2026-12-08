@@ -56,6 +56,9 @@ framework:
             'App\Communications\Application\Message\SurveyNoticeMessage': async
             # Story 51.7: one job per member told about a survey (bell, devices, e-mail).
             'App\Surveys\Application\Message\NotifySurveyRecipientJob': async
+            # Story 57.5: one job per registrant told the games of the evening (bell, devices, e-mail the first time).
+            'App\GameProposals\Application\Message\NotifyEventGamesRecipientJob': async
+            'App\Communications\Application\Message\EventGamesSelectedMessage': async
             'App\Communications\Application\Message\PasswordResetMessage': async
             'App\Communications\Application\Message\EmailConfirmationMessage': async
             'App\Communications\Application\Message\SessionRunningMessage': async
