@@ -584,6 +584,7 @@ services:
     App\GameProposals\Domain\Repository\GameProposalReactionRepositoryInterface: '@App\GameProposals\Infrastructure\Doctrine\DoctrineGameProposalReactionRepository'
     App\GameProposals\Domain\Repository\GameProposalRepositoryInterface: '@App\GameProposals\Infrastructure\Doctrine\DoctrineGameProposalRepository'
     App\GameProposals\Application\Query\EventRegistrantsQueryInterface: '@App\GameProposals\Infrastructure\Dbal\DbalEventRegistrantsQuery'
+    App\GameProposals\Application\Query\AdminGameProposalsQueryInterface: '@App\GameProposals\Infrastructure\Dbal\DbalAdminGameProposalsQuery'
     App\GameProposals\Application\Query\EventGameProposalsQueryInterface: '@App\GameProposals\Infrastructure\Dbal\DbalEventGameProposalsQuery'
     App\Trackers\Domain\Repository\TrackerPackRepositoryInterface: '@App\Trackers\Infrastructure\Doctrine\DoctrineTrackerPackRepository'
     App\Trackers\Application\Query\AdminTrackerPackQueryInterface: '@App\Trackers\Infrastructure\Dbal\DbalAdminTrackerPackQuery'

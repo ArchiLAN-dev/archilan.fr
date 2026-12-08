@@ -27,11 +27,12 @@ final readonly class EventGameProposals
 
     /**
      * @return array{
-     *     vote: array{closesAt: string, open: bool},
+     *     vote: array{closesAt: string, open: bool, proposalsOpen: bool},
      *     limit: int,
      *     registered: bool,
      *     canPropose: bool,
      *     registrants: int,
+     *     myRemoved: list<array{name: string, reason: string}>,
      *     proposals: list<array{id: string, igdbId: int, name: string, slug: string, coverUrl: string|null, platforms: list<string>, maxPlayersOnline: int|null, maxPlayersOffline: int|null, proposedAt: string, authorName: string, votes: int, owners: int, myVote: bool, myOwned: bool, selectedRank: int|null, steamAppId: int|null, mine: bool, tooSmall: bool}>,
      * }|null null when the event is not visible or has no vote
      */
@@ -43,7 +44,9 @@ final readonly class EventGameProposals
             return null;
         }
 
-        $open = $event->isGameVoteOpen($this->clock->now());
+        $now = $this->clock->now();
+        $open = $event->isGameVoteOpen($now);
+        $proposalsOpen = $event->areGameProposalsOpen($now);
         $registration = null === $viewerId ? null : $this->registrations->findByEventAndUser($eventId, $viewerId);
         $registered = null !== $registration && $registration->isReserved();
 
@@ -62,11 +65,13 @@ final readonly class EventGameProposals
         }
 
         return [
-            'vote' => ['closesAt' => $closesAt->format(\DateTimeInterface::ATOM), 'open' => $open],
+            'vote' => ['closesAt' => $closesAt->format(\DateTimeInterface::ATOM), 'open' => $open, 'proposalsOpen' => $proposalsOpen],
             'limit' => GameProposal::MAX_ACTIVE_PER_MEMBER,
             'registered' => $registered,
-            'canPropose' => $open && $registered && $mine < GameProposal::MAX_ACTIVE_PER_MEMBER,
+            'canPropose' => $proposalsOpen && $registered && $mine < GameProposal::MAX_ACTIVE_PER_MEMBER,
             'registrants' => $registrants,
+            // Story 57.6: the author sees why the organisers took their proposal out.
+            'myRemoved' => null === $viewerId ? [] : $this->query->removedFor($eventId, $viewerId),
             'proposals' => GameProposalRanking::rank($proposals),
         ];
     }

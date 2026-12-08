@@ -87,7 +87,8 @@ export type GameProposal = IgdbGameCard & {
 };
 
 export type GameProposals = {
-  vote: { closesAt: string; open: boolean };
+  /** Story 57.6: proposalsOpen is false once the admin closed the proposals; the vote may go on. */
+  vote: { closesAt: string; open: boolean; proposalsOpen: boolean };
   /** How many active proposals a member may have. */
   limit: number;
   registered: boolean;
@@ -95,7 +96,15 @@ export type GameProposals = {
   /** Story 57.4: the members registered (cancelled ones aside), for the size warning. */
   registrants: number;
   proposals: GameProposal[];
+  /** Story 57.6: the viewer's proposals the organisers took out, with their reason. */
+  myRemoved: RemovedProposal[];
 };
+
+export type RemovedProposal = { name: string; reason: string };
+
+function isRemovedProposal(v: unknown): v is RemovedProposal {
+  return typeof v === "object" && v !== null && hasStringProp(v, "name") && hasStringProp(v, "reason");
+}
 
 export type GameProposalsResult = { kind: "ready"; data: GameProposals } | { kind: "none" } | { kind: "error"; message: string };
 
@@ -119,7 +128,7 @@ export function isGameProposal(v: unknown): v is GameProposal {
 export function isGameProposals(v: unknown): v is GameProposals {
   if (typeof v !== "object" || v === null) return false;
   if (!("vote" in v) || typeof v.vote !== "object" || v.vote === null) return false;
-  if (!hasStringProp(v.vote, "closesAt") || !hasBooleanProp(v.vote, "open")) return false;
+  if (!hasStringProp(v.vote, "closesAt") || !hasBooleanProp(v.vote, "open") || !hasBooleanProp(v.vote, "proposalsOpen")) return false;
   return (
     hasNumberProp(v, "limit") &&
     hasBooleanProp(v, "registered") &&
@@ -127,7 +136,10 @@ export function isGameProposals(v: unknown): v is GameProposals {
     hasNumberProp(v, "registrants") &&
     "proposals" in v &&
     Array.isArray(v.proposals) &&
-    v.proposals.every(isGameProposal)
+    v.proposals.every(isGameProposal) &&
+    "myRemoved" in v &&
+    Array.isArray(v.myRemoved) &&
+    v.myRemoved.every(isRemovedProposal)
   );
 }
 
@@ -272,4 +284,105 @@ export function movePick(ids: readonly string[], from: number, delta: -1 | 1): s
   const next = [...ids];
   [next[from], next[to]] = [next[to], next[from]];
   return next;
+}
+
+/** Story 57.6: a proposal as the admins see it, with the names of its voters and owners. */
+export type AdminGameProposal = {
+  id: string;
+  igdbId: number;
+  name: string;
+  platforms: string[];
+  maxPlayersOnline: number | null;
+  maxPlayersOffline: number | null;
+  proposedAt: string;
+  authorName: string;
+  selectedRank: number | null;
+  removed: boolean;
+  removalReason: string | null;
+  voters: string[];
+  owners: string[];
+  tooSmall: boolean;
+};
+
+export type AdminGameProposals = {
+  vote: { closesAt: string; open: boolean; proposalsOpen: boolean; proposalsClosedByAdmin: boolean };
+  registrants: number;
+  /** Active ones in the public order, then the ones taken out. */
+  proposals: AdminGameProposal[];
+};
+
+export type AdminGameProposalsResult = { kind: "ready"; data: AdminGameProposals } | { kind: "none" } | { kind: "error"; message: string };
+
+const isStringList = (v: unknown): v is string[] => Array.isArray(v) && v.every((item) => typeof item === "string");
+
+export function isAdminGameProposal(v: unknown): v is AdminGameProposal {
+  if (typeof v !== "object" || v === null) return false;
+  return (
+    hasStringProp(v, "id") &&
+    hasNumberProp(v, "igdbId") &&
+    hasStringProp(v, "name") &&
+    "platforms" in v &&
+    isStringList(v.platforms) &&
+    hasNullableNumberProp(v, "maxPlayersOnline") &&
+    hasNullableNumberProp(v, "maxPlayersOffline") &&
+    hasStringProp(v, "proposedAt") &&
+    hasStringProp(v, "authorName") &&
+    hasNullableNumberProp(v, "selectedRank") &&
+    hasBooleanProp(v, "removed") &&
+    "removalReason" in v &&
+    (v.removalReason === null || typeof v.removalReason === "string") &&
+    "voters" in v &&
+    isStringList(v.voters) &&
+    "owners" in v &&
+    isStringList(v.owners) &&
+    hasBooleanProp(v, "tooSmall")
+  );
+}
+
+export function isAdminGameProposals(v: unknown): v is AdminGameProposals {
+  if (typeof v !== "object" || v === null) return false;
+  if (!("vote" in v) || typeof v.vote !== "object" || v.vote === null) return false;
+  const vote = v.vote;
+  if (!hasStringProp(vote, "closesAt") || !hasBooleanProp(vote, "open") || !hasBooleanProp(vote, "proposalsOpen") || !hasBooleanProp(vote, "proposalsClosedByAdmin")) {
+    return false;
+  }
+  return hasNumberProp(v, "registrants") && "proposals" in v && Array.isArray(v.proposals) && v.proposals.every(isAdminGameProposal);
+}
+
+export function adminGameProposalsQueryKey(eventId: string): readonly ["admin-game-proposals", string] {
+  return ["admin-game-proposals", eventId];
+}
+
+/** Story 57.6: the admin's detailed view of the vote; "none" when the event has no vote. */
+export async function fetchAdminGameProposals(eventId: string): Promise<AdminGameProposalsResult> {
+  try {
+    const res = await apiFetch(`${env.apiBaseUrl}/admin/events/${encodeURIComponent(eventId)}/game-proposals`);
+    const payload: unknown = await res.json().catch(() => null);
+    if (res.status === 404) return { kind: "none" };
+    if (!res.ok) return { kind: "error", message: apiErrorMessage(payload) ?? "Les propositions n'ont pas pu être chargées." };
+    if (typeof payload !== "object" || payload === null || !("data" in payload) || !isAdminGameProposals(payload.data)) {
+      return { kind: "error", message: "Réponse API invalide." };
+    }
+    return { kind: "ready", data: payload.data };
+  } catch {
+    return { kind: "error", message: "Impossible de contacter l'API." };
+  }
+}
+
+/** Story 57.6: takes an off-topic proposal out; its author sees the reason. */
+export function removeGameProposal(eventId: string, proposalId: string, reason: string): Promise<ActionResult> {
+  return send(
+    `${env.apiBaseUrl}/admin/events/${encodeURIComponent(eventId)}/game-proposals/${encodeURIComponent(proposalId)}`,
+    { body: JSON.stringify({ reason }), method: "DELETE" },
+    "La proposition n'a pas pu être retirée.",
+  );
+}
+
+/** Story 57.6: closes (or reopens) the proposals; the registrants still vote. */
+export function closeGameProposals(eventId: string, closed: boolean): Promise<ActionResult> {
+  return send(
+    `${env.apiBaseUrl}/admin/events/${encodeURIComponent(eventId)}/game-proposals-closed`,
+    { body: JSON.stringify({ closed }), method: "PUT" },
+    "Les propositions n'ont pas pu être modifiées.",
+  );
 }

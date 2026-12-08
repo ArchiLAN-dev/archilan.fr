@@ -14,6 +14,13 @@ interface EventGameProposalsQueryInterface
      */
     public function activeProposals(string $eventId, ?string $viewerId): array;
 
+    /**
+     * Story 57.6: the member's proposals an admin took out, with the reason.
+     *
+     * @return list<array{name: string, reason: string}>
+     */
+    public function removedFor(string $eventId, string $userId): array;
+
     /** Story 57.4: the members registered to the event (cancelled ones aside). */
     public function countRegistrants(string $eventId): int;
 }

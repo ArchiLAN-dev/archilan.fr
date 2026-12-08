@@ -9,6 +9,7 @@ import { fetchAdminEvents, type AdminEvent } from "@/features/admin/admin-events
 import { fromLocalInput, toLocalInput } from "@/features/surveys/admin-surveys-api";
 import { DEFAULT_STALE_TIME } from "@/lib/query-client";
 import {
+  adminGameProposalsQueryKey,
   closeGameVote,
   configureGameVote,
   fetchGameProposals,
@@ -18,11 +19,12 @@ import {
   selectEventGames,
   type GameProposals,
 } from "./game-proposals-api";
-import { GameProposalsSection } from "./game-proposals-section";
+import { AdminGameProposalsPanel } from "./admin-game-proposals";
 
 /**
  * Story 57.3: the admin opens the vote on the games of an event (an evening on any game, with or without an
- * Archipelago selection) and sets when it ends; by default the day before the event. The proposals show below.
+ * Archipelago selection) and sets when it ends; by default the day before the event. Story 57.6: the detailed
+ * proposals and their moderation show below.
  */
 export function AdminGameVotePage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = use(params);
@@ -38,7 +40,7 @@ export function AdminGameVotePage({ params }: { params: Promise<{ eventId: strin
       {/* Keyed on the saved settings, so the form starts again from them after a save. */}
       <AdminGameVoteForm event={event} key={`${String(event.gameVoteEnabled)}-${event.gameVoteClosesAt ?? ""}`} />
       {event.gameVoteEnabled === true ? <AdminGamePicks eventId={event.id} /> : null}
-      {event.gameVoteEnabled === true ? <GameProposalsSection eventId={event.id} /> : null}
+      {event.gameVoteEnabled === true ? <AdminGameProposalsPanel eventId={event.id} /> : null}
     </div>
   );
 }
@@ -63,6 +65,7 @@ export function AdminGameVoteForm({ event }: { event: AdminEvent }) {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["admin-events"] }),
       queryClient.invalidateQueries({ queryKey: gameProposalsQueryKey(event.id) }),
+      queryClient.invalidateQueries({ queryKey: adminGameProposalsQueryKey(event.id) }),
     ]);
   }
 
@@ -146,6 +149,7 @@ export function AdminGamePicksEditor({ data, eventId }: { data: GameProposals; e
     setSave({ kind: "saved" });
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: gameProposalsQueryKey(eventId) }),
+      queryClient.invalidateQueries({ queryKey: adminGameProposalsQueryKey(eventId) }),
       queryClient.invalidateQueries({ queryKey: ["admin-events"] }),
     ]);
   }
