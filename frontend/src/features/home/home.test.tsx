@@ -93,6 +93,13 @@ describe("home page sections", () => {
     expect(html).toContain("/evenements/4");
   });
 
+  test("covers ask for an image as wide as their column, so a large screen gets a sharp one (#1273)", () => {
+    const next = { ...event("4", "2026-11-06T17:00:00+00:00", 60, "open"), coverImageUrl: "https://img.test/cover.png" };
+    expect(renderToStaticMarkup(<HomeLan past={[lan3]} upcoming={[next]} />)).toContain('sizes="(min-width: 1024px) 50vw, 100vw"');
+    const covers = ["A", "B", "C"].map((name) => ({ name, url: `https://img.test/${name}.jpg` }));
+    expect(renderToStaticMarkup(<HomeConcept covers={covers} />)).toContain('sizes="(min-width: 1024px) 16vw, 30vw"');
+  });
+
   test("recaps and news fold away when there are none", () => {
     expect(renderToStaticMarkup(<HomeRecaps recaps={[]} />)).toBe("");
     expect(renderToStaticMarkup(<HomeNews posts={[]} />)).toBe("");

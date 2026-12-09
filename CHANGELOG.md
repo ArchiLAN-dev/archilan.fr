@@ -5,6 +5,17 @@ Toutes les versions notables d'archilan.fr sont documentées dans ce fichier.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 projet adopte le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [1.3.2] - 2026-12-09
+
+### Corrigé
+
+- **Images de l'accueil pixelisées sur grand écran** (story 34.11, #1273) : l'image de l'événement mis en avant et les
+  jaquettes du concept demandent une image à la largeur de leur colonne, au lieu d'une taille fixe trop petite.
+
+### Déploiement
+
+- Image `frontend` seulement.
+
 ## [1.3.1] - 2026-12-09
 
 Correctif du frontend après les premiers essais de la v1.3.0. Aucune migration, aucune variable d'environnement.

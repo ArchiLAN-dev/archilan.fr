@@ -104,7 +104,7 @@ function CoverFigure({ cover, caption, highlight = false }: { cover: { name: str
         alt={`Jaquette de ${cover.name}`}
         className={`aspect-[3/4] w-full rounded-xl object-cover ${highlight ? "border-2 border-accent-text shadow-[0_0_28px_rgba(149,128,245,0.35)]" : "border border-border"}`}
         height={352}
-        sizes="(min-width: 1024px) 200px, 30vw"
+        sizes="(min-width: 1024px) 16vw, 30vw"
         src={cover.url}
         width={264}
       />
@@ -239,7 +239,7 @@ export function HomeLan({ upcoming, past }: { upcoming: PublicEvent[]; past: Pub
     <section aria-labelledby="lan-heading" className="grid items-center gap-10 lg:grid-cols-2">
       <Link className="relative block overflow-hidden rounded-2xl border border-border" href={`/evenements/${featured.id}`}>
         {featured.coverImageUrl ? (
-          <Image alt={featured.title} className="aspect-[16/10] w-full object-cover" height={600} sizes="(min-width: 1024px) 600px, 100vw" src={featured.coverImageUrl} width={960} />
+          <Image alt={featured.title} className="aspect-[16/10] w-full object-cover" height={600} sizes="(min-width: 1024px) 50vw, 100vw" src={featured.coverImageUrl} width={960} />
         ) : (
           <span aria-hidden className="block aspect-[16/10] w-full bg-surface-2" />
         )}
