@@ -14,7 +14,7 @@
 ![Next.js](https://img.shields.io/badge/Next.js_16-000?logo=nextdotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript_6-3178C6?logo=typescript&logoColor=white)
 ![Symfony](https://img.shields.io/badge/Symfony_8.1-000?logo=symfony&logoColor=white)
-![PHP](https://img.shields.io/badge/PHP_8.4+-777BB4?logo=php&logoColor=white)
+![PHP](https://img.shields.io/badge/PHP_8.4%2B-777BB4?logo=php&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL_17-4169E1?logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 ![Licence](https://img.shields.io/badge/licence-EUPL--1.2-blue)
