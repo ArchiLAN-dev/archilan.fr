@@ -25,3 +25,6 @@ envs/*.env
 # yamls. None of it belongs to the repository, and an unignored binary here is one
 # absent-minded `git add` away from a release.
 /output-run/
+
+# Python packaging build metadata (pip install -e / setup.py)
+*.egg-info/
