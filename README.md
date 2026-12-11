@@ -121,7 +121,7 @@ Le projet est tenu par des **quality gates** exécutées en CI (`.github/workflo
 | Workflow (check) | Quand | Contrôles | Effet |
 |---|---|---|---|
 | **Backend Quality** (`Backend`) | chaque PR et push vers `develop` / `main` qui touche `api/` | `composer validate` · `composer audit` · PHPStan niveau max + strict-rules, sans baseline · PHP-CS-Fixer · validateur d'architecture DDD maison · Rector (dry-run) · PHPUnit sur ParaTest et PostgreSQL 17, 0 notice / dépréciation / avertissement toléré | **check requis** |
-| | push vers `develop` / `main` | plancher de couverture de lignes (65 %) | bloque le push |
+| | push vers `develop` / `main` | plancher de couverture de lignes (`MIN` dans `backend.yml`) | bloque le push |
 | **Frontend Quality** (`Frontend`) | chaque PR et push qui touche `frontend/` | `pnpm audit` (high et plus) · ESLint 0 avertissement · `tsc` strict · Jest · build Next | **check requis** |
 | **Security** | chaque PR, push, et chaque lundi | gitleaks sur tout l'historique · `composer audit` · `pnpm audit` · semgrep (`p/php`, `p/typescript`, `p/security-audit`, les erreurs échouent) | visible sur la PR, non requis |
 | | chaque lundi | ZAP baseline passif sur la prod | rapport seulement |
@@ -225,8 +225,9 @@ reviendra avec une story dédiée quand il prendra en charge PHPUnit 13.
 | Fichiers de test PHPUnit | 642 | `find api/tests -name '*Test.php' \| wc -l` (11/12/2026) |
 | Contextes métier | 23 | `ls api/src`, ou `DddArchitectureValidator::CONTEXTS` |
 
-La couverture n'est mesurée que sur les pushes vers `develop` et `main`, pas sur les PR. Son plancher reste à 65 %,
-loin de la valeur mesurée : il arrête un effondrement, pas une lente érosion.
+La couverture n'est mesurée que sur les pushes vers `develop` et `main`, pas sur les PR. Son plancher est la
+variable `MIN` de l'étape « Coverage floor » de `backend.yml` : 65 % au 11/12/2026, loin de la valeur mesurée, donc
+un garde-fou contre un effondrement plutôt que contre une lente érosion (son relèvement est en cours).
 
 ---
 
