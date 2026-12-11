@@ -2,15 +2,17 @@
 
 ## Ce que contient ce répertoire
 
-Des librairies PHP standalone, versionnées indépendamment du projet principal :
+Des librairies PHP standalone, versionnées indépendamment du projet principal. Seul ce fichier est suivi par le
+monodépôt : `packages/` est ignoré par git, et chaque package y est un clone local de son propre dépôt GitHub.
+L'API les consomme par Composer (dépôts `vcs` dans `api/composer.json`), pas par un chemin local.
 
-| Package | Rôle |
-|---------|------|
-| `bridge-client/` | Client PHP typé pour le bridge REST + WebSocket |
-| `bridge-client-bundle/` | Bundle Symfony qui câble le bridge-client dans le conteneur DI |
-| `bridge-client-bundle-test/` | Squelette Symfony de validation du câblage DI du bundle |
-| `orchestrateur-client/` | Client PHP typé pour l'API REST de l'orchestrateur |
-| `orchestrateur-client-test/` | Sandbox de test du client orchestrateur |
+| Package | Dépôt | Rôle |
+|---------|-------|------|
+| `bridge-client/` | `ArchiLAN-dev/archilan-bridge-client` | Client PHP typé pour le bridge REST + WebSocket |
+| `bridge-client-bundle/` | `ArchiLAN-dev/archilan-bridge-client-bundle` | Bundle Symfony qui câble le bridge-client dans le conteneur DI |
+| `bridge-client-bundle-test/` | - (local) | Squelette Symfony de validation du câblage DI du bundle |
+| `orchestrateur-client/` | `ArchiLAN-dev/archilan-orchestrateur-client` | Client PHP typé pour l'API REST de l'orchestrateur |
+| `orchestrateur-client-test/` | - (local) | Sandbox de test du client orchestrateur |
 
 ---
 
@@ -44,9 +46,9 @@ Ces packages ont leurs propres quality gates (PHPStan level 9, tests unitaires),
 1. Identifier le gap précisément (quelle méthode, quel comportement)
 2. En discuter avec le user - est-ce un vrai besoin ou un design smell côté consumer ?
 3. Story dédiée : "feat(bridge-client): ajouter X"
-4. Branche feature/ dans le monorepo → modifier le package → quality gates verts
-5. PR du package → mergé → version bumped si applicable
-6. Revenir à l'intégration dans api/ en utilisant la nouvelle API
+4. Branche dans le dépôt du package (pas dans le monodépôt) → modifier le package → quality gates verts
+5. PR dans le dépôt du package → mergé → bumper "version" du composer.json puis taguer
+6. Revenir à l'intégration dans api/ : monter la contrainte dans api/composer.json, puis utiliser la nouvelle API
 ```
 
 ---

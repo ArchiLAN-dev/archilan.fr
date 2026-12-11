@@ -3,7 +3,7 @@
 ## Quality gates (non-negotiable)
 
 ```bash
-composer gates   # runs the four gates below - same legs as CI (CI runs phpunit on ParaTest, story 33.29)
+composer gates   # runs the five gates below - same legs as CI (CI runs phpunit on ParaTest, story 33.29)
 ```
 
 What it runs, in order:
@@ -197,7 +197,8 @@ Project convention, NOT enforced by the preset (the risky `declare_strict_types`
 **AC-T10:** Assert HTTP status codes explicitly before asserting body content.
 
 **Fast local loop (story 33.26):** `composer test:parallel` runs the suite on 8 ParaTest workers -
-~33 s for all 1814 tests, against ~2 min 20 serial. Override with
+~33 s for the 1814 tests of the time, against ~2 min 20 serial (measured in story 33.26; the suite
+has since grown past 4,000 tests). Override with
 `composer test:parallel -- --processes=16`. Each worker gets its own database
 (`archilan_test1`..`archilan_test8`, created automatically on first use); those databases persisting
 between runs is normal. **CI runs `test:parallel`** since story 33.29 (PRs without coverage, pushes to
