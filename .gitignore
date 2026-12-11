@@ -28,3 +28,7 @@ envs/*.env
 
 # Python packaging build metadata (pip install -e / setup.py)
 *.egg-info/
+
+# Codex skills: generated copy of .claude/skills (single source of truth),
+# rebuilt by scripts/sync-agent-skills.sh. Not versioned to avoid a 2 MB duplicate.
+/.agents/skills/
