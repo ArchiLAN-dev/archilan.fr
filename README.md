@@ -140,6 +140,96 @@ Chaque fonctionnalité trace une **story** (méthode BMAD), respecte les fronti�
 
 ---
 
+## 🤝 Méthode : ingénierie assistée par agents
+
+Je suis seul développeur sur ce dépôt (Jean Marius). Le code est écrit en très grande partie par des agents IA
+(Claude Code) ; mon travail est de cadrer, de décider et de vérifier. Cette section décrit comment, avec des
+chiffres datés et la façon de les recompter.
+
+### Comment le code est produit
+
+1. **Specs d'abord.** Le besoin passe par la méthode BMAD : PRD, architecture et epics dans
+   `_bmad-output/planning-artifacts/`, puis une story par fichier avec ses critères d'acceptation dans
+   `_bmad-output/implementation-artifacts/`. La règle écrite pour les agents : pas de story, pas de code
+   (exemptions : correction d'un gate, tests, documentation, refactoring sans effet visible).
+2. **Agents cadrés par des instructions versionnées** : [`CLAUDE.md`](CLAUDE.md) (règles transverses, Gitflow,
+   gates), [`api/CLAUDE.md`](api/CLAUDE.md) (règles DDD et CQRS, numérotées) et
+   [`frontend/AGENTS.md`](frontend/AGENTS.md). `api/CLAUDE.md` est lui-même testé :
+   `StandardsDocsMatchToolingTest` échoue si sa liste de contextes ou de gates s'écarte du code.
+3. **Hook Stop** ([`.claude/quality-gates.sh`](.claude/quality-gates.sh)) : à chaque fin de tour de l'agent, il
+   rejoue un sous-ensemble rapide des gates sur les dossiers modifiés (PHPStan, PHP-CS-Fixer, PHPUnit, validateur
+   DDD ; typecheck et lint côté front) et affiche le résultat dans la session. Il signale, il ne verrouille pas :
+   le verrou, ce sont les checks requis de la CI.
+4. **Participation de l'IA signalée.** Les commits portent le trailer `Co-Authored-By: Claude …` et les PR le pied
+   « Generated with Claude Code ». Au 11/12/2026 : 1 429 commits sur 1 504 hors fusions, 1 091 PR fusionnées sur
+   1 142.
+
+### Qui relit ?
+
+**Personne d'autre que moi.** Le dépôt n'exige aucune approbation (0 relecteur requis) et aucune des 1 142 PR
+fusionnées n'a de revue formelle. La relecture repose sur deux choses :
+
+- les **contrôles bloquants** : les checks `Backend` et `Frontend` (tableau ci-dessus), requis sur `main` et
+  `develop`, administrateurs compris ;
+- **moi, au moment de la fusion** : je lis la description de la PR, les vérifications rapportées et le diff, puis je
+  fusionne ou je renvoie à l'agent.
+
+Il faut le dire franchement : au rythme du projet (295 PR fusionnées en octobre 2026), ma lecture est un contrôle,
+pas une revue ligne à ligne par un pair. Ce sont les contrôles automatiques qui portent l'essentiel de la garantie,
+d'où leur sévérité (PHPStan au niveau max sans baseline, zéro notice PHPUnit, architecture vérifiée par un
+validateur). Les grosses PR empilant plusieurs stories rendaient cette lecture illusoire : la PR #1103
+(8 stories, 198 fichiers, 18 804 lignes) en est le contre-exemple, et la règle est désormais une PR par story.
+
+### Protection de branche déclarée
+
+Un visiteur non administrateur ne peut pas lire la protection de branche par l'API GitHub. La voici, relevée le
+11/12/2026, identique sur `main` et `develop` :
+
+| Réglage | Valeur |
+|---|---|
+| Fusion par PR | obligatoire, 0 approbation requise |
+| Checks requis | `Backend` (Backend Quality) et `Frontend` (Frontend Quality) |
+| Branche à jour avant fusion | non exigé |
+| Appliqué aux administrateurs (`enforce_admins`) | oui |
+| Force-push | interdit |
+| Suppression de la branche | interdite |
+
+Le workflow `Security` tourne sur chaque PR mais n'est pas un check requis : un échec est visible sur la PR sans
+bloquer la fusion. Cette déclaration se confronte aux checks affichés sur chaque PR et à l'historique.
+
+### Depuis quand
+
+Le projet a eu une **phase d'amorçage** sans ces garde-fous, de mai à début juin 2026 : 69 commits directs sur
+`main`. Le dernier commit direct sur `main` comme sur `develop` date du 6 juin 2026 ; depuis,
+tout passe par une PR (`git log --first-parent --no-merges origin/main` et `origin/develop` pour le vérifier). Les
+checks `Backend` et `Frontend` sont requis depuis début juillet 2026 :
+[PR #276](https://github.com/ArchiLAN-dev/archilan.fr/pull/276) (1er juillet) les adapte à la protection de
+branche. Avant, des PR comme #105 ou #184 n'ont pas de check `Backend`.
+
+### Un outil retiré parce qu'il mentait
+
+Le test de mutation (Infection) a été **retiré** en story 33.24
+([PR #319](https://github.com/ArchiLAN-dev/archilan.fr/pull/319), juillet 2026). Avec PHPUnit 13, chaque mutant
+finissait en timeout (523 sur 523 sur le contexte Community) ; Infection compte un timeout comme une détection, donc
+le score affiché (72 %, puis 100 %) était fabriqué entièrement à partir de timeouts, sans un seul mutant tué par un
+test. Le commentaire de [`backend.yml`](.github/workflows/backend.yml) et la story
+`_bmad-output/implementation-artifacts/33-24-infection-timeouts-and-msi-floor.md` gardent la preuve. Infection
+reviendra avec une story dédiée quand il prendra en charge PHPUnit 13.
+
+### Chiffres vérifiables
+
+| Chiffre | Valeur | Source ou commande |
+|---|---|---|
+| Tests API exécutés | 4 198 tests, 29 534 assertions | log CI du [run 48175112957](https://github.com/ArchiLAN-dev/archilan.fr/actions/runs/48175112957) (Backend Quality, push sur `develop`, 8/12/2026) |
+| Couverture de lignes de l'API | 86,77 % | même run, étape « Coverage floor » |
+| Fichiers de test PHPUnit | 642 | `find api/tests -name '*Test.php' \| wc -l` (11/12/2026) |
+| Contextes métier | 23 | `ls api/src`, ou `DddArchitectureValidator::CONTEXTS` |
+
+La couverture n'est mesurée que sur les pushes vers `develop` et `main`, pas sur les PR. Son plancher reste à 65 %,
+loin de la valeur mesurée : il arrête un effondrement, pas une lente érosion.
+
+---
+
 ## ⚡ Démarrage rapide (développement)
 
 **Prérequis** : Docker, Node 26 + pnpm (via corepack), PHP 8.4 ou plus + Composer, Symfony CLI, une clé SSH
