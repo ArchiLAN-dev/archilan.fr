@@ -147,12 +147,14 @@ jobs:
         if: ${{ github.event_name != 'pull_request' }}
         run: composer test:parallel -- --coverage-clover coverage.xml --coverage-html coverage-html
 
-      # Hard gate. Baseline measured at 67.84% (first CI run); floor set just below
-      # with margin. Raise MIN over time as coverage grows.
+      # Hard gate on line coverage. History: baseline 67.84% (first CI run), floor 65. Last raise on
+      # 2026-12-11: measured 86.83% on develop (run 48180927223, 2026-12-08), floor set to 84, about
+      # 3 points under the measure so a normal PR does not trip it. Rule: when the measure on develop
+      # climbs, raise MIN to stay about 3 points under it; never lower it to make a red run pass.
       - name: Coverage floor
         if: ${{ github.event_name != 'pull_request' }}
         env:
-          MIN: '65'
+          MIN: '84'
         run: |
           php -r '$x=simplexml_load_file("coverage.xml");$m=$x->project->metrics;$s=(int)$m["statements"];$c=(int)$m["coveredstatements"];$p=$s?100.0*$c/$s:0.0;$min=(float)getenv("MIN");printf("Line coverage: %.2f%% (floor %.0f%%)\n",$p,$min);if($p+1e-9<$min){fwrite(STDERR,sprintf("Coverage %.2f%% is below the %.0f%% floor\n",$p,$min));exit(1);}'
 
