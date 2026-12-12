@@ -19,6 +19,10 @@ projet adopte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 - Image `api` seulement. Client `archilan/orchestrateur-client` v1.21.0, aucune migration.
 
+### Sécurité
+
+- `guzzlehttp/guzzle` 7.18.0 (deux alertes de sévérité faible, GHSA-q8xj-qg45-4pvq et GHSA-fhrc-5gm6-wm85).
+
 ## [1.3.2] - 2026-12-09
 
 ### Corrigé
