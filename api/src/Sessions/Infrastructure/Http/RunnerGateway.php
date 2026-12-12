@@ -24,7 +24,6 @@ use Archilan\OrchestratorClient\Sessions\Request\ConfigureSlot;
 use Archilan\OrchestratorClient\Sessions\Request\PreflightRequest;
 use Archilan\OrchestratorClient\Sessions\Request\PreflightSlot;
 use Archilan\OrchestratorClient\Sessions\Response\PreflightSlotResult;
-use Archilan\OrchestratorClient\Sessions\Yaml\PlayerYaml;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
@@ -462,7 +461,7 @@ final readonly class RunnerGateway implements RunnerGatewayInterface
         try {
             $configureSlots = [];
             foreach ($slots as $slot) {
-                $configureSlots[] = ConfigureSlot::fromYaml($slot['apworldHash'], $this->buildPlayerYaml($slot['slotName'], $slot['playerYaml']));
+                $configureSlots[] = ConfigureSlot::fromRawYaml($slot['apworldHash'], $this->buildPlayerYaml($slot['slotName'], $slot['playerYaml']));
             }
 
             $result = $this->client->sessions()->configure($sessionId, new ConfigureRequest($configureSlots));
@@ -558,123 +557,70 @@ final readonly class RunnerGateway implements RunnerGatewayInterface
         }
     }
 
-    private function buildPlayerYaml(string $slotName, string $rawYaml): PlayerYaml
+    /**
+     * The player YAML the generator receives: the player's own text, with only its `name:` line forced to the slot name.
+     *
+     * It used to be parsed into PHP arrays and dumped again, and every shape PHP cannot hold broke a game: an empty list
+     * became `{}` (Starcraft 2), `352e9` became a float (Beat Saber), a weight keyed `0` became a sequence (Silksong,
+     * #1226), and a quoted numeric key `'1': 0` became an int that Archipelago rejects as an unknown option key (NSMBW
+     * `starcoin_requirement_world_unlock`). The slot preflight already sent the raw text, so a file could pass alone
+     * and fail in the group. Now both read the same file.
+     */
+    private function buildPlayerYaml(string $slotName, string $rawYaml): string
     {
-        // Strip a leading UTF-8 BOM before parsing: Symfony's YAML parser throws on it
-        // ("Mapping values are not allowed in multi-line blocks at line 1"), which used to
-        // be swallowed below and produce a player YAML with an empty game - the AP generator
-        // then fails with "No world found to handle game ." and the run never launches.
         if (str_starts_with($rawYaml, "\u{FEFF}")) {
             $rawYaml = substr($rawYaml, 3);
         }
 
-        try {
-            // PARSE_OBJECT_FOR_MAP, then collapse back: the only thing kept as an object is the
-            // *empty* mapping, which PHP arrays cannot express. See preserveEmptyMappings().
-            $parsed = $this->preserveEmptyMappings(Yaml::parse(self::quoteExponentScalars($rawYaml), Yaml::PARSE_OBJECT_FOR_MAP));
-        } catch (ParseException $e) {
-            $this->logger->error('runner.player_yaml_parse_failed', [
-                'slotName' => $slotName,
-                'error' => $e->getMessage(),
-            ]);
-            $parsed = [];
-        }
-
-        if (!is_array($parsed)) {
-            $parsed = [];
-        }
-
-        $game = is_string($parsed['game'] ?? null) ? $parsed['game'] : '';
-
         // A player YAML with no resolvable game can never generate; fail loudly at configure
-        // time (the caller marks the session failed) instead of staging a broken `game: ''`.
-        if ('' === $game) {
+        // time (the caller marks the session failed) instead of staging a broken file.
+        if ('' === $this->resolveGame($slotName, $rawYaml)) {
             throw new \RuntimeException(sprintf('Player YAML for slot "%s" has no resolvable game.', $slotName));
         }
 
-        $gameSection = is_array($parsed[$game] ?? null) ? $parsed[$game] : [];
+        $nameLine = "name: '".str_replace("'", "''", $slotName)."'";
 
-        $options = [];
-        foreach ($gameSection as $key => $value) {
-            if (is_string($key)) {
-                $options[] = new RawOptionValue($key, $value);
-            }
-        }
-
-        return new PlayerYaml($slotName, $game, $options);
-    }
-
-    /**
-     * Turns the parsed tree back into plain arrays, keeping only the *empty* mappings as objects.
-     *
-     * A player YAML is parsed here and re-dumped by `PlayerYaml::toYamlString()` before it reaches
-     * the generator. PHP has one empty value for both YAML shapes, so a plain `Yaml::parse()` loses
-     * which one was written and the dumper has to pick: it picks the mapping, and every empty list
-     * in the player's file silently becomes `{}`.
-     *
-     * That is not cosmetic. Starcraft 2 tells a `custom_mission_order` layout from a plain setting
-     * by `type(val) == dict`, so an `entry_rules: []` arriving as `entry_rules: {}` was promoted to
-     * a layout and generation died on `should be instance of 'list'`.
-     *
-     * `PARSE_OBJECT_FOR_MAP` keeps the distinction, at the cost of turning every mapping into a
-     * `stdClass`. Only the empty ones carry information the arrays cannot, so the rest is collapsed
-     * back: callers keep working on arrays, and the empty objects ride through to the dumper, which
-     * writes them as mappings again (see the dump flags on `PlayerYaml`).
-     */
-    /**
-     * Quotes the plain scalars Archipelago reads as text and Symfony as a number.
-     *
-     * Archipelago reads YAML 1.1 (PyYAML), where a float needs a dot and a signed exponent: `352e9`, `1E-3` or
-     * `1.5e3` stay strings. Symfony reads them as floats, and the re-dump wrote `352000000000.0`. A Beat Saber
-     * song's `levelid` (a hexadecimal BeatSaver key) then failed the world's schema: "should be instance of 'str'".
-     * Quoted, they parse as the same string on both sides. Block values only (`key: value`, `- value`), the shape
-     * the player YAMLs use.
-     */
-    private static function quoteExponentScalars(string $yaml): string
-    {
-        $quoted = preg_replace_callback(
-            '/^(\s*(?:-\s+)*(?:(?:\'[^\']*\'|"[^"]*"|[^\'"#\s-][^:#]*?)\s*:\s+)?(?:-\s+)?)([-+]?[0-9][0-9_]*(?:\.[0-9_]*)?[eE][-+]?[0-9]+)([ \t]*(?:#.*)?)$/m',
-            static function (array $m): string {
-                // PyYAML's own float: a dot, then a signed exponent. Left alone, Symfony reads it the same way.
-                if (1 === preg_match('/\.[0-9_]*[eE][-+][0-9]+$/', $m[2])) {
-                    return $m[0];
-                }
-
-                return $m[1]."'".$m[2]."'".$m[3];
-            },
-            $yaml,
+        $count = 0;
+        $named = preg_replace_callback(
+            '/^name:[^\r\n]*/m',
+            static fn (): string => $nameLine,
+            $rawYaml,
+            1,
+            $count,
         );
+        if (null !== $named && 1 === $count) {
+            return $named;
+        }
 
-        return $quoted ?? $yaml;
+        // No top-level `name:` line: add one, after a leading document marker if there is one.
+        if (1 === preg_match('/\A---[^\r\n]*\r?\n/', $rawYaml, $marker)) {
+            return $marker[0].$nameLine."\n".substr($rawYaml, strlen($marker[0]));
+        }
+
+        return $nameLine."\n".$rawYaml;
     }
 
-    private function preserveEmptyMappings(mixed $value): mixed
+    /**
+     * The `game:` of a player YAML, '' when there is none. Only read, never re-dumped: Symfony is stricter than PyYAML
+     * on a few files (a float weight key `0.5: 50`), so a parse failure falls back to the top-level line.
+     */
+    private function resolveGame(string $slotName, string $rawYaml): string
     {
-        if ($value instanceof \stdClass) {
-            $properties = array_map($this->preserveEmptyMappings(...), get_object_vars($value));
-            if ([] === $properties) {
-                return $value;
-            }
-            // A mapping whose keys read 0, 1, 2... collapses to a PHP list, which the dumper writes as a sequence.
-            // A weighted option `vog_area_hints: {0: 50}` (value 0, weight 50) then reached the generator as
-            // `- 50`, a list it draws 50 from: "50 is higher than maximum 30" (#1226). Kept an object, it stays
-            // a mapping.
-            if (array_is_list($properties)) {
-                $mapping = new \stdClass();
-                foreach ($properties as $index => $property) {
-                    $mapping->{$index} = $property;
-                }
+        try {
+            $parsed = Yaml::parse($rawYaml);
 
-                return $mapping;
-            }
-
-            return $properties;
+            return is_array($parsed) && is_string($parsed['game'] ?? null) ? trim($parsed['game']) : '';
+        } catch (ParseException $e) {
+            $this->logger->warning('runner.player_yaml_parse_failed', [
+                'slotName' => $slotName,
+                'error' => $e->getMessage(),
+            ]);
         }
 
-        if (is_array($value)) {
-            return array_map($this->preserveEmptyMappings(...), $value);
+        if (1 !== preg_match('/^game:[ \t]*([^\r\n#]*)/m', $rawYaml, $match)) {
+            return '';
         }
 
-        return $value;
+        return trim($match[1], " \t'\"");
     }
 }

@@ -5,6 +5,20 @@ Toutes les versions notables d'archilan.fr sont documentées dans ce fichier.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 projet adopte le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [1.3.3] - 2026-12-12
+
+### Corrigé
+
+- **Génération de groupe en échec sur un YAML valide seul** (story 9.61) : le générateur reçoit désormais le YAML du
+  joueur tel quel, seul le nom du slot est imposé. L'API le relisait puis le réécrivait, et PHP transformait les clés
+  numériques entre guillemets en entiers : les slots NSMBW échouaient sur `expected str instance, int found`. Ce
+  changement met fin à toute une famille de bugs du même type (listes vides, `352e9`, pondérations clé `0`).
+- Les blocs `requires` et `triggers` d'un YAML arrivent maintenant au générateur, comme en validation seule.
+
+### Déploiement
+
+- Image `api` seulement. Client `archilan/orchestrateur-client` v1.21.0, aucune migration.
+
 ## [1.3.2] - 2026-12-09
 
 ### Corrigé
