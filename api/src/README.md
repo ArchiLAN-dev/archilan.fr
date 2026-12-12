@@ -11,4 +11,5 @@ Each bounded context uses four layers:
 
 Controllers translate HTTP to application commands or queries. They must not contain business rules.
 
-The generated `Controller`, `Entity`, and `Repository` directories are framework placeholders from the starter. Replace them with bounded-context mappings when DDD implementation begins.
+There are 23 bounded contexts; the authoritative list is `DddArchitectureValidator::CONTEXTS`, checked by
+`php bin/console app:architecture:ddd`. The layer rules and the sub-folder taxonomy are in `api/CLAUDE.md`.

@@ -2,14 +2,27 @@
 
 ## Project layout
 
-| Directory    | Stack                                        | Standards file        |
-|-------------|----------------------------------------------|-----------------------|
-| `api/`      | Symfony 7, PHP 8.3, DDD/CQRS, PHPUnit        | `api/CLAUDE.md`       |
-| `frontend/` | Next.js 15 App Router, TypeScript, TanStack  | `frontend/AGENTS.md`  |
-| `bridge/`   | Python 3.10, REST bridge to Archipelago      | -                     |
+| Directory    | Stack                                                                   | Standards file        |
+|-------------|--------------------------------------------------------------------------|-----------------------|
+| `api/`      | Symfony 8.1, PHP ^8.4 (images and CI on 8.5), DDD/CQRS, PHPUnit 13      | `api/CLAUDE.md`       |
+| `frontend/` | Next.js 16 App Router, React 19, TypeScript 6, Tailwind 4, TanStack     | `frontend/AGENTS.md`  |
+| `deploy/`   | Continuous deployment script pulled by the prod machine (story 33.34)    | -                     |
+| `runner/`   | First Python generation service, superseded by the orchestrateur, no longer deployed | -        |
+| `packages/` | Only `packages/CLAUDE.md` is tracked; the PHP clients are separate repos | `packages/CLAUDE.md`  |
 
-**Read the relevant sub-file before touching code in that layer.**  
-Both files are loaded automatically by the agent runtime. Do not skip them.
+The source of truth for versions is `api/composer.json`, `frontend/package.json` and the Dockerfiles: when this
+table disagrees with them, they win and this table moves.
+
+**Satellite repos, NOT in this repo.** `bridge/`, `orchestrateur/`, `archipelago/` and `packages/*` are gitignored
+local clones of separate repositories, with their own history, PRs and gates:
+`ArchiLAN-dev/archilan-orchestrateur` (Go), `ArchiLAN-dev/Archipelago-Bridge` (Python),
+`ArchiLAN-dev/archilan-archipelago` (Archipelago image), and the PHP clients `archilan-orchestrateur-client`,
+`archilan-bridge-client`, `archilan-bridge-client-bundle` (consumed by `api/` through Composer). A change there is a
+commit and a PR in that repo, never in this one.
+
+**Read the relevant sub-file before touching code in that layer.**
+Claude Code loads a sub-directory `CLAUDE.md` when it works on files there (`frontend/CLAUDE.md` imports
+`AGENTS.md`). Do not skip them.
 
 ---
 
@@ -66,7 +79,8 @@ Every feature or non-trivial change MUST trace to an existing story file in
 
 ### Before writing implementation code
 
-1. Find the story file: `_bmad-output/implementation-artifacts/<epic>/<story>.md`
+1. Find the story file: `_bmad-output/implementation-artifacts/<epic>-<story>-<slug>.md`
+   (ex: `33-24-infection-timeouts-and-msi-floor.md`)
 2. If no story exists, **stop and tell the user** - do not write implementation code.
    Offer to create the story first (using BMAD methods) or ask the user to provide the story.
 3. Read the story's Acceptance Criteria and Tasks before touching any file.
@@ -80,8 +94,11 @@ Every feature or non-trivial change MUST trace to an existing story file in
 
 ### Quality gates - auto-run on Stop
 
-A Stop hook runs `.claude/quality-gates.sh` automatically after every session.
+A Stop hook runs `.claude/quality-gates.sh` automatically at the end of every turn, on the top-level folders
+with uncommitted changes. It is a fast subset (api: PHPStan, cs-fixer, PHPUnit on ParaTest, DDD validator - no
+Rector; frontend: typecheck and lint - no jest, no build), and it reports rather than blocks.
 If a gate fails the hook reports it; **self-correct before the next session ends**.
+The hook is not the full gate set: run `composer gates` / `pnpm gates` (or `./scripts/gates.sh`) before a PR.
 Never mark a story complete while any gate is red.
 
 ---
@@ -104,6 +121,27 @@ Never mark a story complete while any gate is red.
 - **Ne jamais commiter directement sur `develop`** - toujours via PR depuis `feature/*`.
 - Chaque branche `feature/` doit partir de `develop` : `git checkout -b feature/xxx develop`.
 - Chaque branche `hotfix/` doit partir de `main` : `git checkout -b hotfix/xxx main`.
+
+### Taille des PR - une PR par story
+
+- **Une story = une branche = une PR.** Ne jamais empiler plusieurs stories dans une même PR, même liées, même
+  enchaînées dans une seule session : chaque story part de `develop` (ou de la branche de la story précédente si
+  elle en dépend) et ouvre sa propre PR, fusionnée dans l'ordre.
+- Contre-exemple à ne pas reproduire : la PR #1103 (« story 54.1 ») embarquait 8 stories, 198 fichiers et
+  ~18 800 lignes. Personne ne relit utilement une PR de cette taille, et le dépôt n'a qu'un relecteur.
+- Si une story produit à elle seule un diff énorme, c'est un signal pour la découper (nouvelle story) avant de coder,
+  pas une raison d'ouvrir une PR géante.
+- **Exception : les PR de release** (`release/*` vers `main`) et leur retour vers `develop`, qui regroupent par
+  nature des PR déjà relues et fusionnées.
+
+### Langue des commits et des PR
+
+- Messages de commit, titres et descriptions de PR **en français, avec les accents** (« première », « téléchargé »,
+  « déclarer en échec »), jamais en français ASCII. Les préfixes conventional commits (`feat`, `fix`, `docs`...) et
+  les identifiants de code restent tels quels.
+- Exceptions : un dépôt satellite ou un texte destiné à un tiers anglophone (issue upstream, PR vers un projet
+  externe) s'écrit dans la langue de ce tiers.
+- La règle typographique ci-dessous (pas d'em-dash) s'applique aussi aux commits et aux PR.
 
 ### Nommage des branches
 
@@ -141,7 +179,7 @@ Le script crée `../archilan-<name>` (working tree + branche isolés) et une bas
 
 **Pourquoi c'est obligatoire (pas juste conseillé) :** au démarrage de chaque process phpunit,
 `BuildSchemaOnceSubscriber` reconstruit tout le schéma (`DROP SCHEMA public CASCADE`), et
-`FunctionalTestCase::setUp` vide les tables (`TRUNCATE`) entre les tests. Deux processus phpunit
+`FunctionalTestCase::setUp` vide les tables (`DELETE`, story 33.30) entre les tests. Deux processus phpunit
 qui partagent `archilan_test` se détruisent donc toujours mutuellement le schéma en plein run -
 c'est la cause racine des mass-failures locales `relation "..." does not exist`. Le passage à un
 build par process (story 33.25) a divisé la suite par 3,5 mais n'a rien changé à ce risque :

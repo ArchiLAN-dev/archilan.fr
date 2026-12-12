@@ -48,7 +48,7 @@ Run all four (`pnpm gates`) before marking any task complete. `test` and `build`
 ## Next.js App Router conventions
 
 **AC-NX1:** Data fetching happens in **Server Components** (async functions). Never use `useEffect` to fetch initial data.  
-**AC-NX2:** `route.ts` params are `Promise<{...}>` in Next.js 15 - always `await params` before destructuring.  
+**AC-NX2:** `params` (in `route.ts`, `page.tsx`, `layout.tsx`, `generateMetadata`) are `Promise<{...}>` since Next.js 15, still the case in Next.js 16 - always `await params` before destructuring.  
 **AC-NX3:** Use `React.cache()` to deduplicate fetch calls between `generateMetadata` and the page component.  
 **AC-NX4:** `"use client"` is added only when the component requires: event handlers, browser APIs, or TanStack Query hooks. Prefer Server Components by default.  
 **AC-NX5:** `notFound()` is called for 404 cases - never return a rendered "not found" JSX from the page function.  
