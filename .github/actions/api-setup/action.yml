@@ -14,12 +14,12 @@ runs:
   using: composite
   steps:
     # NB: single PHP leg on purpose - CI runs the version the prod image ships
-    # (php:8.5-cli-alpine since story 33.9 M3); composer.json requires ^8.4,
-    # which 8.5 satisfies.
+    # (php:8.6-cli-alpine since story 33.35); composer.json requires ^8.4,
+    # which 8.6 satisfies.
     - name: Setup PHP
       uses: shivammathur/setup-php@v2
       with:
-        php-version: '8.5'
+        php-version: '8.6'
         extensions: ctype, iconv, pdo_pgsql, pgsql, amqp, gd, zip
         coverage: ${{ inputs.coverage }}
         tools: composer:v2
