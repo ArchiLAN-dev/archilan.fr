@@ -12,6 +12,9 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final readonly class ApworldVersionChecker
 {
+    /** Story 33.35: the largest apworld an import downloads (the biggest known ones weigh about 40 MiB). */
+    public const int MAX_ASSET_BYTES = 80 * 1024 * 1024;
+
     public function __construct(
         private HttpClientInterface $httpClient,
         private LoggerInterface $logger,
@@ -194,6 +197,13 @@ final readonly class ApworldVersionChecker
         $response = $this->httpClient->request('GET', $downloadUrl, [
             'headers' => $headers,
             'max_redirects' => 5,
+            // Story 33.35: the file is held in memory once on its way to the orchestrateur; past this size it would
+            // not fit in a PHP worker, so it stops with a message instead of an OutOfMemoryError.
+            'on_progress' => static function (int $downloaded, int $announced): void {
+                if ($downloaded > self::MAX_ASSET_BYTES || $announced > self::MAX_ASSET_BYTES) {
+                    throw new \RuntimeException(sprintf('fichier trop lourd (plus de %d Mo)', intdiv(self::MAX_ASSET_BYTES, 1048576)));
+                }
+            },
         ]);
 
         return $response->getContent();

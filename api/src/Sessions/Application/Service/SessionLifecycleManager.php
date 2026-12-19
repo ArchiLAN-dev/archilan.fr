@@ -43,6 +43,7 @@ use App\WeeklyRuns\Domain\Entity\WeeklyEntry;
 use App\WeeklyRuns\Domain\Repository\WeeklyEntryRepositoryInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use Psr\Log\LogLevel;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -303,7 +304,18 @@ final readonly class SessionLifecycleManager implements SessionReconcilerInterfa
             $this->messageBus->dispatch(new RecordGenerationRequiredFileJob($gameIds, $requiredFile->toRecord()));
         }
 
-        $this->logger->error('session.crash.failed', ['sessionId' => $sessionId, 'from' => $from, 'reason' => $reason]);
+        // Story 33.35: a generation refused by a player's file (an option out of bounds, an invalid YAML, a world
+        // crashing on its settings) is shown to that player and the owner already - content to fix, not a fault of
+        // the application, so it stays out of the error tracker. A failure nobody's slot explains stays an error.
+        $blamesASlot = [] !== array_filter(
+            $report->findings,
+            static fn (GenerationFailureFinding $finding): bool => null !== $finding->slotName,
+        );
+        $this->logger->log(
+            $blamesASlot ? LogLevel::WARNING : LogLevel::ERROR,
+            'session.crash.failed',
+            ['sessionId' => $sessionId, 'from' => $from, 'reason' => $reason],
+        );
 
         return ['found' => true];
     }

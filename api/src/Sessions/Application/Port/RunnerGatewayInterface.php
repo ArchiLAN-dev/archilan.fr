@@ -202,8 +202,11 @@ interface RunnerGatewayInterface
     /**
      * Resume an idle session: the orchestrateur relaunches the AP server on the retained session
      * volume so the latest Archipelago save is reloaded (epic-17 restart redesign).
+     *
+     * @return bool false when the orchestrateur is already relaunching this session (409 `already_in_progress`,
+     *              story 33.35): nothing more to do, the running relaunch reports through its own webhooks
      */
-    public function relaunchFromSave(string $sessionId): void;
+    public function relaunchFromSave(string $sessionId): bool;
 
     /**
      * Returns the orchestrateur's view of the session, or null if the session is unknown.

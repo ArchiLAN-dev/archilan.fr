@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Identity;
 
+use App\Identity\Application\Exception\DiscordRequestRefusedException;
 use App\Identity\Application\Handler\SyncDiscordRoleMessageHandler;
 use App\Identity\Application\Message\SyncDiscordRoleMessage;
 use App\Identity\Application\Port\DiscordBotClientInterface;
@@ -179,6 +180,36 @@ final class SyncDiscordRoleMessageHandlerTest extends TestCase
 
         $handler = $this->makeHandler($client, roleIdAdmin: '');
         ($handler)(new SyncDiscordRoleMessage(self::USER_ID, self::DISCORD_USER_ID, [], removeAll: true));
+    }
+
+    public function testARefusalForGoodIsRecordedWithoutARetry(): void
+    {
+        // Story 33.35: a 403 (the role above the bot's) would be refused again on every retry.
+        $client = self::createStub(DiscordBotClientInterface::class);
+        $client->method('removeRole')->willThrowException(new DiscordRequestRefusedException(403, 'remove Discord role'));
+        $user = $this->makeLinkedUser([]);
+
+        $handler = $this->makeHandler($client, $user);
+        ($handler)(new SyncDiscordRoleMessage(self::USER_ID, self::DISCORD_USER_ID, []));
+
+        self::assertSame('Discord Bot API failed to remove Discord role: expected 204, got 403.', $user->getDiscordSyncError());
+    }
+
+    public function testAnyOtherFailureIsRecordedAndRethrownForTheRetries(): void
+    {
+        $client = self::createStub(DiscordBotClientInterface::class);
+        $client->method('removeRole')->willThrowException(new \RuntimeException('Discord Bot API failed to remove Discord role: expected 204, got 502.'));
+        $user = $this->makeLinkedUser([]);
+
+        $handler = $this->makeHandler($client, $user);
+
+        try {
+            ($handler)(new SyncDiscordRoleMessage(self::USER_ID, self::DISCORD_USER_ID, []));
+            self::fail('a transient failure must reach Messenger, which retries it');
+        } catch (\RuntimeException $e) {
+            self::assertStringContainsString('got 502', $e->getMessage());
+        }
+        self::assertStringContainsString('got 502', (string) $user->getDiscordSyncError());
     }
 
     /**

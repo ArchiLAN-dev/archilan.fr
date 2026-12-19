@@ -1,6 +1,6 @@
 import type { ErrorEvent } from "@sentry/nextjs";
 
-import { errorReportingOptions, scrubEvent } from "./error-reporting";
+import { errorReportingOptions, isUnknownServerActionProbe, scrubEvent } from "./error-reporting";
 
 describe("errorReportingOptions", () => {
   it("starts nothing without a DSN", () => {
@@ -73,5 +73,31 @@ describe("breadcrumbs and ignored errors", () => {
     expect(isIgnored("Failed to fetch")).toBe(true);
     expect(isIgnored("TypeError: Load failed")).toBe(true);
     expect(isIgnored("Failed to fetch dynamically imported module: https://archilan.fr/_next/static/chunks/x.js")).toBe(false);
+  });
+});
+
+describe("unknown Server Action probes (story 33.35)", () => {
+  const invariant = { values: [{ type: "InvariantError", value: "Invariant: Expected RSC response, got text/plain. This is a bug in Next.js." }] };
+  const probeTrace = {
+    category: "console",
+    message: 'Error: The Server Reference ID did not match the expected format. Received "x".\nRead more: https://nextjs.org/docs/messages/failed-to-find-server-action',
+  };
+  const beforeSend = errorReportingOptions("https://k@errors.archilan.fr/2", "", "production")?.beforeSend;
+
+  it("drops the invariant a scanner's made-up action id causes", () => {
+    const event = { type: undefined, exception: invariant, breadcrumbs: [probeTrace] } as ErrorEvent;
+    expect(isUnknownServerActionProbe(event)).toBe(true);
+    expect(beforeSend?.(event, {})).toBeNull();
+  });
+
+  it("keeps the same invariant without the trace of an unknown action", () => {
+    const event = { type: undefined, exception: invariant, breadcrumbs: [{ category: "console", message: "rendering /" }] } as ErrorEvent;
+    expect(isUnknownServerActionProbe(event)).toBe(false);
+    expect(beforeSend?.(event, {})).not.toBeNull();
+  });
+
+  it("keeps another error that follows an unknown action", () => {
+    const event = { type: undefined, exception: { values: [{ type: "TypeError", value: "x is undefined" }] }, breadcrumbs: [probeTrace] } as ErrorEvent;
+    expect(isUnknownServerActionProbe(event)).toBe(false);
   });
 });
