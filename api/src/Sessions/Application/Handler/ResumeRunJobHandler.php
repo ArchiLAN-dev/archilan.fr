@@ -31,7 +31,13 @@ final readonly class ResumeRunJobHandler
         $this->logger->info('runner.resume_job.started', ['session_id' => $job->sessionId]);
 
         $this->executeWithLogging('runner.resume_job.relaunch_failed', function () use ($job): void {
-            $this->runnerGateway->relaunchFromSave($job->sessionId);
+            // Story 33.35: two resumes a few seconds apart (a double click, two participants) - the second one finds
+            // the relaunch already running. Nothing is left to do, and retrying would only fail the same way.
+            if (!$this->runnerGateway->relaunchFromSave($job->sessionId)) {
+                $this->logger->info('runner.resume_job.already_in_progress', ['session_id' => $job->sessionId]);
+
+                return;
+            }
             $this->logger->info('runner.resume_job.relaunch_triggered', ['session_id' => $job->sessionId]);
         });
     }

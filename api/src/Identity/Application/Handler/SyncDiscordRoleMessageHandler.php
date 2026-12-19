@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Identity\Application\Handler;
 
+use App\Identity\Application\Exception\DiscordRequestRefusedException;
 use App\Identity\Application\Message\SyncDiscordRoleMessage;
 use App\Identity\Application\Port\DiscordBotClientInterface;
 use App\Identity\Domain\Entity\User;
@@ -83,6 +84,20 @@ final readonly class SyncDiscordRoleMessageHandler
 
             if ($user instanceof User && $user->getDiscordId() === $message->discordUserId) {
                 $user->markDiscordSyncSuccess($this->clock->now());
+                $this->userRepository->save($user);
+            }
+        } catch (DiscordRequestRefusedException $e) {
+            // Story 33.35: a refusal for good (the role above the bot's, a server owner, a member gone) - recorded
+            // on the account like any failure, but not retried: three more attempts would be refused the same way.
+            $this->logger->warning('discord_bot.role_sync_refused', [
+                'userId' => $message->userId,
+                'discordUserId' => $message->discordUserId,
+                'statusCode' => $e->statusCode,
+                'error' => $e->getMessage(),
+            ]);
+
+            if ($user instanceof User && $user->getDiscordId() === $message->discordUserId) {
+                $user->markDiscordSyncFailure($e->getMessage(), $this->clock->now());
                 $this->userRepository->save($user);
             }
         } catch (\Throwable $e) {

@@ -26,6 +26,8 @@ use App\Sessions\Domain\Repository\SlotPlaySpanRepositoryInterface;
 use App\WeeklyRuns\Domain\Repository\WeeklyEntryRepositoryInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
+use Psr\Log\LogLevel;
 use Psr\Log\NullLogger;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Messenger\Envelope;
@@ -157,6 +159,44 @@ LOG;
         self::assertSame(['120abf304f0c40fe059f6a192ed4f947'], $jobs[0]->requiredFile['md5s']);
     }
 
+    /** Story 33.35: a player's file to fix is not an application fault - it stays out of the error tracker. */
+    public function testRecordCrashBlamingASlotIsLoggedAsAWarning(): void
+    {
+        $levels = [];
+        $manager = $this->manager($this->generatingSession(), [$this->slot('masterkafey_ABL')], logger: $this->crashLevels($levels));
+
+        $manager->recordCrash('session-1', self::ABL_STDERR);
+
+        self::assertSame([LogLevel::WARNING], $levels);
+    }
+
+    public function testRecordCrashNobodysSlotExplainsStaysAnError(): void
+    {
+        $levels = [];
+        $manager = $this->manager($this->generatingSession(), [$this->slot('masterkafey_ABL')], logger: $this->crashLevels($levels));
+
+        $manager->recordCrash('session-1', "Génération bloquée : aucun retour de l'orchestrateur.");
+
+        self::assertSame([LogLevel::ERROR], $levels);
+    }
+
+    /**
+     * A logger that collects the level of each `session.crash.failed` record.
+     *
+     * @param list<mixed> $levels
+     */
+    private function crashLevels(array &$levels): LoggerInterface
+    {
+        $logger = self::createStub(LoggerInterface::class);
+        $logger->method('log')->willReturnCallback(static function (mixed $level, string|\Stringable $message) use (&$levels): void {
+            if ('session.crash.failed' === (string) $message) {
+                $levels[] = $level;
+            }
+        });
+
+        return $logger;
+    }
+
     private function generatingSession(): Session
     {
         $now = new \DateTimeImmutable('2026-07-30T12:00:00+00:00');
@@ -176,7 +216,7 @@ LOG;
     /**
      * @param list<SessionSlot> $slots
      */
-    private function manager(Session $session, array $slots, ?MessageBusInterface $bus = null): SessionLifecycleManager
+    private function manager(Session $session, array $slots, ?MessageBusInterface $bus = null, ?LoggerInterface $logger = null): SessionLifecycleManager
     {
         $sessions = self::createStub(SessionRepositoryInterface::class);
         $sessions->method('findById')->willReturn($session);
@@ -204,7 +244,7 @@ LOG;
             events: self::createStub(EventRepositoryInterface::class),
             mercureHub: self::createStub(HubInterface::class),
             messageBus: $bus,
-            logger: new NullLogger(),
+            logger: $logger ?? new NullLogger(),
             runnerGateway: self::createStub(RunnerGatewayInterface::class),
             weeklyEntries: self::createStub(WeeklyEntryRepositoryInterface::class),
             achievementRecomputeTrigger: self::createStub(AchievementRecomputeTriggerInterface::class),

@@ -52,7 +52,9 @@ final readonly class LaunchPersonalRunJobHandler
     {
         $run = $this->runs->findById($job->personalRunId);
         if (!$run instanceof Run) {
-            $this->logger->error('personal_run.launch.not_found', ['runId' => $job->personalRunId]);
+            // Story 33.35: the run was deleted between the launch and this job (or its retry) - nothing to launch,
+            // nothing broken: a warning, out of the error tracker.
+            $this->logger->warning('personal_run.launch.not_found', ['runId' => $job->personalRunId]);
             $this->requiredFiles->release($job->requiredFileIds);
 
             return;

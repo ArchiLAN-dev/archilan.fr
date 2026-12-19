@@ -204,6 +204,23 @@ services:
     App\Sessions\Infrastructure\Http\RunnerGateway:
         arguments:
             $client: '@archilan.orchestrateur_client'
+            $readClient: '@archilan.orchestrateur_read_client'
+
+    # Story 33.35: the best-effort reads a page waits on (apworld preflight verdicts, runtime) give up well before
+    # PHP's 30 s limit, so their fallback answers instead of a MaxExecutionTimeError. Long calls (upload, generation,
+    # preflight runs) keep the main client.
+    archilan.orchestrateur_read_http_client:
+        class: Symfony\Contracts\HttpClient\HttpClientInterface
+        factory: ['@http_client', 'withOptions']
+        arguments:
+            - { timeout: 5, max_duration: 8 }
+
+    archilan.orchestrateur_read_client:
+        class: Archilan\OrchestratorClient\OrchestratorClient
+        arguments:
+            $baseUrl: '%env(RUNNER_BASE_URL)%'
+            $apiKey: '%env(ORCHESTRATEUR_API_KEY)%'
+            $httpClient: '@archilan.orchestrateur_read_http_client'
 
     archi_bridge.http_client:
         class: Symfony\Contracts\HttpClient\HttpClientInterface
@@ -221,7 +238,13 @@ services:
         arguments:
             $baseUrl: '%env(RUNNER_BASE_URL)%'
             $apiKey: '%env(ORCHESTRATEUR_API_KEY)%'
-            $httpClient: '@http_client'
+            $httpClient: '@archilan.orchestrateur_http_client'
+
+    # Story 33.35: an apworld upload is a streamed multipart body; re-cut into 64 KiB pieces, curl's read buffer no
+    # longer copies the whole file on every read (OOM at 128 MiB on a ~40 MiB apworld, Bugsink API-3).
+    archilan.orchestrateur_http_client:
+        class: App\Shared\Infrastructure\Http\ChunkedRequestBodyHttpClient
+        arguments: ['@http_client']
 
     App\Sessions\Application\Port\RunnerCallbackClientInterface: '@App\Sessions\Infrastructure\Http\RunnerCallbackClient'
 
