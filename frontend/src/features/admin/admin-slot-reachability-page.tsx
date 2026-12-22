@@ -17,6 +17,7 @@ import { HintsPanel } from "@/features/reachability/hints-panel";
 import { ItemToast } from "@/features/reachability/item-toast";
 import { newlyReceived } from "@/features/reachability/received-items";
 import { SphereLine } from "@/features/reachability/sphere-line";
+import { useSetAsideChecks } from "@/features/reachability/use-set-aside-checks";
 import type { HintEntry, HintsData, ItemLocation, ReachabilityData, ToastItem } from "@/features/reachability/types";
 import { HINT_STATUS_NAMES, REACHABILITY_INVALID_MESSAGE, REACHABILITY_RETRY_MS, isHintsUpdate, isReachabilityData, reachableAnswerOf } from "@/features/reachability/types";
 import { fetchSubscribeToken, reconnectWithFreshToken } from "@/features/realtime/realtime-api";
@@ -35,6 +36,8 @@ export function AdminSlotReachabilityPage({
   params: Promise<{ eventId: string; sessionId: string; slotIndex: string }>;
 }) {
   const { eventId, sessionId, slotIndex } = use(params);
+  // Story 9.62: what the slot's players set aside, shown read-only here.
+  const setAside = useSetAsideChecks(sessionId, slotIndex);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -706,6 +709,7 @@ export function AdminSlotReachabilityPage({
                   hintCost={hints?.hintCost ?? 0}
                   hintFree={hintFree}
                   onHintRequest={handleHintLocation}
+                  setAsideIds={setAside.ids}
                   title="Checks faisables maintenant"
                   variant="reachable"
                 />
@@ -716,6 +720,7 @@ export function AdminSlotReachabilityPage({
                   hintCost={hints?.hintCost ?? 0}
                   hintFree={hintFree}
                   onHintRequest={handleHintLocation}
+                  setAsideIds={setAside.ids}
                   title="Checks non faisables"
                   variant="unreachable"
                 />

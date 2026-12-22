@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ChevronRight, Skull, Trophy, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -8,6 +9,7 @@ import { apiFetch } from "@/lib/apiFetch";
 import { env } from "@/lib/env";
 import type { PlayersSlot } from "@/features/overlay/overlay-api";
 import { isPlayersState } from "@/features/overlay/overlay-api";
+import { fetchSetAsideCounts } from "@/features/reachability/set-aside-api";
 import { fetchSubscribeToken, reconnectWithFreshToken } from "@/features/realtime/realtime-api";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -101,6 +103,14 @@ export function PlayerProgressGrid({
 }) {
   const [state, setState] = useState<GridState>({ kind: "loading" });
   const [showReconnect, setShowReconnect] = useState(false);
+  // Story 9.62: checks each slot's players set aside. A plain count beside the reachable one: it never feeds
+  // the BK badge, which stays `reachable_now === 0`.
+  const { data: setAsideCounts = {} } = useQuery({
+    queryKey: ["set-aside-counts", runId],
+    queryFn: () => fetchSetAsideCounts(runId),
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+  });
   const esRef = useRef<EventSource | null>(null);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -289,6 +299,7 @@ export function PlayerProgressGrid({
                     : undefined
               }
               own={own.has(slot.slot_name)}
+              setAsideCount={setAsideCounts[slotIndex] ?? 0}
               slot={slot}
             />
           ))}
@@ -339,7 +350,7 @@ export function DeathLinkBadge({ slot }: { slot: PlayersSlot }) {
 
 // ─── SlotCard ────────────────────────────────────────────────────────────────
 
-function SlotCard({ slot, href, own = false }: { slot: PlayersSlot; href?: string; own?: boolean }) {
+export function SlotCard({ slot, href, own = false, setAsideCount = 0 }: { slot: PlayersSlot; href?: string; own?: boolean; setAsideCount?: number }) {
   const isGoal = slot.client_status === 30;
   const isPlaying = slot.client_status === 20;
   const isBK =
@@ -443,6 +454,9 @@ function SlotCard({ slot, href, own = false }: { slot: PlayersSlot; href?: strin
             }`}
           >
             {slot.reachable_now} check{slot.reachable_now !== 1 ? "s" : ""} accessibles
+            {setAsideCount > 0 ? (
+              <span className="font-normal text-muted-foreground"> · {setAsideCount} mis de côté</span>
+            ) : null}
           </span>
         ) : (
           <span className="text-muted-foreground/50">-</span>
