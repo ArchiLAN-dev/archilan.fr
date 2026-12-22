@@ -1,0 +1,249 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional;
+
+use App\Identity\Domain\Entity\User;
+use App\Sessions\Domain\Entity\Session;
+use App\Sessions\Domain\Entity\SessionPlayersSnapshot;
+use App\Sessions\Domain\Entity\SessionSlot;
+use App\Sessions\Domain\Entity\SlotCoPlayer;
+
+/**
+ * Story 9.62: a player of a slot sets its checks aside; whoever reads the slot sees them; a check done after all
+ * leaves the list.
+ */
+final class SetAsideCheckTest extends FunctionalTestCase
+{
+    public function testTheOwnerSetsACheckAsideAndTakesItBack(): void
+    {
+        $session = $this->createSession('run-aside-own');
+        [$alice] = $this->twoRegistrantsWithSlots($session, 'asideown');
+        $this->loginAs($alice);
+
+        $this->client->jsonRequest('PUT', $this->url($session, 2, 77), ['locationName' => 'Shop Item 3']);
+        self::assertResponseStatusCodeSame(204);
+        self::assertSame([['locationId' => 77, 'locationName' => 'Shop Item 3']], $this->listed($session, 2));
+
+        $this->client->jsonRequest('DELETE', $this->url($session, 2, 77));
+        self::assertResponseStatusCodeSame(204);
+        self::assertSame([], $this->listed($session, 2));
+    }
+
+    public function testSettingAsideTwiceAndResumingANonSetAsideCheckAreNoOps(): void
+    {
+        $session = $this->createSession('run-aside-idem');
+        [$alice] = $this->twoRegistrantsWithSlots($session, 'asideidem');
+        $this->loginAs($alice);
+
+        $this->client->jsonRequest('PUT', $this->url($session, 2, 5), ['locationName' => 'Chest']);
+        $this->client->jsonRequest('PUT', $this->url($session, 2, 5), ['locationName' => 'Chest']);
+        self::assertResponseStatusCodeSame(204);
+        $this->client->jsonRequest('DELETE', $this->url($session, 2, 999));
+        self::assertResponseStatusCodeSame(204);
+
+        self::assertSame([['locationId' => 5, 'locationName' => 'Chest']], $this->listed($session, 2));
+    }
+
+    public function testALocationIdBeyond32BitsIsKept(): void
+    {
+        $session = $this->createSession('run-aside-bigint');
+        [$alice] = $this->twoRegistrantsWithSlots($session, 'asidebig');
+        $this->loginAs($alice);
+
+        $this->client->jsonRequest('PUT', $this->url($session, 2, 8_000_000_001), ['locationName' => 'Far away']);
+        self::assertResponseStatusCodeSame(204);
+
+        self::assertSame([['locationId' => 8_000_000_001, 'locationName' => 'Far away']], $this->listed($session, 2));
+    }
+
+    public function testAnotherRegistrantReadsTheSlotButCannotWriteIt(): void
+    {
+        $session = $this->createSession('run-aside-other');
+        [$alice, $bob] = $this->twoRegistrantsWithSlots($session, 'asideother');
+        $this->loginAs($alice);
+        $this->client->jsonRequest('PUT', $this->url($session, 2, 5), ['locationName' => 'Chest']);
+        self::assertResponseStatusCodeSame(204);
+
+        $this->loginAs($bob);
+        self::assertSame([['locationId' => 5, 'locationName' => 'Chest']], $this->listed($session, 2));
+
+        $this->client->jsonRequest('PUT', $this->url($session, 2, 6), ['locationName' => 'Other']);
+        self::assertResponseStatusCodeSame(403);
+        $this->client->jsonRequest('DELETE', $this->url($session, 2, 5));
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testACoPlayerOfTheSlotCanWriteIt(): void
+    {
+        $session = $this->createSession('run-aside-coplayer');
+        $this->entityManager->persist(SessionSlot::create(bin2hex(random_bytes(16)), $session->getId(), 'owner-key', 'game-1', 'Slot2', 1, 'slot-shared'));
+        $coPlayer = $this->createUser('aside-coplayer@example.org', ['ROLE_USER'], 'CoPlayer');
+        $this->entityManager->persist(SlotCoPlayer::create(bin2hex(random_bytes(16)), 'slot-shared', $coPlayer->getId(), new \DateTimeImmutable()));
+        $this->createPlayersSnapshot($session->getId(), [2 => 'Slot2']);
+        $this->loginAs($coPlayer);
+
+        $this->client->jsonRequest('PUT', $this->url($session, 2, 5), ['locationName' => 'Chest']);
+
+        self::assertResponseStatusCodeSame(204);
+    }
+
+    public function testAnOutsiderCanNeitherReadNorWrite(): void
+    {
+        $session = $this->createSession('run-aside-outsider');
+        $this->twoRegistrantsWithSlots($session, 'asideoutsider');
+        $this->loginAs($this->createUser('aside-outsider@example.org', ['ROLE_USER'], 'Outsider'));
+
+        $this->client->jsonRequest('GET', sprintf('/api/v1/sessions/%s/slots/2/set-aside-checks', $session->getId()));
+        self::assertResponseStatusCodeSame(403);
+        $this->client->jsonRequest('PUT', $this->url($session, 2, 5), ['locationName' => 'Chest']);
+        self::assertResponseStatusCodeSame(403);
+        $this->client->jsonRequest('GET', sprintf('/api/v1/sessions/%s/set-aside-check-counts', $session->getId()));
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testAnAnonymousCallerIsAskedToLogIn(): void
+    {
+        $session = $this->createSession('run-aside-anon');
+
+        $this->client->jsonRequest('GET', sprintf('/api/v1/sessions/%s/slots/2/set-aside-checks', $session->getId()));
+
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testAnUnknownSessionIsNotFound(): void
+    {
+        $this->loginAs($this->createUser('aside-404@example.org', ['ROLE_USER'], 'Nobody'));
+
+        $this->client->jsonRequest('PUT', '/api/v1/sessions/no-such-session/slots/2/set-aside-checks/5', ['locationName' => 'Chest']);
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testAMissingOrEmptyNameIsRefused(): void
+    {
+        $session = $this->createSession('run-aside-name');
+        [$alice] = $this->twoRegistrantsWithSlots($session, 'asidename');
+        $this->loginAs($alice);
+
+        $this->client->jsonRequest('PUT', $this->url($session, 2, 5), []);
+        self::assertResponseStatusCodeSame(422);
+        $this->client->jsonRequest('PUT', $this->url($session, 2, 5), ['locationName' => '   ']);
+        self::assertResponseStatusCodeSame(422);
+    }
+
+    public function testTheCountsGoByArchipelagoSlotNumber(): void
+    {
+        $session = $this->createSession('run-aside-counts');
+        [$alice, $bob] = $this->twoRegistrantsWithSlots($session, 'asidecounts');
+        $this->loginAs($alice);
+        $this->client->jsonRequest('PUT', $this->url($session, 2, 5), ['locationName' => 'Chest']);
+        $this->client->jsonRequest('PUT', $this->url($session, 2, 6), ['locationName' => 'Shop']);
+
+        $this->loginAs($bob);
+        $this->client->jsonRequest('GET', sprintf('/api/v1/sessions/%s/set-aside-check-counts', $session->getId()));
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('{"counts":{"2":2}}', $this->client->getInternalResponse()->getContent());
+    }
+
+    public function testTheCountsOfASessionWithoutAnyAreAnEmptyObject(): void
+    {
+        $session = $this->createSession('run-aside-nocounts');
+        [$alice] = $this->twoRegistrantsWithSlots($session, 'asidenocounts');
+        $this->loginAs($alice);
+
+        $this->client->jsonRequest('GET', sprintf('/api/v1/sessions/%s/set-aside-check-counts', $session->getId()));
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('{"counts":{}}', $this->client->getInternalResponse()->getContent());
+    }
+
+    public function testACheckDoneAfterAllLeavesTheListOnTheNextReachabilityPush(): void
+    {
+        $session = $this->createSession('run-aside-prune');
+        [$alice] = $this->twoRegistrantsWithSlots($session, 'asideprune');
+        $this->loginAs($alice);
+        foreach ([5 => 'Chest', 6 => 'Shop', 7 => 'Hidden'] as $id => $name) {
+            $this->client->jsonRequest('PUT', $this->url($session, 2, $id), ['locationName' => $name]);
+        }
+
+        $this->client->request(
+            'POST',
+            sprintf('/api/v1/internal/sessions/%s/slots/2/reachable-push', $session->getId()),
+            [],
+            [],
+            ['HTTP_X_INTERNAL_SECRET' => 'test-runner-secret', 'CONTENT_TYPE' => 'application/json'],
+            json_encode([
+                'reachable_unchecked' => [['id' => 6, 'name' => 'Shop']],
+                'reachable_checked' => [['id' => 5, 'name' => 'Chest']],
+                'checked_unreachable' => [['id' => 7, 'name' => 'Hidden']],
+                'counts' => ['reachable_now' => 1],
+            ], \JSON_THROW_ON_ERROR),
+        );
+        self::assertResponseStatusCodeSame(200);
+
+        self::assertSame([['locationId' => 6, 'locationName' => 'Shop']], $this->listed($session, 2));
+    }
+
+    private function url(Session $session, int $slotIndex, int $locationId): string
+    {
+        return sprintf('/api/v1/sessions/%s/slots/%d/set-aside-checks/%d', $session->getId(), $slotIndex, $locationId);
+    }
+
+    /**
+     * @return mixed the `checks` list the slot answers with
+     */
+    private function listed(Session $session, int $slotIndex): mixed
+    {
+        $this->client->jsonRequest('GET', sprintf('/api/v1/sessions/%s/slots/%d/set-aside-checks', $session->getId(), $slotIndex));
+        self::assertResponseStatusCodeSame(200);
+
+        return $this->decodedJsonResponse()['checks'] ?? null;
+    }
+
+    private function createSession(string $id): Session
+    {
+        $session = Session::create($id, 'evt-001', new \DateTimeImmutable());
+        $this->entityManager->persist($session);
+        $this->entityManager->flush();
+
+        return $session;
+    }
+
+    /**
+     * Alice holds Archipelago slot 2 and Bob slot 3, both registered to the event (as in `PlayerStateTest`).
+     *
+     * @return array{0: User, 1: User}
+     */
+    private function twoRegistrantsWithSlots(Session $session, string $tag): array
+    {
+        $alice = $this->createUser($tag.'-alice@example.org', ['ROLE_USER'], 'Alice');
+        $bob = $this->createUser($tag.'-bob@example.org', ['ROLE_USER'], 'Bob');
+        $now = new \DateTimeImmutable('2026-05-06T10:00:00+00:00');
+        $slotOrder = 0;
+        foreach ([$alice, $bob] as $user) {
+            $registration = $this->createRegistration('evt-001', $user->getId());
+            $registration->confirm($now);
+            $this->entityManager->persist(SessionSlot::create(bin2hex(random_bytes(16)), $session->getId(), $registration->getId(), 'game-'.$slotOrder, 'Slot'.$slotOrder, $slotOrder));
+            ++$slotOrder;
+        }
+        $this->entityManager->flush();
+        $this->createPlayersSnapshot($session->getId(), [1 => 'Bridge', 2 => 'Slot0', 3 => 'Slot1']);
+
+        return [$alice, $bob];
+    }
+
+    /**
+     * @param array<int, string> $apSlotNames Archipelago slot number => generated slot name
+     */
+    private function createPlayersSnapshot(string $sessionId, array $apSlotNames): void
+    {
+        $slots = [];
+        foreach ($apSlotNames as $apSlot => $slotName) {
+            $slots[$apSlot] = ['slot_name' => $slotName, 'checks_done' => 0, 'checks_total' => 0];
+        }
+        $this->entityManager->persist(new SessionPlayersSnapshot($sessionId, ['slots' => $slots], new \DateTimeImmutable()));
+        $this->entityManager->flush();
+    }
+}
