@@ -5,6 +5,20 @@ Toutes les versions notables d'archilan.fr sont documentées dans ce fichier.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 projet adopte le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [1.3.4] - 2026-12-22
+
+### Sécurité
+
+- Symfony 8.1.15 : vague d'alertes du 16/12 (http-foundation, http-client, framework-bundle, validator, cache,
+  security, messenger...). Une partie seulement touche l'API (en-têtes de proxy de confiance, sessions, client HTTP),
+  les contraintes `Xml` et `Image` du validator ne sont pas utilisées.
+- `guzzlehttp/guzzle` 7.19.1 (en-tête de proxy pris pour le proxy HTTP en ligne de commande), `monolog` 3.14.0.
+- Front : `parse5` 8.1.1 forcé (déni de service, GHSA-wp8c-jm64-5g84), tiré seulement par jsdom dans les tests.
+
+### Déploiement
+
+- Images `api` et `frontend`, aucune migration.
+
 ## [1.3.3] - 2026-12-12
 
 ### Corrigé
