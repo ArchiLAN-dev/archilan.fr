@@ -5,7 +5,7 @@ Toutes les versions notables d'archilan.fr sont documentées dans ce fichier.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 projet adopte le [versionnage sémantique](https://semver.org/lang/fr/).
 
-## [1.3.4] - 2026-12-30
+## [1.3.4] - 2026-12-31
 
 ### Sécurité
 
@@ -14,7 +14,8 @@ projet adopte le [versionnage sémantique](https://semver.org/lang/fr/).
   les contraintes `Xml` et `Image` du validator ne sont pas utilisées.
 - `guzzlehttp/guzzle` 7.19.1 (en-tête de proxy pris pour le proxy HTTP en ligne de commande), `monolog` 3.14.0.
 - `egulias/email-validator` 4.0.7 (deux alertes hautes) et `spomky-labs/pki-framework` 1.7.0 (alerte moyenne).
-- Front : `parse5` 8.1.1 forcé (déni de service, GHSA-wp8c-jm64-5g84), tiré seulement par jsdom dans les tests.
+- Front : `parse5` 8.1.1 (GHSA-wp8c-jm64-5g84), `ws` 8.23.2 et 7.5.15 (GHSA-rx28-c24h-x234), `js-yaml` 4.3.3 et
+  3.15.3 (GHSA-2xrw-5p2q-h55j) forcés par overrides. Tous tirés par l'outillage (jsdom, eslint, jest, bundle-analyzer).
 
 ### Déploiement
 
