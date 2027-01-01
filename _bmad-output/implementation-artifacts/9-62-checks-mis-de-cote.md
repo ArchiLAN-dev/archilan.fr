@@ -1,6 +1,6 @@
 # Story 9.62: mettre des checks de côté
 
-**Status:** review
+**Status:** done
 **Epic:** 9 - Sessions Archipelago (suivi des checks)
 **Date:** 2026-12-21
 **Origine :** proposition d'un membre sur le Discord, le 2026-12-15. Phase 1 seulement, la phase 2 est décrite en
@@ -29,8 +29,8 @@ afin que les autres voient que mes checks accessibles restants sont un choix, et
    l'API répond une erreur).
 2. **Affichage.** Dans chaque panneau (faisables, non faisables), les checks mis de côté sont sortis de la liste
    principale. Ils s'affichent dans une section repliée « Mis de côté (N) » en bas du panneau, en texte atténué et
-   barré. L'en-tête du panneau indique le nombre de checks à faire hors mis de côté, avec le total entre parenthèses
-   comme aujourd'hui.
+   barré. L'en-tête du panneau indique entre parenthèses le nombre de checks à faire hors mis de côté ; la section
+   repliée porte le sien (critère revu à la relecture du 2027-01-02, qui a gardé ce choix de l'implémentation).
 3. **Qui peut écrire.** Seul un joueur du slot peut mettre de côté ou reprendre : le propriétaire, ou un co-joueur
    au sens de `SlotsPlayedBy::plays()`. La règle est la même que pour les indices (`ownsSlot`), admin compris. Pour
    tout autre utilisateur, l'API répond 403, et le bouton n'est pas rendu quand la page est en lecture seule
@@ -102,7 +102,7 @@ afin que les autres voient que mes checks accessibles restants sont un choix, et
     `aria-label` explicite et un `title`, et il garde la même taille sur mobile (rangée `flex justify-between`).
   - [x] `check-panels.tsx` (`CheckListPanel`, L206-L275) : prop `setAsideIds: ReadonlySet<number>`. Les lignes mises
     de côté sortent de la liste et vont dans la section repliée (`<details>`). Le filtre texte s'applique aussi à
-    cette section. L'en-tête affiche le nombre à faire, puis le total.
+    cette section. L'en-tête affiche le nombre à faire (le total a été abandonné, voir AC 2).
   - [x] `personal-run-slot-detail-page.tsx` (page commune event et partie perso) : charger la liste au montage, la
     tenir dans un état local, passer `onToggleSetAside` seulement si `!readOnly` (même endroit que les handlers
     d'indice, L1059 et L1071). La page admin (`admin-slot-reachability-page.tsx`) affiche la section en lecture
@@ -132,6 +132,22 @@ afin que les autres voient que mes checks accessibles restants sont un choix, et
     - la carte de la grille affiche « N mis de côté » seulement si N > 0 ;
     - un test vérifie que `isBK` ne change pas.
 - [x] Gates : `./scripts/gates.sh`.
+
+### Review Findings
+
+Relecture du 2027-01-02 (après livraison).
+
+- [x] [Review][Decision] En-tête sans le total (AC 2) : Jean garde l'affichage actuel, le critère est revu
+- [x] [Review][Patch] Deux écritures simultanées du même check (double clic, deux co-joueurs) finissaient en violation
+  d'unicité et en 500 : insertion `ON CONFLICT DO NOTHING` [api/src/Sessions/Infrastructure/Doctrine/DoctrineSetAsideCheckRepository.php]
+- [x] [Review][Patch] Un refus annulait toute la liste, y compris la bascule d'un autre check faite entre-temps ; un
+  double clic pouvait arriver au serveur dans le désordre ; une lecture en cours écrasait l'écriture optimiste :
+  annulation limitée au check, clic ignoré pendant la requête, `cancelQueries` [frontend/src/features/reachability/use-set-aside-checks.ts]
+- [x] [Review][Patch] Un nettoyage en échec faisait répondre 500 au bridge pour un envoi déjà enregistré
+  [api/src/Sessions/Application/Service/ReachablePushRecorder.php]
+- [x] [Review][Defer] Aucune limite au nombre de lignes par slot, ni contrôle que l'emplacement existe - deferred
+- [x] [Review][Defer] Le compteur de la grille compte un check fait jusqu'au prochain envoi du suivi - deferred
+- [x] [Review][Defer] Octet NUL dans le nom ou numéro de slot hors `INT` : 500 au lieu de 422 (admin seulement pour le second) - deferred
 
 ## Dev Notes
 

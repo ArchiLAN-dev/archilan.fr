@@ -263,6 +263,26 @@ final class SetAsideCheckTest extends FunctionalTestCase
         );
     }
 
+    /**
+     * Story 9.62 review: two requests setting the same check aside at once both find nothing; the second write is a
+     * no-op, not a unique violation and a 500.
+     */
+    public function testASecondWriteOfTheSameCheckIsANoOp(): void
+    {
+        $repository = self::getContainer()->get(SetAsideCheckRepositoryInterface::class);
+        self::assertInstanceOf(SetAsideCheckRepositoryInterface::class, $repository);
+        $now = new \DateTimeImmutable();
+
+        $repository->save(SetAsideCheck::create('s-twice', 1, 7, 'Cave', 'user-1', $now));
+        $repository->save(SetAsideCheck::create('s-twice', 1, 7, 'Cave (again)', 'user-2', $now));
+
+        self::assertTrue($this->entityManager->isOpen());
+        $this->entityManager->clear();
+        $checks = $repository->findBySlot('s-twice', 1);
+        self::assertCount(1, $checks);
+        self::assertSame('user-1', $checks[0]->getSetAsideBy());
+    }
+
     private function url(Session $session, int $slotIndex, int $locationId): string
     {
         return sprintf('/api/v1/sessions/%s/slots/%d/set-aside-checks/%d', $session->getId(), $slotIndex, $locationId);

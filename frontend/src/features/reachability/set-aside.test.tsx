@@ -10,6 +10,7 @@ import { CheckListPanel } from "./check-panels";
 import { CheckRow } from "./check-row";
 import { fetchSetAsideChecks, fetchSetAsideCounts, setCheckAside } from "./set-aside-api";
 import type { CheckEntry } from "./types";
+import { withCheckAside, withoutCheck } from "./use-set-aside-checks";
 
 const BASE = TEST_API_BASE_URL;
 const noop = () => Promise.resolve();
@@ -72,6 +73,21 @@ describe("checks set aside (story 9.62)", () => {
 
     expect(html).toContain("(3)");
     expect(html).not.toContain("<details");
+  });
+});
+
+describe("the optimistic list (story 9.62 review)", () => {
+  const cave = { locationId: 1, locationName: "Cave", origin: "player" as const };
+  const pit = { locationId: 2, locationName: "Pit", origin: "excluded" as const };
+
+  test("undoing a refused set-aside removes only that check", () => {
+    // Cave set aside, then Pit (accepted) meanwhile, then Cave refused: Pit stays.
+    expect(withoutCheck([cave, pit], 1)).toEqual([pit]);
+  });
+
+  test("undoing a refused resume puts the check back once, with its origin", () => {
+    expect(withCheckAside([cave], pit)).toEqual([cave, pit]);
+    expect(withCheckAside([cave, pit], pit)).toEqual([cave, pit]);
   });
 });
 

@@ -30,7 +30,18 @@ final readonly class ReachablePushRecorder
     public function record(string $sessionId, int $slotIndex, array $reachability, array $publicView): void
     {
         $this->publicSnapshots->record($sessionId, $slotIndex, $publicView);
-        $this->pruneSetAside->prune($sessionId, $slotIndex, $reachability);
+
+        // The set-aside upkeep never costs the push its snapshot (story 9.62 review): a pruning that fails is caught
+        // up on the next push, and the bridge must not get a 500 for a push already recorded.
+        try {
+            $this->pruneSetAside->prune($sessionId, $slotIndex, $reachability);
+        } catch (\Throwable $e) {
+            $this->logger->warning('sessions.set_aside.prune_failed', [
+                'sessionId' => $sessionId,
+                'slotIndex' => $slotIndex,
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         // A set-aside nicety, last: it never costs the snapshot nor the pruning.
         try {

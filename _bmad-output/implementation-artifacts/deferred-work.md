@@ -109,3 +109,12 @@ de la campagne, ou purement cosmétiques ; aucun n'empêche un pack de se charge
   emplacements vides chez Alice accuse Alice, même si Alice n'est pas le joueur 2 (règles d'objets croisées entre
   mondes). Cas rare ; recouper demanderait de fiabiliser le numéro Archipelago de chaque slot (ordre des YAML dans
   Generate.py). À reprendre si un cas réel se présente.
+
+## Deferred from: code review of 9-62-checks-mis-de-cote.md (2027-01-02)
+
+- **Lignes sans limite** : un joueur du slot peut mettre de côté n'importe quel `locationId`, avec n'importe quel nom,
+  sans plafond par slot ; le nettoyage relit toutes les lignes du slot à chaque envoi du suivi.
+- **Compteur de la grille** : il compte toutes les lignes ; un check fait reste compté jusqu'au prochain envoi du
+  suivi qui le nettoie (la page du slot, elle, croise avec les listes en direct).
+- **500 au lieu de 422** : un octet NUL au milieu du nom (refusé par Postgres), ou un numéro de slot au-delà de
+  2^31-1 envoyé par un admin.
