@@ -1,7 +1,7 @@
 # Patch PHP épinglé (et non le tag flottant 8.5) : PHP2Shell, CVE-2026-109618 / CVE-2026-109619,
 # corrigées en 8.5.12. Le tag 8.5-cli-alpine servait encore 8.5.11 le jour du correctif.
 # 8.5.14 (2026-12-31) : aligne sur l'image web (FrankenPHP 1.14.3).
-FROM php:8.5.14-cli-alpine
+FROM php:8.6.1-cli-alpine
 
 # Les paquets Alpine de l'image de base vieillissent avec le tag php auquel elle est épinglée.
 # `apk upgrade` récupère les correctifs de sécurité publiés depuis. Sans lui, le worker est resté
