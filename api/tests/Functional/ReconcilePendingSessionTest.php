@@ -171,6 +171,20 @@ final class ReconcilePendingSessionTest extends FunctionalTestCase
         $this->assertRunStatus($run->getId(), Run::STATUS_RESTARTING);
     }
 
+    /** Story 33.38 review: past its 5-minute threshold, a restart the orchestrateur never finishes is forced idle. */
+    public function testARestartStillStartingPastItsThresholdIsForcedIdle(): void
+    {
+        $session = $this->createRestartingSession(new \DateTimeImmutable('-6 minutes'));
+        $run = $this->linkRun($session->getId(), Run::STATUS_RESTARTING);
+        NullRunnerGateway::$nextSessionInfo = ['status' => 'starting', 'bridgePort' => null, 'apPort' => null];
+
+        $result = $this->reconciler()->reconcilePending($session->getId());
+
+        self::assertSame('forced_idle', $result['action'] ?? null);
+        $this->assertSessionStatus($session->getId(), Session::STATUS_IDLE);
+        $this->assertRunStatus($run->getId(), Run::STATUS_IDLE);
+    }
+
     public function testStuckRunningCrashRecoveredToIdle(): void
     {
         $session = $this->createRunningSession();
@@ -289,11 +303,11 @@ final class ReconcilePendingSessionTest extends FunctionalTestCase
         return $session;
     }
 
-    private function createRestartingSession(): Session
+    private function createRestartingSession(?\DateTimeImmutable $at = null): Session
     {
         $session = $this->createRunningSession();
-        $session->markIdle('sessions/abc/saves/save.apsave', false, new \DateTimeImmutable());
-        $session->markRestarting(new \DateTimeImmutable());
+        $session->markIdle('sessions/abc/saves/save.apsave', false, $at ?? new \DateTimeImmutable());
+        $session->markRestarting($at ?? new \DateTimeImmutable());
         $this->entityManager->flush();
 
         return $session;

@@ -1,6 +1,6 @@
 # Story 33.38: « Forcer la résolution » ne tue plus une partie qui démarre normalement
 
-**Status:** review
+**Status:** done
 **Epic:** 33 - Nettoyage et standards
 **Date:** 2027-01-01
 **Origine :** diagnostic des sessions « Lancement bloqué : aucun retour de l'orchestrateur » (Bugsink API-4, sessions
@@ -73,6 +73,24 @@ running` 8 à 35 secondes après le `launch`. Côté API pourtant, la session es
       = crash ; `running` = réconcilié ; inconnu = crash), fonctionnel de la route `reconcile`, jest du message et du
       délai du bouton.
 - [x] Gates : `./scripts/gates.sh`.
+
+### Review Findings
+
+Relecture du 2027-01-01 (trois relecteurs : aveugle, cas limites, critères d'acceptation), corrigée dans la PR de
+revue de la story.
+
+- [x] [Review][Decision] Le bouton apparaît à 2 minutes, l'API ne force rien avant le seuil de la session (10 min en
+      lancement, 5 en relance) : décision de Jean, garder 2 minutes et dire au joueur que la partie sera arrêtée
+      automatiquement si elle reste bloquée [frontend/src/features/personal-runs/force-reconcile-button.tsx]
+- [x] [Review][Patch] Un rafraîchissement en échec laissait le bouton désactivé pour toujours : `finally`, et un
+      message [frontend/src/features/personal-runs/force-reconcile-button.tsx]
+- [x] [Review][Patch] En `starting`, le run ne porte pas `lastActivityAt` : le délai part de `updatedAt`, et la clé
+      du composant suit désormais cette même valeur (nouveau délai à chaque changement)
+      [frontend/src/features/personal-runs/personal-run-detail-page.tsx]
+- [x] [Review][Patch] Test manquant : relance encore en démarrage au-delà de son seuil, `forced_idle`
+      [api/tests/Functional/ReconcilePendingSessionTest.php]
+- [x] [Review][Defer] `NullRunnerGateway::$nextSessionInfo` est une propriété statique modifiable - deferred,
+      pre-existing
 
 ## Dev Notes
 

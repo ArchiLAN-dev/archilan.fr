@@ -1018,7 +1018,7 @@ export function PersonalRunDetailPage({ params }: { params: Promise<{ runId: str
                   </p>
                   {run.sessionId !== null && (
                     <ForceReconcileButton
-                      key={`${run.sessionId}-${run.lastActivityAt ?? ""}`}
+                      key={`${run.sessionId}-${run.lastActivityAt ?? run.updatedAt}`}
                       onResolved={refreshRun}
                       sessionId={run.sessionId}
                       since={run.lastActivityAt ?? run.updatedAt}
@@ -1110,7 +1110,7 @@ export function PersonalRunDetailPage({ params }: { params: Promise<{ runId: str
                 </p>
                 {run.sessionId !== null && (
                   <ForceReconcileButton
-                    key={`${run.sessionId}-${run.lastActivityAt ?? ""}`}
+                    key={`${run.sessionId}-${run.lastActivityAt ?? run.updatedAt}`}
                     onResolved={refreshRun}
                     sessionId={run.sessionId}
                     since={run.lastActivityAt ?? run.updatedAt}
