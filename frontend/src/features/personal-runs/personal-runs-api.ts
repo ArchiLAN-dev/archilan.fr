@@ -151,6 +151,30 @@ export async function setRunRecapVisibility(runId: string, isPublic: boolean): P
   }
 }
 
+export type ForceReconcileOutcome =
+  | { kind: "resolved" }
+  | { kind: "still_starting" }
+  | { kind: "error"; message: string };
+
+/**
+ * "Bloqué ? Forcer la résolution" (story 17.14). `still_starting` when the orchestrateur is still starting the
+ * session within its threshold: nothing was forced (story 33.38).
+ */
+export async function forceReconcileSession(sessionId: string): Promise<ForceReconcileOutcome> {
+  try {
+    const res = await apiFetch(`${env.apiBaseUrl}/sessions/${sessionId}/reconcile`, { method: "POST" });
+    const payload: unknown = await res.json().catch(() => null);
+    if (!res.ok) {
+      return { kind: "error", message: errorMessageOf(payload) ?? "Impossible de débloquer la partie." };
+    }
+    const data = typeof payload === "object" && payload !== null && "data" in payload ? payload.data : null;
+    const action = typeof data === "object" && data !== null && hasStringProp(data, "action") ? data.action : null;
+    return action === "skipped" ? { kind: "still_starting" } : { kind: "resolved" };
+  } catch {
+    return { kind: "error", message: "Erreur réseau." };
+  }
+}
+
 /**
  * Put the run away in the caller's own list, or bring it back (story 16.21). Null on success, otherwise the
  * server's message to show.

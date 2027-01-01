@@ -615,6 +615,9 @@ final readonly class SessionLifecycleManager implements SessionReconcilerInterfa
 
                     return ['found' => true, 'from' => $from, 'action' => 'forced_running', 'to' => Session::STATUS_RUNNING];
                 }
+                if ($this->isStillStarting($session, $info)) {
+                    return ['found' => true, 'from' => $from, 'action' => 'skipped', 'to' => null];
+                }
                 $this->markRestartFailed($sessionId);
 
                 return ['found' => true, 'from' => $from, 'action' => 'forced_idle', 'to' => Session::STATUS_IDLE];
@@ -642,6 +645,9 @@ final readonly class SessionLifecycleManager implements SessionReconcilerInterfa
 
                     return ['found' => true, 'from' => $from, 'action' => 'reconciled', 'to' => Session::STATUS_RUNNING];
                 }
+                if ($this->isStillStarting($session, $info)) {
+                    return ['found' => true, 'from' => $from, 'action' => 'skipped', 'to' => null];
+                }
                 $this->recordCrash($sessionId, "Lancement bloqué : aucun retour de l'orchestrateur.");
 
                 return ['found' => true, 'from' => $from, 'action' => 'forced_failed', 'to' => Session::STATUS_FAILED];
@@ -666,6 +672,20 @@ final readonly class SessionLifecycleManager implements SessionReconcilerInterfa
             default:
                 return ['found' => true, 'from' => $from, 'action' => 'skipped', 'to' => null];
         }
+    }
+
+    /**
+     * Story 33.38: the orchestrateur reports "launching" then "starting" for the few seconds a normal start takes.
+     * A forced resolution in that window used to fail a session that was about to run; until the session passes
+     * its own threshold, nothing is forced. Past it, the watchdog still treats a start that never ends as stuck.
+     *
+     * @param array{status: string, bridgePort: int|null, apPort: int|null}|null $info
+     */
+    private function isStillStarting(Session $session, ?array $info): bool
+    {
+        return null !== $info
+            && in_array($info['status'], ['launching', 'starting'], true)
+            && !$session->isStale($this->clock->now());
     }
 
     /**

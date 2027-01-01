@@ -1,6 +1,6 @@
 # Story 33.38: « Forcer la résolution » ne tue plus une partie qui démarre normalement
 
-**Status:** ready-for-dev
+**Status:** review
 **Epic:** 33 - Nettoyage et standards
 **Date:** 2027-01-01
 **Origine :** diagnostic des sessions « Lancement bloqué : aucun retour de l'orchestrateur » (Bugsink API-4, sessions
@@ -62,17 +62,17 @@ running` 8 à 35 secondes après le `launch`. Côté API pourtant, la session es
 
 ## Tâches
 
-- [ ] API : `reconcilePending()`, cas `launching` et `restarting` : brancher l'état orchestrateur en cours de
+- [x] API : `reconcilePending()`, cas `launching` et `restarting` : brancher l'état orchestrateur en cours de
       démarrage sur `skipped` tant que `Session::isStale(now)` est faux (AC 1, 2).
-- [ ] Vérifier les valeurs d'état renvoyées par l'orchestrateur pendant un démarrage (`launching`, `starting` dans
+- [x] Vérifier les valeurs d'état renvoyées par l'orchestrateur pendant un démarrage (`launching`, `starting` dans
       `orchestrateur/internal/service/service.go` et `session.go`) et ce que `RunnerGateway::getSessionInfo()` en
       garde.
-- [ ] Front : message pour `action: "skipped"` ; bouton affiché après 2 minutes, à partir de la date d'entrée dans
+- [x] Front : message pour `action: "skipped"` ; bouton affiché après 2 minutes, à partir de la date d'entrée dans
       l'état exposée par l'API (ajouter le champ si la vue du run ne l'a pas déjà) (AC 3, 4).
-- [ ] Tests : unitaires de `reconcilePending` (orchestrateur `starting` avant le seuil = `skipped` ; après le seuil
+- [x] Tests : unitaires de `reconcilePending` (orchestrateur `starting` avant le seuil = `skipped` ; après le seuil
       = crash ; `running` = réconcilié ; inconnu = crash), fonctionnel de la route `reconcile`, jest du message et du
       délai du bouton.
-- [ ] Gates : `./scripts/gates.sh`.
+- [x] Gates : `./scripts/gates.sh`.
 
 ## Dev Notes
 
@@ -97,8 +97,29 @@ running` 8 à 35 secondes après le `launch`. Côté API pourtant, la session es
 
 ### Agent Model Used
 
+Claude Opus 5.5
+
 ### Debug Log References
+
+- Orchestrateur (`internal/db/session.go`, `internal/service/service.go`) : pendant un démarrage normal, l'état passe
+  par `launching` (ports réservés) puis `starting` (conteneur créé) avant `running`.
 
 ### Completion Notes List
 
+- `SessionLifecycleManager::isStillStarting()` : orchestrateur en `launching` ou `starting` et session sous son seuil
+  (`Session::isStale`) = `skipped`, dans les cas `launching` et `restarting` de `reconcilePending()`. Au-delà du
+  seuil, comportement inchangé (crash / idle), donc le watchdog garde le dernier mot.
+- Front : le bouton est sorti dans `ForceReconcileButton`, affiché 2 minutes après la dernière transition de la
+  session (`lastActivityAt` du run, qui est celui de la session ; repli sur `updatedAt`). Le délai est calculé dans
+  un effet, jamais au rendu. `action: "skipped"` affiche « La partie démarre encore, patiente quelques secondes. ».
+  L'appel passe par `forceReconcileSession()` dans `personal-runs-api.ts` au lieu d'un `apiFetch` dans la page.
+- Pas de migration ni de nouveau champ d'API : `lastActivityAt` est posé à chaque transition.
+
 ### File List
+
+- `api/src/Sessions/Application/Service/SessionLifecycleManager.php`
+- `api/tests/Functional/ReconcilePendingSessionTest.php`
+- `frontend/src/features/personal-runs/force-reconcile-button.tsx` (nouveau)
+- `frontend/src/features/personal-runs/force-reconcile-button.test.tsx` (nouveau)
+- `frontend/src/features/personal-runs/personal-runs-api.ts`
+- `frontend/src/features/personal-runs/personal-run-detail-page.tsx`
