@@ -20,7 +20,7 @@ final class AdminUserParticipationTest extends FunctionalTestCase
         $this->entityManager->persist(Membership::create(
             $target->getId(),
             new \DateTimeImmutable('2026-01-01T10:00:00+00:00'),
-            new \DateTimeImmutable('2027-01-01T10:00:00+00:00'),
+            new \DateTimeImmutable('+1 year'),
             'helloasso',
             'HA-1234',
             'Réglé sur place',
