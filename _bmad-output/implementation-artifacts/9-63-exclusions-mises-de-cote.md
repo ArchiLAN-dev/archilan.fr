@@ -1,0 +1,125 @@
+# Story 9.63: Les emplacements exclus à la génération sont mis de côté d'office
+
+**Status:** ready-for-dev
+**Epic:** 9 - Sessions et génération
+**Date:** 2027-01-01
+**Origine :** phase 2 de la story 9.62 (proposition d'un membre sur le Discord, 2026-12-15). La 9.62 laisse le
+joueur mettre de côté ses checks à la main ; celle-ci le fait d'office pour les emplacements que la génération a
+déjà exclus.
+
+## Story
+
+En tant que joueur,
+je veux que les emplacements exclus de ma génération (`exclude_locations` de mon YAML, y compris ses groupes)
+apparaissent d'emblée dans « Mis de côté »,
+afin de ne pas avoir à les retirer un par un alors que je les ai déjà écartés dans mon fichier.
+
+## Contexte
+
+- Un emplacement exclu ne reçoit que du remplissage : ni progression, ni objet utile. Le joueur qui l'a exclu ne
+  compte pas le faire, mais la page du slot et la grille le comptent comme un check à faire.
+- Le YAML part tel quel au générateur (story 9.61) et l'API ne l'interprète pas. Lire `exclude_locations` côté API ne
+  suffit pas : un joueur peut y mettre un **groupe** d'emplacements, qui ne se résout qu'avec l'apworld.
+- **Le suivi connaît déjà les exclusions.** `archipelago/reachable.py` reconstruit le monde du joueur (chemin exact :
+  tout le multiworld avec la seed du spoiler ; repli : le joueur seul) et applique `exclusion_rules(...,
+  options.exclude_locations.value)` dans les deux chemins (`build_exact_multiworld` L501, `build_multiworld` L733).
+  Chaque emplacement du joueur porte donc son `progress_type`, `LocationProgressType.EXCLUDED` compris, groupes
+  résolus.
+- **Le bridge relaie le résultat sans le filtrer** : `bridge/core/loops.py::_push_reachable_to_api` poste le dict
+  rendu par `reachable.py` tel quel sur `POST /api/v1/internal/sessions/{id}/slots/{slot}/reachable-push`. Un champ
+  de plus arrive donc à l'API sans toucher au bridge.
+- Conséquence : **deux dépôts seulement**, l'image archipelago (`ArchiLAN-dev/archilan-archipelago`) et ce dépôt.
+  Pas d'orchestrateur, pas de bridge, pas de changement du script de génération.
+
+## Critères d'acceptation
+
+1. **Export par le suivi (image archipelago).** Le résultat de `_SlotTracker.compute()` gagne un champ
+   `excluded_locations` : la liste `[{ "id": int, "name": str }]` des emplacements **du joueur** (adresse entière,
+   pas d'événement) dont `progress_type` vaut `EXCLUDED`, dans les deux chemins (exact et repli). Calculé une fois à
+   la construction du tracker (il ne dépend pas de l'état de la partie), renvoyé à chaque calcul. Liste vide si rien
+   n'est exclu. Le champ est toujours présent dans une image qui le connaît.
+2. **Ce qui compte comme exclu.** Tout emplacement `EXCLUDED` après génération, qu'il vienne du YAML du joueur ou
+   d'une règle du world (certains worlds excluent des emplacements selon leurs options). Dans les deux cas il ne
+   porte que du remplissage, la mise de côté a le même sens.
+3. **Mise de côté d'office (API), une seule fois par slot.** À la réception d'un push qui contient la clé
+   `excluded_locations`, si ce slot n'a encore jamais été amorcé, l'API crée une ligne `SetAsideCheck` pour chaque
+   emplacement exclu **pas encore fait** (absent de `reachable_checked` et `checked_unreachable`), puis note le slot
+   comme amorcé. Les pushes suivants ne recréent rien : un check exclu que le joueur a repris (« Reprendre ») reste
+   repris. Une liste vide amorce aussi le slot.
+4. **Image ancienne.** Un push **sans** la clé `excluded_locations` (session lancée avec une image d'avant cette
+   story) ne crée rien et n'amorce pas le slot : si la session est relancée plus tard sur une image récente, le
+   premier push complet fera l'amorçage.
+5. **Origine visible.** Une ligne créée d'office se distingue d'une ligne posée par un joueur : dans la section « Mis
+   de côté (N) », elle porte la mention « exclu à la génération ». Le bouton « Reprendre » marche pareil.
+6. **Aucun autre effet.** Le BK (`reachable_now`, `SlotBlockRule`), le Passeur, les compteurs de la grille (qui
+   comptent déjà les mis de côté de la 9.62) et l'élagage des checks faits (`PruneDoneSetAsideChecks`) ne changent
+   pas. Les runs hebdo restent hors périmètre (pas de `SessionSlot`).
+7. **Robustesse.** Une entrée mal formée (id non entier ou négatif, nom vide ou trop long) est ignorée sans faire
+   échouer le push ; l'amorçage ne doit jamais empêcher l'enregistrement du snapshot public ni l'élagage, et une
+   erreur d'amorçage se journalise en WARNING.
+
+## Tâches
+
+### Image archipelago (dépôt satellite, PR à part)
+
+- [ ] `reachable.py` : dans `_SlotTracker.__init__`, calculer la liste des emplacements `EXCLUDED` du joueur
+      (`mw.get_locations(player_id)`, adresse entière) ; l'ajouter au dict de `compute()` sous
+      `excluded_locations`, triée par nom (AC 1, 2).
+- [ ] Tests (`archipelago/tests/`) : un YAML avec `exclude_locations` par nom et par groupe, chemin repli et chemin
+      exact ; un YAML sans exclusion rend une liste vide. S'appuyer sur les bancs existants du suivi.
+- [ ] Bump de l'image (tag) et note de version du dépôt satellite.
+
+### API (ce dépôt)
+
+- [ ] Migration : `session_set_aside_check.set_aside_by` devient nullable et gagne une colonne `origin`
+      (`VARCHAR(16) NOT NULL DEFAULT 'player'`, valeurs `player` / `excluded`) ; nouvelle table
+      `session_set_aside_seed (session_id VARCHAR(64), slot_index INT, seeded_at TIMESTAMPTZ, PK (session_id,
+      slot_index))`. Nouvelle migration, ne pas retoucher `Version20261222100000` (AC 3, 5).
+- [ ] Domaine : `SetAsideCheck::createExcluded(sessionId, slotIndex, locationId, locationName, now)` (origine
+      `excluded`, pas d'auteur) à côté de `create()` ; getter `getOrigin()`. Entité `SetAsideSeed` + repository.
+- [ ] Application : commande `SeedExcludedSetAsideChecks::seed(sessionId, slotIndex, array $payload)` : clé absente
+      = rien ; slot déjà amorcé = rien ; sinon crée les lignes manquantes pour les exclus non faits, puis l'amorce
+      (une unité de travail). Entrées mal formées ignorées (AC 3, 4, 7).
+- [ ] `ReachablePushController` : appeler l'amorçage après `publicSnapshots->record` et avant
+      `pruneSetAside->prune`, dans un `try/catch` qui journalise en WARNING (AC 7). Attention AC-P4 : le contrôleur
+      appelle déjà deux services ; regrouper l'enregistrement, l'amorçage et l'élagage dans un service applicatif
+      unique si le validateur DDD l'exige.
+- [ ] `SetAsideChecksQuery::forSlot` renvoie aussi `origin` ; la route `GET .../set-aside-checks` l'expose.
+- [ ] Front : `set-aside-api.ts` lit `origin` (par défaut `player`) ; `CheckListPanel` affiche « exclu à la
+      génération » sur une ligne d'origine `excluded` dans la section repliée (AC 5).
+- [ ] Tests : unitaires de la commande (clé absente, déjà amorcé, exclus déjà faits, entrée mal formée, liste vide) ;
+      fonctionnel via `reachable-push` (amorçage puis reprise par le joueur, second push sans recréation) ; jest pour
+      la mention.
+- [ ] Gates : `./scripts/gates.sh`.
+
+## Dev Notes
+
+- Ordre de déploiement : **l'API d'abord** (elle ignore un champ absent, AC 4), l'image ensuite. Une session
+  existante garde l'image de son lancement : ses exclusions n'apparaîtront qu'après une relance sur la nouvelle image.
+- Un emplacement exclu et déjà fait n'est jamais créé (il serait aussitôt élagué par `PruneDoneSetAsideChecks`).
+- `SetAsideCheck::create()` garde ses règles (id positif, nom de 1 à 200 caractères après trim) : les réutiliser pour
+  `createExcluded()`, et rattraper la `DomainException` d'une entrée invalide dans la commande.
+- L'amorçage utilise l'horloge injectée (`ClockInterface`), pas `new \DateTimeImmutable()`.
+- Identifiants d'emplacement : BIGINT, `int|string` côté PHP comme dans la 9.62 (un id AP dépasse 2^31).
+- Lecture d'un push : le payload est déjà décodé dans le contrôleur (`$payload`), même forme que pour l'élagage.
+
+### Références
+
+- `archipelago/reachable.py` : `build_exact_multiworld` (L443-L519, exclusions L501), `build_multiworld`
+  (L653-L745, exclusions L733), `_SlotTracker.compute` (L859-L990).
+- `bridge/core/loops.py::_push_reachable_to_api` (relais tel quel).
+- `api/src/Sessions/Presentation/Controller/ReachablePushController.php` (L58-L60).
+- `api/src/Sessions/Domain/Entity/SetAsideCheck.php`, `api/src/Sessions/Application/Command/PruneDoneSetAsideChecks.php`,
+  `api/src/Sessions/Application/Query/SetAsideChecksQuery.php`, `api/migrations/Version20261222100000.php`.
+- `frontend/src/features/reachability/set-aside-api.ts`, `check-panels.tsx` (`CheckListPanel`).
+- Story 9.62 (`9-62-checks-mis-de-cote.md`), story 9.61 (YAML envoyé tel quel), mémoire « suivi exact ».
+
+## Dev Agent Record
+
+### Agent Model Used
+
+### Debug Log References
+
+### Completion Notes List
+
+### File List
