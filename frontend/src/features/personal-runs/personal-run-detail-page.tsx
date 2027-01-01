@@ -29,6 +29,7 @@ import { REALTIME_STALE_TIME } from "@/lib/query-client";
 import { useAuth } from "@/features/auth/auth-context";
 import { fetchPersonalRun, setRunArchivedForMe, setRunRecapVisibility, type PersonalRunResult } from "./personal-runs-api";
 import { IdleBanner } from "./idle-banner";
+import { ForceReconcileButton } from "./force-reconcile-button";
 import { PersonalRunStart } from "./personal-run-start";
 import { CoOwnerBadge, CoOwnerToggle } from "./run-co-owner";
 import { ReadinessSummary, ReadyBadge, ReadyToggle } from "./run-readiness";
@@ -592,27 +593,6 @@ export function PersonalRunDetailPage({ params }: { params: Promise<{ runId: str
     }
   }
 
-  // Garde-fou (story 17.14) : force la résolution d'une partie coincée dans une transition
-  // (redémarrage / démarrage bloqué). Le serveur la ramène à un état stable (idle / draft) ou la
-  // confirme active si elle tourne réellement, afin que le proprio ne reste jamais bloqué "en attente".
-  async function handleForceReconcile(sessionId: string) {
-    setActioning(true);
-    setActionError(null);
-    try {
-      const res = await apiFetch(`${env.apiBaseUrl}/sessions/${sessionId}/reconcile`, { method: "POST" });
-      if (!res.ok) {
-        const payload = (await res.json()) as { error?: { message?: string } };
-        setActionError(payload.error?.message ?? "Impossible de débloquer la partie.");
-        return;
-      }
-      await refreshRun();
-    } catch {
-      setActionError("Erreur réseau.");
-    } finally {
-      setActioning(false);
-    }
-  }
-
   // Same state machine as before the TanStack conversion: loading while auth or the query resolves,
   // then the query result maps 1:1 onto the not_found / error / ready kinds.
   const state: PageState =
@@ -1037,15 +1017,12 @@ export function PersonalRunDetailPage({ params }: { params: Promise<{ runId: str
                     La page se mettra à jour automatiquement.
                   </p>
                   {run.sessionId !== null && (
-                    <button
-                      className="mt-2 inline-flex items-center gap-2 rounded border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
-                      disabled={actioning}
-                      onClick={() => { if (run.sessionId) void handleForceReconcile(run.sessionId); }}
-                      type="button"
-                    >
-                      {actioning ? <Loader2 aria-hidden className="size-3.5 animate-spin" /> : <RotateCcw aria-hidden className="size-3.5" />}
-                      Bloqué ? Forcer la résolution
-                    </button>
+                    <ForceReconcileButton
+                      key={`${run.sessionId}-${run.lastActivityAt ?? ""}`}
+                      onResolved={refreshRun}
+                      sessionId={run.sessionId}
+                      since={run.lastActivityAt ?? run.updatedAt}
+                    />
                   )}
                 </div>
                 {run.isOwner && <div className="flex gap-2">
@@ -1132,15 +1109,12 @@ export function PersonalRunDetailPage({ params }: { params: Promise<{ runId: str
                   La page se mettra à jour automatiquement.
                 </p>
                 {run.sessionId !== null && (
-                  <button
-                    className="mt-2 inline-flex items-center gap-2 rounded border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
-                    disabled={actioning}
-                    onClick={() => { if (run.sessionId) void handleForceReconcile(run.sessionId); }}
-                    type="button"
-                  >
-                    {actioning ? <Loader2 aria-hidden className="size-3.5 animate-spin" /> : <RotateCcw aria-hidden className="size-3.5" />}
-                    Bloqué ? Forcer la résolution
-                  </button>
+                  <ForceReconcileButton
+                    key={`${run.sessionId}-${run.lastActivityAt ?? ""}`}
+                    onResolved={refreshRun}
+                    sessionId={run.sessionId}
+                    since={run.lastActivityAt ?? run.updatedAt}
+                  />
                 )}
               </div>
             )}

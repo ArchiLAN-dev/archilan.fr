@@ -109,6 +109,68 @@ final class ReconcilePendingSessionTest extends FunctionalTestCase
         $this->assertSessionStatus($session->getId(), Session::STATUS_FAILED);
     }
 
+    public function testALaunchTheOrchestrateurIsStillStartingIsLeftAlone(): void
+    {
+        // Story 33.38: four sessions were failed by "Forcer la résolution" 1 to 25 s after their launch, while
+        // the orchestrateur was a few seconds away from running them.
+        foreach (['launching', 'starting'] as $orchestrateurStatus) {
+            $session = $this->createSessionAt(Session::STATUS_LAUNCHING);
+            $run = $this->linkRun($session->getId(), Run::STATUS_STARTING);
+            NullRunnerGateway::$nextSessionInfo = ['status' => $orchestrateurStatus, 'bridgePort' => null, 'apPort' => null];
+
+            $result = $this->reconciler()->reconcilePending($session->getId());
+
+            self::assertSame('skipped', $result['action'] ?? null, $orchestrateurStatus);
+            $this->assertSessionStatus($session->getId(), Session::STATUS_LAUNCHING);
+            $this->assertRunStatus($run->getId(), Run::STATUS_STARTING);
+        }
+    }
+
+    public function testALaunchStillStartingPastItsThresholdIsFailed(): void
+    {
+        $session = $this->createSessionAt(Session::STATUS_LAUNCHING, new \DateTimeImmutable('-11 minutes'));
+        NullRunnerGateway::$nextSessionInfo = ['status' => 'starting', 'bridgePort' => null, 'apPort' => null];
+
+        $result = $this->reconciler()->reconcilePending($session->getId());
+
+        self::assertSame('forced_failed', $result['action'] ?? null);
+        $this->assertSessionStatus($session->getId(), Session::STATUS_FAILED);
+    }
+
+    public function testALaunchTheOrchestrateurDoesNotKnowIsFailed(): void
+    {
+        $session = $this->createSessionAt(Session::STATUS_LAUNCHING);
+
+        $result = $this->reconciler()->reconcilePending($session->getId());
+
+        self::assertSame('forced_failed', $result['action'] ?? null);
+        $this->assertSessionStatus($session->getId(), Session::STATUS_FAILED);
+    }
+
+    public function testALaunchTheOrchestrateurRunsIsReconciledToRunning(): void
+    {
+        $session = $this->createSessionAt(Session::STATUS_LAUNCHING);
+        NullRunnerGateway::$nextSessionInfo = ['status' => 'running', 'bridgePort' => 25030, 'apPort' => 35030];
+
+        $result = $this->reconciler()->reconcilePending($session->getId());
+
+        self::assertSame('reconciled', $result['action'] ?? null);
+        $this->assertSessionStatus($session->getId(), Session::STATUS_RUNNING);
+    }
+
+    public function testARestartTheOrchestrateurIsStillStartingIsLeftAlone(): void
+    {
+        $session = $this->createRestartingSession();
+        $run = $this->linkRun($session->getId(), Run::STATUS_RESTARTING);
+        NullRunnerGateway::$nextSessionInfo = ['status' => 'starting', 'bridgePort' => null, 'apPort' => null];
+
+        $result = $this->reconciler()->reconcilePending($session->getId());
+
+        self::assertSame('skipped', $result['action'] ?? null);
+        $this->assertSessionStatus($session->getId(), Session::STATUS_RESTARTING);
+        $this->assertRunStatus($run->getId(), Run::STATUS_RESTARTING);
+    }
+
     public function testStuckRunningCrashRecoveredToIdle(): void
     {
         $session = $this->createRunningSession();
@@ -137,6 +199,23 @@ final class ReconcilePendingSessionTest extends FunctionalTestCase
         self::assertIsArray($data);
         self::assertSame('forced_idle', $data['action']);
         $this->assertSessionStatus($session->getId(), Session::STATUS_IDLE);
+    }
+
+    public function testForceResolveDuringANormalStartAnswersSkipped(): void
+    {
+        $owner = $this->createUser('owner@example.org');
+        $session = $this->createSessionAt(Session::STATUS_LAUNCHING);
+        $this->linkRun($session->getId(), Run::STATUS_STARTING, $owner->getId());
+        NullRunnerGateway::$nextSessionInfo = ['status' => 'starting', 'bridgePort' => null, 'apPort' => null];
+
+        $this->loginAs($owner);
+        $this->client->jsonRequest('POST', '/api/v1/sessions/'.$session->getId().'/reconcile');
+
+        self::assertResponseStatusCodeSame(200);
+        $data = $this->decodedJsonResponse()['data'] ?? null;
+        self::assertIsArray($data);
+        self::assertSame('skipped', $data['action']);
+        $this->assertSessionStatus($session->getId(), Session::STATUS_LAUNCHING);
     }
 
     public function testNonOwnerCannotForceResolve(): void
@@ -174,9 +253,9 @@ final class ReconcilePendingSessionTest extends FunctionalTestCase
         return $service;
     }
 
-    private function createSessionAt(string $targetStatus): Session
+    private function createSessionAt(string $targetStatus, ?\DateTimeImmutable $at = null): Session
     {
-        $now = new \DateTimeImmutable();
+        $now = $at ?? new \DateTimeImmutable();
         $session = Session::create(bin2hex(random_bytes(16)), 'evt-001', $now);
         $this->entityManager->persist($session);
         $this->entityManager->flush();
