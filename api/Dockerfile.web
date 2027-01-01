@@ -8,7 +8,9 @@
 # 1.13.4 (2026-10-28) : go-jose/v4 4.1.6 dans le binaire, CVE-2026-116587 (HIGH) bloquait la publication.
 # 1.13.5 (2026-11-09) : golang.org/x/net 0.62.0 dans le binaire, CVE-2026-78661 (HIGH) bloquait la publication ;
 # release de securite FrankenPHP (17 avis, Caddy 2.11.9).
-FROM dunglas/frankenphp:1.13.5-php8.5.12-alpine
+# 1.14.3 (2026-12-31) : golang.org/x/net 0.62.0 (CVE-2026-97044) et stdlib Go 1.27.4 dans le binaire de la
+# 1.13.5 bloquaient la publication de la v1.3.4 ; PHP 8.5.14, aligne sur le worker.
+FROM dunglas/frankenphp:1.14.3-php8.5.14-alpine
 
 # Les paquets Alpine de l'image de base vieillissent avec le tag FrankenPHP auquel elle est
 # épinglée. `apk upgrade` récupère les correctifs de sécurité publiés depuis.
@@ -20,7 +22,7 @@ FROM dunglas/frankenphp:1.13.5-php8.5.12-alpine
 # jusqu'à ce que le gate Trivy empêche la publication de la v0.16.1. Quand une CVE corrigée
 # apparaît sans changement de code, forcer la reconstruction en touchant cette ligne (purger le
 # scope de cache buildx ne suffit pas, les runs main/develop le réalimentent aussitôt).
-RUN apk upgrade --no-cache  # rebuild 2026-12-08 : CVE-2026-119373/119374/119379 (sqlite-libs 3.54.1)
+RUN apk upgrade --no-cache  # rebuild 2026-12-31 : CVE-2026-124747/38754 (busybox), CVE-2026-119586/154739/154740 (sqlite-libs)
 
 RUN echo "upload_max_filesize = 200M" > /usr/local/etc/php/conf.d/uploads.ini \
     && echo "post_max_size = 200M" >> /usr/local/etc/php/conf.d/uploads.ini

@@ -5,6 +5,18 @@ Toutes les versions notables d'archilan.fr sont documentées dans ce fichier.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 projet adopte le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [1.3.5] - 2026-12-31
+
+### Sécurité
+
+- Images de l'API : FrankenPHP 1.14.3 (binaire avec golang.org/x/net 0.65 et une stdlib Go corrigée, CVE-2026-97044)
+  et PHP 8.5.14 pour le web comme pour le worker ; paquets Alpine à jour (busybox, sqlite-libs). Trivy bloquait la
+  publication des images de la 1.3.4.
+
+### Déploiement
+
+- Images `api` (web et worker), aucune migration. Les images de la 1.3.4 n'ont pas été publiées : déployer la 1.3.5.
+
 ## [1.3.4] - 2026-12-31
 
 ### Sécurité
