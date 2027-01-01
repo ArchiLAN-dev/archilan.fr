@@ -1,6 +1,6 @@
 # Story 33.36: Un FillError imputable à un seul slot est une erreur de joueur
 
-**Status:** review
+**Status:** done
 **Epic:** 33 - Nettoyage et standards
 **Date:** 2027-01-01
 **Origine :** passe Bugsink du 2027-01-01, problème API-4 (`session.crash.failed`), événement du 2026-12-27
@@ -80,6 +80,22 @@ Formats Archipelago, à connaître :
 - [x] Test du niveau de log (AC 4) : un crash avec ce `FillError` attribué journalise en WARNING (suivre les tests
       existants de la 33.35 sur `session.crash.failed`).
 - [x] Gates : `./scripts/gates.sh --api`.
+
+### Review Findings
+
+Relecture du 2027-01-01 (trois relecteurs : aveugle, cas limites, critères d'acceptation), corrigée dans la PR de
+revue de la story.
+
+- [x] [Review][Patch] L'enregistrement de l'image est coupé à 1200 caractères : sur le cas réel, 24 des 147
+      emplacements vides seulement. Une liste coupée peut cacher un autre slot ; seule une liste complète (qui va
+      jusqu'à la section « Already placed ») compte désormais, lue d'abord dans la trace Python, entière
+      [api/src/Sessions/Application/Support/GenerationFailureParser.php]
+- [x] [Review][Patch] La section « Already placed » de Fill.py (Archipelago 0.6.8) était lue comme des emplacements
+      vides [api/src/Sessions/Application/Support/GenerationFailureParser.php]
+- [x] [Review][Patch] Le niveau WARNING ne vaut que pour un slot connu de la session (un nom de slot avec ses
+      propres parenthèses donnait un slot fantôme) [api/src/Sessions/Application/Service/SessionLifecycleManager.php]
+- [x] [Review][Defer] Le numéro `Player N` des objets n'est pas recoupé avec le slot des emplacements - deferred,
+      cas rare (règles d'objets croisées entre mondes), à reprendre sur un cas réel
 
 ## Dev Notes
 
