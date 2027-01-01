@@ -74,8 +74,8 @@ final class VerifyPrivateEventAccessTest extends FunctionalTestCase
             Event::STATUS_PUBLISHED,
             isPublic: false,
             passwordHash: password_hash('the-pass', PASSWORD_BCRYPT),
-            registrationOpensAt: new \DateTimeImmutable('2027-05-01T00:00:00+00:00'),
-            registrationClosesAt: new \DateTimeImmutable('2027-09-30T18:00:00+00:00'),
+            registrationOpensAt: new \DateTimeImmutable('+20 months'),
+            registrationClosesAt: new \DateTimeImmutable('+23 months'),
         );
 
         $this->client->jsonRequest('POST', sprintf('/api/v1/events/%s/verify-private-access', $event->getId()), ['password' => 'wrong']);
@@ -103,8 +103,8 @@ final class VerifyPrivateEventAccessTest extends FunctionalTestCase
             Event::STATUS_PUBLISHED,
             isPublic: false,
             passwordHash: password_hash('the-pass', PASSWORD_BCRYPT),
-            registrationOpensAt: new \DateTimeImmutable('2027-05-01T00:00:00+00:00'),
-            registrationClosesAt: new \DateTimeImmutable('2027-09-30T18:00:00+00:00'),
+            registrationOpensAt: new \DateTimeImmutable('+20 months'),
+            registrationClosesAt: new \DateTimeImmutable('+23 months'),
         );
 
         $this->client->jsonRequest('POST', sprintf('/api/v1/events/%s/verify-private-access', $event->getId()), ['password' => 'the-pass']);
@@ -215,14 +215,14 @@ final class VerifyPrivateEventAccessTest extends FunctionalTestCase
         string $status,
         bool $isPublic,
         ?string $passwordHash,
-        \DateTimeImmutable $registrationOpensAt = new \DateTimeImmutable('2026-01-01T00:00:00+00:00'),
-        \DateTimeImmutable $registrationClosesAt = new \DateTimeImmutable('2027-01-01T00:00:00+00:00'),
+        \DateTimeImmutable $registrationOpensAt = new \DateTimeImmutable('-1 year'),
+        \DateTimeImmutable $registrationClosesAt = new \DateTimeImmutable('+1 year'),
     ): Event {
         $now = new \DateTimeImmutable('2026-05-01T10:00:00+00:00');
         $event = $this->createEvent(
             'Autumn Sync 2027',
-            new \DateTimeImmutable('2027-10-01T10:00:00+00:00'),
-            new \DateTimeImmutable('2027-10-01T22:00:00+00:00'),
+            new \DateTimeImmutable('+2 years'),
+            new \DateTimeImmutable('+2 years +12 hours'),
             capacity: 48,
             isPublic: $isPublic,
             registrationOpensAt: $registrationOpensAt,
