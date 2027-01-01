@@ -274,8 +274,9 @@ final class NullRunnerGateway implements RunnerGatewayInterface
     {
     }
 
-    public function relaunchFromSave(string $sessionId): void
+    public function relaunchFromSave(string $sessionId): bool
     {
+        return true;
     }
 
     public function getSessionInfo(string $sessionId): ?array

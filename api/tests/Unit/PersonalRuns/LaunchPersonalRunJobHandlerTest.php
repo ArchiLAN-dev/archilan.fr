@@ -28,13 +28,14 @@ use Symfony\Component\Clock\MockClock;
 
 final class LaunchPersonalRunJobHandlerTest extends TestCase
 {
-    public function testPersonalRunNotFoundLogsErrorAndReturns(): void
+    public function testPersonalRunNotFoundLogsAWarningAndReturns(): void
     {
         $runs = self::createStub(RunRepositoryInterface::class);
         $runs->method('findById')->willReturn(null);
 
         $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects(self::once())->method('error')
+        $logger->expects(self::never())->method('error');
+        $logger->expects(self::once())->method('warning')
             ->with('personal_run.launch.not_found', self::arrayHasKey('runId'));
 
         $this->makeHandler(runs: $runs, logger: $logger)(new LaunchPersonalRunJob('run-missing'));

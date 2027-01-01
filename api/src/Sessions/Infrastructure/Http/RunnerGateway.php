@@ -16,6 +16,7 @@ use Archilan\OrchestratorClient\Apworlds\Response\TemplateOption;
 use Archilan\OrchestratorClient\Apworlds\Response\TextTemplateOption;
 use Archilan\OrchestratorClient\Apworlds\Response\ToggleTemplateOption;
 use Archilan\OrchestratorClient\Apworlds\Response\WeightsTemplateOption;
+use Archilan\OrchestratorClient\Exception\ConflictException;
 use Archilan\OrchestratorClient\Exception\RequiredFileExpiredException;
 use Archilan\OrchestratorClient\OrchestratorClient;
 use Archilan\OrchestratorClient\RequiredFiles\Response\DeclaredFile;
@@ -30,10 +31,23 @@ use Symfony\Component\Yaml\Yaml;
 
 final readonly class RunnerGateway implements RunnerGatewayInterface
 {
+    /** The orchestrateur's 409 code when a relaunch of the session is already running (story 33.35). */
+    private const string RELAUNCH_ALREADY_IN_PROGRESS = 'already_in_progress';
+
+    private OrchestratorClient $readClient;
+
+    /**
+     * @param OrchestratorClient|null $readClient story 33.35: a client with a short timeout, for the best-effort reads
+     *                                            a page waits on and that already have a fallback (preflight verdicts,
+     *                                            runtime). A slow orchestrateur then costs a few seconds instead of
+     *                                            PHP's 30 s limit and a 500. Defaults to the main client.
+     */
     public function __construct(
         private OrchestratorClient $client,
         private LoggerInterface $logger,
+        ?OrchestratorClient $readClient = null,
     ) {
+        $this->readClient = $readClient ?? $client;
     }
 
     public function preflight(string $sessionId, array $slots): array
@@ -277,7 +291,7 @@ final readonly class RunnerGateway implements RunnerGatewayInterface
     {
         try {
             $verdicts = [];
-            foreach ($this->client->apworlds()->list() as $entry) {
+            foreach ($this->readClient->apworlds()->list() as $entry) {
                 // Apworlds uploaded before the preflight existed have no verdict: surface
                 // them with an empty status so the backfill can find them (never blocking).
                 $verdicts[$entry->hash] = null !== $entry->preflight
@@ -337,7 +351,7 @@ final readonly class RunnerGateway implements RunnerGatewayInterface
     public function fetchRuntime(): ?array
     {
         try {
-            $runtime = $this->client->runtime()->get();
+            $runtime = $this->readClient->runtime()->get();
 
             return ['apImage' => $runtime->apImage, 'apImageId' => $runtime->apImageId];
         } catch (\Throwable $e) {
@@ -537,9 +551,19 @@ final readonly class RunnerGateway implements RunnerGatewayInterface
         $this->client->sessions()->restart($sessionId);
     }
 
-    public function relaunchFromSave(string $sessionId): void
+    public function relaunchFromSave(string $sessionId): bool
     {
-        $this->client->sessions()->relaunchFromSave($sessionId);
+        try {
+            $this->client->sessions()->relaunchFromSave($sessionId);
+        } catch (ConflictException $e) {
+            if (self::RELAUNCH_ALREADY_IN_PROGRESS === $e->errorCode) {
+                return false;
+            }
+
+            throw $e;
+        }
+
+        return true;
     }
 
     public function getSessionInfo(string $sessionId): ?array

@@ -7,6 +7,7 @@ namespace App\Communications\Application\Service;
 use App\Communications\Application\Email\ArchilanEmail;
 use App\Shared\Application\Support\EmailMask;
 use Psr\Log\LoggerInterface;
+use Psr\Log\LogLevel;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
 use Symfony\Component\Mailer\MailerInterface;
@@ -63,7 +64,10 @@ final readonly class ArchilanMailer
                     continue;
                 }
 
-                $this->logger->error('archilan_mailer.send_failed', [
+                // Story 33.35: an address that cannot receive mail (a typo at sign-up, a domain without mail) is the
+                // member's to fix, not ours - it stays out of the error tracker. Any other final refusal (spam
+                // filter, policy, size) may well be ours, and stays an error.
+                $this->logger->log(self::isRecipientRejected($e) ? LogLevel::WARNING : LogLevel::ERROR, 'archilan_mailer.send_failed', [
                     'recipient' => EmailMask::mask($email->to()),
                     'subject' => $email->subject(),
                     'error' => $e->getMessage(),
@@ -72,6 +76,17 @@ final readonly class ArchilanMailer
                 return false;
             }
         }
+    }
+
+    /**
+     * A permanent refusal of the recipient's address itself: a 5xx reply carrying an RFC 3463 addressing status
+     * (`5.1.x`: unknown mailbox, unknown domain, domain refusing all mail as with a null MX `5.1.10`).
+     */
+    private static function isRecipientRejected(\Throwable $e): bool
+    {
+        return $e instanceof UnexpectedResponseException
+            && $e->getCode() >= 500 && $e->getCode() < 600
+            && 1 === preg_match('/\b5\.1\.\d{1,3}\b/', $e->getMessage());
     }
 
     /** An SMTP 4xx reply is a temporary refusal: worth another attempt. A 5xx or anything else is final. */

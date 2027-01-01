@@ -16,6 +16,25 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class ApworldVersionCheckerTest extends TestCase
 {
+    public function testDownloadAssetReturnsTheFile(): void
+    {
+        $checker = new ApworldVersionChecker(new MockHttpClient(new MockResponse('PK-apworld')), new NullLogger(), 'ghp_test_token');
+
+        self::assertSame('PK-apworld', $checker->downloadAsset('https://github.com/o/r/releases/download/v1/game.apworld'));
+    }
+
+    /** Story 33.35: an asset too big for a PHP worker stops with a message, before an OutOfMemoryError. */
+    public function testDownloadAssetRefusesAnOversizedFile(): void
+    {
+        $announced = (string) (ApworldVersionChecker::MAX_ASSET_BYTES + 1);
+        $response = new MockResponse('PK', ['response_headers' => ['content-length' => $announced]]);
+        $checker = new ApworldVersionChecker(new MockHttpClient($response), new NullLogger(), 'ghp_test_token');
+
+        $this->expectExceptionMessage('fichier trop lourd (plus de 80 Mo)');
+
+        $checker->downloadAsset('https://github.com/o/r/releases/download/v1/game.apworld');
+    }
+
     private function makeGame(?string $sourceUrl, ?string $deployedVersion = null): Game
     {
         $game = Game::create(

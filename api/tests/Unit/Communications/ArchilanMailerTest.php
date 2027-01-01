@@ -7,6 +7,8 @@ namespace App\Tests\Unit\Communications;
 use App\Communications\Application\Email\ArchilanEmail;
 use App\Communications\Application\Service\ArchilanMailer;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use Psr\Log\LogLevel;
 use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Mailer\Envelope;
@@ -59,6 +61,39 @@ final class ArchilanMailerTest extends TestCase
 
         self::assertFalse($this->archilanMailer($mailer)->send(new PlainTestEmail()));
         self::assertSame(1, $mailer->attempts);
+    }
+
+    /** Story 33.35: a domain refusing all mail (here the real `gmail.fr` reply) is the member's typo, a warning. */
+    public function testARecipientAddressRefusedForGoodIsAWarning(): void
+    {
+        $refusal = new UnexpectedResponseException('Expected response code "250/251/252" but got code "556", with message "556 5.1.10 <[email]>: Recipient address rejected: Domain gmail.fr does not accept mail (nullMX)".', 556);
+
+        self::assertSame([LogLevel::WARNING], $this->failureLevels($refusal));
+    }
+
+    public function testAnyOtherFinalRefusalStaysAnError(): void
+    {
+        // A spam filter answers 5xx too, with a 5.7.x status: that one may be about us.
+        $spam = new UnexpectedResponseException('Expected response code "250" but got code "550", with message "550 5.7.1 Message rejected as spam".', 550);
+
+        self::assertSame([LogLevel::ERROR], $this->failureLevels($spam));
+        self::assertSame([LogLevel::ERROR], $this->failureLevels(new \RuntimeException('boom')));
+    }
+
+    /** @return list<mixed> the level of each `archilan_mailer.send_failed` record */
+    private function failureLevels(\Throwable $failure): array
+    {
+        $levels = [];
+        $logger = self::createStub(LoggerInterface::class);
+        $logger->method('log')->willReturnCallback(static function (mixed $level, string|\Stringable $message) use (&$levels): void {
+            if ('archilan_mailer.send_failed' === (string) $message) {
+                $levels[] = $level;
+            }
+        });
+
+        new ArchilanMailer(new ScriptedMailer([$failure]), $logger, 'noreply@archilan.fr', $this->clock)->send(new PlainTestEmail());
+
+        return $levels;
     }
 
     private function archilanMailer(MailerInterface $mailer): ArchilanMailer

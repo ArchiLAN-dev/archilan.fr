@@ -64,6 +64,20 @@ final class RunnerGatewayImageTest extends TestCase
         self::assertNull($gateway->fetchRuntime());
     }
 
+    /** Story 33.35: the verdicts come from the short-timeout client, and its timeout falls back to no verdict. */
+    public function testTheVerdictsGiveUpOnASlowOrchestrateur(): void
+    {
+        // An empty chunk is how MockHttpClient plays an inactivity timeout.
+        $slow = new OrchestratorClient('http://runner', 'key', new MockHttpClient([new MockResponse(['', '']), new MockResponse(['', ''])]));
+        $mainNeverCalled = new MockHttpClient(static function (): MockResponse {
+            self::fail('the verdicts must not wait on the main client');
+        });
+        $gateway = new RunnerGateway(new OrchestratorClient('http://runner', 'key', $mainNeverCalled), new NullLogger(), $slow);
+
+        self::assertSame([], $gateway->fetchApworldPreflights());
+        self::assertNull($gateway->fetchRuntime());
+    }
+
     private function gateway(MockResponse $response): RunnerGateway
     {
         return new RunnerGateway(new OrchestratorClient('http://runner', 'key', new MockHttpClient([$response])), new NullLogger());

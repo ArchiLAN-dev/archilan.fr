@@ -74,6 +74,21 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
   return event;
 }
 
+const RSC_INVARIANT = /^Invariant: Expected RSC response, got text\/plain\./u;
+const UNKNOWN_SERVER_ACTION = /failed-to-find-server-action|Server Reference ID did not match/u;
+
+/**
+ * Story 33.35: a scanner posting a made-up Server Action id (`Next-Action: x`) makes Next.js throw "Expected RSC
+ * response" right after logging that it cannot find the action. Nothing of ours is broken. The same invariant
+ * without that trace is a real Next.js failure, and still reported.
+ */
+export function isUnknownServerActionProbe(event: ErrorEvent): boolean {
+  const invariant = (event.exception?.values ?? []).some((exception) => RSC_INVARIANT.test(exception.value ?? ""));
+  if (!invariant) return false;
+
+  return (event.breadcrumbs ?? []).some((breadcrumb) => UNKNOWN_SERVER_ACTION.test(breadcrumb.message ?? ""));
+}
+
 /** Null when no DSN is configured: the SDK is then not started at all. */
 export function errorReportingOptions(dsn: string, release: string, environment: string): ErrorReportingOptions | null {
   if (dsn.trim() === "") return null;
@@ -86,6 +101,6 @@ export function errorReportingOptions(dsn: string, release: string, environment:
     tracesSampleRate: 0,
     ignoreErrors: IGNORED_ERRORS,
     denyUrls: EXTENSION_URLS,
-    beforeSend: (event) => scrubEvent(event),
+    beforeSend: (event) => (isUnknownServerActionProbe(event) ? null : scrubEvent(event)),
   };
 }
