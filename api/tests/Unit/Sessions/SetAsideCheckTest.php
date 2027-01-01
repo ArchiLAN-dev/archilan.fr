@@ -16,6 +16,18 @@ final class SetAsideCheckTest extends TestCase
 
         self::assertSame('Shop Item 3', $check->getLocationName());
         self::assertSame(77, $check->getLocationId());
+        self::assertSame(SetAsideCheck::ORIGIN_PLAYER, $check->getOrigin());
+    }
+
+    public function testCreateExcludedKeepsTheSameRulesAndItsOrigin(): void
+    {
+        $check = SetAsideCheck::createExcluded('s-1', 2, 78, ' Pit ', new \DateTimeImmutable());
+
+        self::assertSame('Pit', $check->getLocationName());
+        self::assertSame(SetAsideCheck::ORIGIN_EXCLUDED, $check->getOrigin());
+
+        $this->expectException(\DomainException::class);
+        SetAsideCheck::createExcluded('s-1', 2, -1, 'Pit', new \DateTimeImmutable());
     }
 
     /**

@@ -21,7 +21,7 @@ final readonly class SetAsideChecksQuery
     }
 
     /**
-     * @return list<array{locationId: int, locationName: string}> sorted by name
+     * @return list<array{locationId: int, locationName: string, origin: string}> sorted by name; origin `player` or `excluded` (story 9.63)
      *
      * @throws NotFoundException  when the session is unknown
      * @throws ForbiddenException when the user may not read the slot
@@ -32,7 +32,7 @@ final readonly class SetAsideChecksQuery
 
         $rows = [];
         foreach ($this->checks->findBySlot($sessionId, $slotIndex) as $check) {
-            $rows[] = ['locationId' => $check->getLocationId(), 'locationName' => $check->getLocationName()];
+            $rows[] = ['locationId' => $check->getLocationId(), 'locationName' => $check->getLocationName(), 'origin' => $check->getOrigin()];
         }
 
         return $rows;

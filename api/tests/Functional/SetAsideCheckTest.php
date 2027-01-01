@@ -12,7 +12,7 @@ use App\Sessions\Domain\Entity\SlotCoPlayer;
 
 /**
  * Story 9.62: a player of a slot sets its checks aside; whoever reads the slot sees them; a check done after all
- * leaves the list.
+ * leaves the list. Story 9.63: the locations excluded at generation are set aside once by the site.
  */
 final class SetAsideCheckTest extends FunctionalTestCase
 {
@@ -24,7 +24,7 @@ final class SetAsideCheckTest extends FunctionalTestCase
 
         $this->client->jsonRequest('PUT', $this->url($session, 2, 77), ['locationName' => 'Shop Item 3']);
         self::assertResponseStatusCodeSame(204);
-        self::assertSame([['locationId' => 77, 'locationName' => 'Shop Item 3']], $this->listed($session, 2));
+        self::assertSame([['locationId' => 77, 'locationName' => 'Shop Item 3', 'origin' => 'player']], $this->listed($session, 2));
 
         $this->client->jsonRequest('DELETE', $this->url($session, 2, 77));
         self::assertResponseStatusCodeSame(204);
@@ -43,7 +43,7 @@ final class SetAsideCheckTest extends FunctionalTestCase
         $this->client->jsonRequest('DELETE', $this->url($session, 2, 999));
         self::assertResponseStatusCodeSame(204);
 
-        self::assertSame([['locationId' => 5, 'locationName' => 'Chest']], $this->listed($session, 2));
+        self::assertSame([['locationId' => 5, 'locationName' => 'Chest', 'origin' => 'player']], $this->listed($session, 2));
     }
 
     public function testALocationIdBeyond32BitsIsKept(): void
@@ -55,7 +55,7 @@ final class SetAsideCheckTest extends FunctionalTestCase
         $this->client->jsonRequest('PUT', $this->url($session, 2, 8_000_000_001), ['locationName' => 'Far away']);
         self::assertResponseStatusCodeSame(204);
 
-        self::assertSame([['locationId' => 8_000_000_001, 'locationName' => 'Far away']], $this->listed($session, 2));
+        self::assertSame([['locationId' => 8_000_000_001, 'locationName' => 'Far away', 'origin' => 'player']], $this->listed($session, 2));
     }
 
     public function testAnotherRegistrantReadsTheSlotButCannotWriteIt(): void
@@ -67,7 +67,7 @@ final class SetAsideCheckTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(204);
 
         $this->loginAs($bob);
-        self::assertSame([['locationId' => 5, 'locationName' => 'Chest']], $this->listed($session, 2));
+        self::assertSame([['locationId' => 5, 'locationName' => 'Chest', 'origin' => 'player']], $this->listed($session, 2));
 
         $this->client->jsonRequest('PUT', $this->url($session, 2, 6), ['locationName' => 'Other']);
         self::assertResponseStatusCodeSame(403);
@@ -183,7 +183,52 @@ final class SetAsideCheckTest extends FunctionalTestCase
         );
         self::assertResponseStatusCodeSame(200);
 
-        self::assertSame([['locationId' => 6, 'locationName' => 'Shop']], $this->listed($session, 2));
+        self::assertSame([['locationId' => 6, 'locationName' => 'Shop', 'origin' => 'player']], $this->listed($session, 2));
+    }
+
+    public function testTheExcludedLocationsAreSetAsideOnceOnTheFirstPush(): void
+    {
+        // Story 9.63: the tracker lists what the generation excluded, groups resolved; the site sets it aside once.
+        $session = $this->createSession('run-aside-seed');
+        [$alice] = $this->twoRegistrantsWithSlots($session, 'asideseed');
+        $this->loginAs($alice);
+        $this->client->jsonRequest('PUT', $this->url($session, 2, 12), ['locationName' => 'Cave']);
+
+        $this->pushReachability($session, [
+            'reachable_checked' => [['id' => 11, 'name' => 'Done Shrine']],
+            'excluded_locations' => [
+                ['id' => 11, 'name' => 'Done Shrine'],
+                ['id' => 12, 'name' => 'Cave'],
+                ['id' => 13, 'name' => 'Pit'],
+                ['id' => -1, 'name' => 'Broken'],
+            ],
+        ]);
+
+        // Done ones are skipped, a player's own row keeps its origin.
+        self::assertSame([
+            ['locationId' => 12, 'locationName' => 'Cave', 'origin' => 'player'],
+            ['locationId' => 13, 'locationName' => 'Pit', 'origin' => 'excluded'],
+        ], $this->listed($session, 2));
+
+        // Taken back by the player, it stays taken back on the next push.
+        $this->client->jsonRequest('DELETE', $this->url($session, 2, 13));
+        self::assertResponseStatusCodeSame(204);
+        $this->pushReachability($session, ['excluded_locations' => [['id' => 13, 'name' => 'Pit']]]);
+
+        self::assertSame([['locationId' => 12, 'locationName' => 'Cave', 'origin' => 'player']], $this->listed($session, 2));
+    }
+
+    public function testAPushFromAnOlderImageSeedsNothingAndLeavesTheSlotToSeed(): void
+    {
+        $session = $this->createSession('run-aside-old');
+        [$alice] = $this->twoRegistrantsWithSlots($session, 'asideold');
+        $this->loginAs($alice);
+
+        $this->pushReachability($session, ['reachable_unchecked' => [['id' => 13, 'name' => 'Pit']]]);
+        self::assertSame([], $this->listed($session, 2));
+
+        $this->pushReachability($session, ['excluded_locations' => [['id' => 13, 'name' => 'Pit']]]);
+        self::assertSame([['locationId' => 13, 'locationName' => 'Pit', 'origin' => 'excluded']], $this->listed($session, 2));
     }
 
     private function url(Session $session, int $slotIndex, int $locationId): string
@@ -200,6 +245,22 @@ final class SetAsideCheckTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(200);
 
         return $this->decodedJsonResponse()['checks'] ?? null;
+    }
+
+    /**
+     * @param array<string, mixed> $result
+     */
+    private function pushReachability(Session $session, array $result): void
+    {
+        $this->client->request(
+            'POST',
+            sprintf('/api/v1/internal/sessions/%s/slots/2/reachable-push', $session->getId()),
+            [],
+            [],
+            ['HTTP_X_INTERNAL_SECRET' => 'test-runner-secret', 'CONTENT_TYPE' => 'application/json'],
+            json_encode($result + ['counts' => ['reachable_now' => 0]], \JSON_THROW_ON_ERROR),
+        );
+        self::assertResponseStatusCodeSame(200);
     }
 
     private function createSession(string $id): Session

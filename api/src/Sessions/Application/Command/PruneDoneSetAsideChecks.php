@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Sessions\Application\Command;
 
+use App\Sessions\Application\Support\DoneLocationIds;
 use App\Sessions\Domain\Repository\SetAsideCheckRepositoryInterface;
 
 /**
@@ -24,7 +25,7 @@ final readonly class PruneDoneSetAsideChecks
      */
     public function prune(string $sessionId, int $slotIndex, array $reachability): void
     {
-        $done = self::doneLocationIds($reachability);
+        $done = DoneLocationIds::from($reachability);
         if ([] === $done) {
             return;
         }
@@ -34,29 +35,5 @@ final readonly class PruneDoneSetAsideChecks
                 $this->checks->remove($check);
             }
         }
-    }
-
-    /**
-     * @param array<mixed> $reachability
-     *
-     * @return array<int, true>
-     */
-    private static function doneLocationIds(array $reachability): array
-    {
-        $done = [];
-        foreach (['reachable_checked', 'checked_unreachable'] as $list) {
-            $entries = $reachability[$list] ?? null;
-            if (!\is_array($entries)) {
-                continue;
-            }
-            foreach ($entries as $entry) {
-                $id = \is_array($entry) ? ($entry['id'] ?? null) : null;
-                if (\is_int($id)) {
-                    $done[$id] = true;
-                }
-            }
-        }
-
-        return $done;
     }
 }

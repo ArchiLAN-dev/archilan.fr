@@ -202,6 +202,7 @@ export function CheckRow({
   hideSpoilers = false,
   pelleHint,
   setAside = false,
+  excludedAtGeneration = false,
   onToggleSetAside,
 }: {
   check: CheckEntry;
@@ -214,6 +215,8 @@ export function CheckRow({
   pelleHint?: PelleHintOffer<number>;
   /** Story 9.62: the player said they will not do this check. */
   setAside?: boolean;
+  /** Story 9.63: set aside by the site, the player's YAML excluded it from the generation. */
+  excludedAtGeneration?: boolean;
   onToggleSetAside?: (check: CheckEntry) => Promise<void>;
 }) {
   const isOwnItem = check.item?.slot === currentSlot;
@@ -223,8 +226,11 @@ export function CheckRow({
   return (
     <li className="grid gap-0.5 px-4 py-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className={`min-w-0 text-sm ${nameTone}`}>
-          {check.name}
+        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+          <span className={`text-sm ${nameTone}`}>{check.name}</span>
+          {setAside && excludedAtGeneration ? (
+            <span className="text-xs text-muted-foreground">exclu à la génération</span>
+          ) : null}
         </span>
         <span className="flex shrink-0 items-center gap-1.5">
           {onToggleSetAside ? (

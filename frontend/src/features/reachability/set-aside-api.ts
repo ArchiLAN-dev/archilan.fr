@@ -5,13 +5,20 @@ import { env } from "@/lib/env";
  * Story 9.62: the checks a player sets aside on their slot - seen in game, they only hold filler. Site-only: the
  * reachability lists, `reachable_now` and the BK badge never take them into account.
  */
-export type SetAsideCheck = { locationId: number; locationName: string };
+export type SetAsideCheck = {
+  locationId: number;
+  locationName: string;
+  /** Story 9.63: `excluded` when the site set it aside because the generation excluded it. */
+  origin: "player" | "excluded";
+};
+
+type SetAsideRow = { locationId: number; locationName: string; origin?: unknown };
 
 function slotUrl(sessionId: string, slotIndex: number | string): string {
   return `${env.apiBaseUrl}/sessions/${sessionId}/slots/${String(slotIndex)}/set-aside-checks`;
 }
 
-function isSetAsideList(v: unknown): v is { checks: SetAsideCheck[] } {
+function isSetAsideList(v: unknown): v is { checks: SetAsideRow[] } {
   if (typeof v !== "object" || v === null || !("checks" in v) || !Array.isArray(v.checks)) return false;
   return v.checks.every(
     (c: unknown) =>
@@ -27,7 +34,13 @@ export async function fetchSetAsideChecks(sessionId: string, slotIndex: number |
     const res = await apiFetch(slotUrl(sessionId, slotIndex));
     if (!res.ok) return [];
     const payload: unknown = await res.json();
-    return isSetAsideList(payload) ? payload.checks : [];
+    if (!isSetAsideList(payload)) return [];
+    // An API older than story 9.63 sends no origin: every row was a player's.
+    return payload.checks.map((c) => ({
+      locationId: c.locationId,
+      locationName: c.locationName,
+      origin: c.origin === "excluded" ? "excluded" : "player",
+    }));
   } catch {
     return [];
   }

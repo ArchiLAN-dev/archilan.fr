@@ -215,6 +215,7 @@ export function CheckListPanel({
   hideSpoilers = false,
   pelleHint,
   setAsideIds,
+  excludedIds,
   onToggleSetAside,
 }: {
   title: string;
@@ -229,6 +230,8 @@ export function CheckListPanel({
   pelleHint?: PelleHintOffer<number>;
   /** Story 9.62: the checks the player set aside; they leave the list for a folded section at the bottom. */
   setAsideIds?: ReadonlySet<number>;
+  /** Story 9.63: among them, the ones the generation excluded, set aside by the site. */
+  excludedIds?: ReadonlySet<number>;
   /** Only for a player of the slot: absent, the section is read-only. */
   onToggleSetAside?: (check: CheckEntry) => Promise<void>;
 }) {
@@ -291,7 +294,7 @@ export function CheckListPanel({
           ) : (
             <ul className="max-h-64 divide-y divide-border overflow-y-auto">
               {filteredAside.map((check) => (
-                <CheckRow check={check} currentSlot={currentSlot} hideSpoilers={hideSpoilers} key={check.id} onToggleSetAside={onToggleSetAside} setAside variant={variant} />
+                <CheckRow check={check} currentSlot={currentSlot} excludedAtGeneration={excludedIds?.has(check.id) ?? false} hideSpoilers={hideSpoilers} key={check.id} onToggleSetAside={onToggleSetAside} setAside variant={variant} />
               ))}
             </ul>
           )}
