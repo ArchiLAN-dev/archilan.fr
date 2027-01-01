@@ -88,6 +88,30 @@ ce cas garde son niveau ERROR.
 - [ ] Après déploiement : résoudre dans Bugsink API-3, API-5, API-12, API-13, API-14, API-15, API-16, FRONT-1
       (et API-4 / API-7 si plus aucune occurrence légitime n'y arrive)
 
+### Review Findings
+
+Relecture du 2027-01-02. La story reste en review tant que la tâche Bugsink d'après déploiement n'est pas faite.
+
+- [x] [Review][Patch] Un refus définitif sur un rôle Discord arrêtait la synchro de l'autre rôle, sans nouvel essai :
+  chaque rôle est traité à part [api/src/Identity/Application/Handler/SyncDiscordRoleMessageHandler.php]
+- [x] [Review][Patch] Le warning de refus ne portait pas le rôle (AC 4) [SyncDiscordRoleMessageHandler.php]
+- [x] [Review][Patch] Un jeton refusé (401) ou un rôle ou serveur inconnu (404 10011 / 10004) passait en warning : c'est
+  notre configuration, ils restent des erreurs ; seul le 404 Unknown Member (10007) est un refus côté membre
+  [api/src/Identity/Infrastructure/Http/DiscordBotClient.php]
+- [x] [Review][Patch] `5.1.7` / `5.1.8` (expéditeur) et un `5.1.x` dans une IP passaient en warning
+  [api/src/Communications/Application/Service/ArchilanMailer.php]
+- [x] [Review][Patch] Le test du client de lecture ne pouvait pas échouer (le `fail()` était avalé par le repli)
+  [api/tests/Unit/Sessions/RunnerGatewayImageTest.php]
+- [x] [Review][Patch] (Décision) Le client court servait aussi aux tâches de fond, qui lisaient « aucun apworld » après
+  8 s : elles repassent sur le client principal, seules les pages passent `forPage: true`
+  [api/src/Sessions/Application/Port/RunnerGatewayInterface.php]
+- [x] [Review][Patch] Un morceau de corps qui n'est pas une chaîne était jeté sans erreur (envoi tronqué)
+  [api/src/Shared/Infrastructure/Http/ChunkedRequestBodyHttpClient.php]
+- [x] [Review][Patch] Le refus « fichier trop lourd » remontait en erreur dans Bugsink (`github.download_failed`) :
+  `ApworldTooLargeException`, journalisée en warning [api/src/CatalogSync/Application/Service/ApworldVersionChecker.php]
+- [x] [Review][Defer] Marge du plafond de 80 Mo face à un worker de 128 Mo, et taille décompressée (gzip) non comptée - deferred
+- [x] [Review][Defer] Une sentinelle qui nomme un monde sans slot reste en erreur (AC 5 plus large que le code) - deferred
+
 ## Notes de dev
 
 - **Fichiers concernés :**

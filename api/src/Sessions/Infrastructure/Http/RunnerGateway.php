@@ -287,11 +287,11 @@ final readonly class RunnerGateway implements RunnerGatewayInterface
             : ['error' => 'template_failed'];
     }
 
-    public function fetchApworldPreflights(): array
+    public function fetchApworldPreflights(bool $forPage = false): array
     {
         try {
             $verdicts = [];
-            foreach ($this->readClient->apworlds()->list() as $entry) {
+            foreach (($forPage ? $this->readClient : $this->client)->apworlds()->list() as $entry) {
                 // Apworlds uploaded before the preflight existed have no verdict: surface
                 // them with an empty status so the backfill can find them (never blocking).
                 $verdicts[$entry->hash] = null !== $entry->preflight
@@ -348,10 +348,10 @@ final readonly class RunnerGateway implements RunnerGatewayInterface
         ];
     }
 
-    public function fetchRuntime(): ?array
+    public function fetchRuntime(bool $forPage = false): ?array
     {
         try {
-            $runtime = $this->readClient->runtime()->get();
+            $runtime = ($forPage ? $this->readClient : $this->client)->runtime()->get();
 
             return ['apImage' => $runtime->apImage, 'apImageId' => $runtime->apImageId];
         } catch (\Throwable $e) {

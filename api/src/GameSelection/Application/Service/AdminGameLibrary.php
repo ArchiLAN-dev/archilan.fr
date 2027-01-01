@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\GameSelection\Application\Service;
 
+use App\CatalogSync\Application\Exception\ApworldTooLargeException;
 use App\CatalogSync\Application\Service\ApworldVersionChecker;
 use App\GameSelection\Application\Command\SubmitApworldCandidate;
 use App\GameSelection\Application\Port\GameUsageCounterInterface;
@@ -206,7 +207,7 @@ final readonly class AdminGameLibrary
         // call for the whole page; on runner error the verdicts are simply absent (fail open).
         $items = $result['items'];
         if ([] !== array_filter($items, static fn (array $item): bool => is_string($item['apworldHash'] ?? null))) {
-            $verdicts = $this->runnerGateway->fetchApworldPreflights();
+            $verdicts = $this->runnerGateway->fetchApworldPreflights(forPage: true);
             foreach ($items as $i => $item) {
                 $hash = $item['apworldHash'] ?? null;
                 $verdict = is_string($hash) ? ($verdicts[$hash] ?? null) : null;
@@ -723,7 +724,7 @@ final readonly class AdminGameLibrary
     {
         $preflight = $this->preflightForGame($game);
         $ran = null !== $preflight && \in_array($preflight['status'], ['passed', 'failed'], true);
-        $runtime = $ran ? $this->runnerGateway->fetchRuntime() : null;
+        $runtime = $ran ? $this->runnerGateway->fetchRuntime(forPage: true) : null;
 
         return [
             'apworldPreflight' => $preflight,
@@ -744,7 +745,7 @@ final readonly class AdminGameLibrary
             return null;
         }
 
-        $verdict = $this->runnerGateway->fetchApworldPreflights()[$hash] ?? null;
+        $verdict = $this->runnerGateway->fetchApworldPreflights(forPage: true)[$hash] ?? null;
         if (null === $verdict || '' === $verdict['status']) {
             return null;
         }
@@ -1004,6 +1005,10 @@ final readonly class AdminGameLibrary
 
         try {
             $fileContents = $this->apworldVersionChecker->downloadAsset($resolvedDownloadUrl);
+        } catch (ApworldTooLargeException $e) {
+            $this->logger->warning('github.download_refused', ['gameId' => $gameId, 'url' => $resolvedDownloadUrl, 'message' => $e->getMessage()]);
+
+            return ['found' => true, 'errors' => ['github' => ['Échec du téléchargement de l\'asset : '.$e->getMessage()]]];
         } catch (\Throwable $e) {
             $this->logger->error('github.download_failed', ['gameId' => $gameId, 'url' => $resolvedDownloadUrl, 'message' => $e->getMessage()]);
 
@@ -1251,7 +1256,7 @@ final readonly class AdminGameLibrary
      */
     private function candidateTest(string $hash): array
     {
-        $verdict = $this->runnerGateway->fetchApworldPreflights()[$hash] ?? null;
+        $verdict = $this->runnerGateway->fetchApworldPreflights(forPage: true)[$hash] ?? null;
         $state = ApworldTestState::of($verdict);
 
         return [

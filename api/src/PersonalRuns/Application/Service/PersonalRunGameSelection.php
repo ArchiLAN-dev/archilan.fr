@@ -111,7 +111,7 @@ final readonly class PersonalRunGameSelection implements RunGameAssignmentInterf
         $held = array_column($existingSlots, 'gameId');
         // Story 38.16: the catalog says which games a save would refuse for a failed generation test (story 9.38
         // AC4), instead of letting the member pick one and meet « Sélection invalide ». Fails open, like the save.
-        $verdicts = $this->runnerGateway->fetchApworldPreflights();
+        $verdicts = $this->runnerGateway->fetchApworldPreflights(forPage: true);
         $availableGames = array_map(fn (Game $g): array => [
             'id' => $g->getId(),
             'name' => $g->getName(),
@@ -685,7 +685,7 @@ final readonly class PersonalRunGameSelection implements RunGameAssignmentInterf
             return [];
         }
 
-        $verdicts = $this->runnerGateway->fetchApworldPreflights();
+        $verdicts = $this->runnerGateway->fetchApworldPreflights(forPage: true);
         if ([] === $verdicts) {
             return [];
         }

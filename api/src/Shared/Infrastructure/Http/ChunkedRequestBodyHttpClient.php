@@ -44,8 +44,12 @@ final class ChunkedRequestBodyHttpClient implements HttpClientInterface
     private static function rechunk(iterable $body): \Generator
     {
         foreach ($body as $chunk) {
+            if ($chunk instanceof \Stringable) {
+                $chunk = (string) $chunk;
+            }
+            // Dropping it would send a truncated body without a word (story 33.35 review).
             if (!\is_string($chunk)) {
-                continue;
+                throw new \InvalidArgumentException(sprintf('A request body chunk must be a string, %s given.', get_debug_type($chunk)));
             }
             $length = \strlen($chunk);
             for ($offset = 0; $offset < $length; $offset += self::CHUNK_SIZE) {

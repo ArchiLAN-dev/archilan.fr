@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\CatalogSync\Application\Handler;
 
+use App\CatalogSync\Application\Exception\ApworldTooLargeException;
 use App\CatalogSync\Application\Message\SubmitAutoApworldUpdateJob;
 use App\CatalogSync\Application\Service\ApworldVersionChecker;
 use App\GameSelection\Application\Command\SubmitApworldCandidate;
@@ -43,7 +44,7 @@ final readonly class SubmitAutoApworldUpdateJobHandler
 
         try {
             $contents = $this->checker->downloadAsset($job->assetDownloadUrl);
-        } catch (HttpClientExceptionInterface $e) {
+        } catch (HttpClientExceptionInterface|ApworldTooLargeException $e) {
             $this->logger->warning('catalog_sync.auto_update_failed', ['gameId' => $job->gameId, 'step' => 'download', 'error' => $e->getMessage()]);
 
             return;

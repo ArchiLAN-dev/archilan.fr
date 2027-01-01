@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\CatalogSync\Application\Service;
 
+use App\CatalogSync\Application\Exception\ApworldTooLargeException;
 use App\CatalogSync\Application\Exception\GithubRateLimitException;
 use App\CatalogSync\Application\Support\ApworldVersionInfo;
 use App\GameSelection\Domain\Entity\Game;
@@ -201,12 +202,23 @@ final readonly class ApworldVersionChecker
             // not fit in a PHP worker, so it stops with a message instead of an OutOfMemoryError.
             'on_progress' => static function (int $downloaded, int $announced): void {
                 if ($downloaded > self::MAX_ASSET_BYTES || $announced > self::MAX_ASSET_BYTES) {
-                    throw new \RuntimeException(sprintf('fichier trop lourd (plus de %d Mo)', intdiv(self::MAX_ASSET_BYTES, 1048576)));
+                    throw new ApworldTooLargeException(sprintf('fichier trop lourd (plus de %d Mo)', intdiv(self::MAX_ASSET_BYTES, 1048576)));
                 }
             },
         ]);
 
-        return $response->getContent();
+        try {
+            return $response->getContent();
+        } catch (\Throwable $e) {
+            // The HTTP client wraps what on_progress throws in a transport error: hand the refusal back as itself.
+            for ($cause = $e; null !== $cause; $cause = $cause->getPrevious()) {
+                if ($cause instanceof ApworldTooLargeException) {
+                    throw $cause;
+                }
+            }
+
+            throw $e;
+        }
     }
 
     /**
