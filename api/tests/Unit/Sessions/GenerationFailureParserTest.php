@@ -313,14 +313,21 @@ LOG;
         self::assertNull(GenerationFailureParser::requiredFile(null));
     }
 
-    /** Story 33.36: the generation of 2026-12-27 (Bugsink API-4), a Cyberpunk slot whose options left no room to its own items. */
-    private const string CYBERPUNK_FILL_RECORD = <<<'LOG'
-        ###ARCHILAN-FAILURE### {"type": "FillError", "message": "No more spots to place 6 items. Remaining locations are invalid. Unplaced items: Westbrook Access Token (Player 2), Santo Domingo Access Token (Player 2), City Center Access Token (Player 2), Heywood Access Token (Player 2), Pacifica Access Token (Player 2), Badlands Access Token (Player 2) Unfilled locations: Gig: Psychofan (nova54_C2), Gig: A Shrine Defiled (nova54_C2), Lifepath Chosen (nova54_C2), Main - Playing for Time (nova54_C2), Gig: Flight of the Cheetah (nova54_C2), Main - Gimme Danger (nova54_C2), Main - M'ap Tann Pèlen (nova54_C2), The Ballad of Buck Ravers (nova54_C2), Gig: Going-away Party (nova54_C2), Gig: Hacking the Hacker (nova54_C2), Cyberpsycho Sighting: Smoke on the Water (nova54_C2), Gig: Serial Suicide (nova54_C2), A Day In The Life (nova54_C2), Gig: Wakako's Favorite (nova54_C2), Gig: Cuckoo's Nest (nova54_C2), Gig: Shark in the Water (nova54_C2), Gig: No Fixers (nova54_C2), Cyberpsycho Sighting: Where the Bodies Hit the Floor (nova54_C2), Gig: Catch a Tyger's Toe (nova54_C2), Cyberpsycho Sighting: Letter of the Law (nova54_C2), Ending Reached (nova54_C2), Gig: Dirty Biz (nova54_C2), Main - I Walk the Line (nova54_C2), Main - The Space in Between (nova54_C2)"}
-        LOG;
+    /**
+     * Story 33.36: the generation of 2026-12-27 (Bugsink API-4), a Cyberpunk slot whose options left no room to its
+     * own items. Its record is cut at 1200 characters (24 of the 147 empty locations); the traceback has them all.
+     */
+    private static function cyberpunkFillLog(): string
+    {
+        $log = file_get_contents(__DIR__.'/../../Fixtures/Sessions/fill-error-one-slot.log');
+        self::assertIsString($log);
+
+        return $log;
+    }
 
     public function testAFillErrorOfOneSlotIsThatPlayersToFix(): void
     {
-        $report = GenerationFailureParser::parse("generate_multiworld.py exited 1: Unfilled locations:\n".self::CYBERPUNK_FILL_RECORD);
+        $report = GenerationFailureParser::parse(self::cyberpunkFillLog());
 
         self::assertCount(1, $report->findings);
         self::assertSame('nova54_C2', $report->findings[0]->slotName);
@@ -332,9 +339,35 @@ LOG;
         self::assertLessThanOrEqual(501, mb_strlen($report->findings[0]->message));
     }
 
+    /** Story 33.36 review: without the traceback, a cut record may hide another slot's locations past the cut. */
+    public function testACutRecordAloneBlamesNobody(): void
+    {
+        $log = self::cyberpunkFillLog();
+        $record = substr($log, (int) strrpos($log, '###ARCHILAN-FAILURE###'));
+
+        self::assertNull(GenerationFailureParser::parse($record)->findings[0]->slotName);
+    }
+
+    /** Story 33.36 review: the traceback wins over the record, whose cut list here shows only one of the slots. */
+    public function testTheWholeTracebackListBeatsTheCutRecord(): void
+    {
+        // Only the traceback's list names Alice: the record, cut before, still shows nova54_C2 alone.
+        $log = preg_replace('/Ending Reached \(nova54_C2\)(?=.*Already placed 0:\n)/s', 'Ending Reached (Alice)', self::cyberpunkFillLog(), 1);
+        self::assertIsString($log);
+        self::assertStringContainsString('Ending Reached (Alice)', $log);
+
+        self::assertNull(GenerationFailureParser::parse($log)->findings[0]->slotName);
+    }
+
+    /** Story 33.36 review: the "Already placed" section after the empty locations is not part of them. */
+    public function testThePlacedSectionIsNotReadAsLocations(): void
+    {
+        self::assertSame('Alice', self::fillFinding('No more spots to place 1 item. Unplaced items: Token (Player 1) Unfilled locations: Gig (Alice) Already placed 1: Chest (Bob): Sword (Bob)')->slotName);
+    }
+
     public function testAFillErrorOverSeveralSlotsBlamesNobody(): void
     {
-        $finding = self::fillFinding('No more spots to place 2 items. Unplaced items: Token (Player 2), Key (Player 2) Unfilled locations: Gig (nova54_C2), Chest (Alice)');
+        $finding = self::fillFinding('No more spots to place 2 items. Unplaced items: Token (Player 2), Key (Player 2) Unfilled locations: Gig (nova54_C2), Chest (Alice) Already placed 0:');
 
         self::assertNull($finding->slotName);
         self::assertStringStartsWith('FillError: No more spots to place 2 items.', $finding->message);
@@ -342,20 +375,20 @@ LOG;
 
     public function testAFillErrorWithItemsOfSeveralPlayersBlamesNobody(): void
     {
-        self::assertNull(self::fillFinding('No more spots to place 2 items. Unplaced items: Token (Player 2), Sword (Player 3) Unfilled locations: Gig (Alice), Chest (Alice)')->slotName);
+        self::assertNull(self::fillFinding('No more spots to place 2 items. Unplaced items: Token (Player 2), Sword (Player 3) Unfilled locations: Gig (Alice), Chest (Alice) Already placed 0:')->slotName);
     }
 
     public function testALocationNameKeepsItsOwnParentheses(): void
     {
-        $finding = self::fillFinding('No more spots to place 1 item. Unplaced items: Sword (Progressive) (Player 1) Unfilled locations: Chest (Upper) (Alice), Chest (Lower) (Alice)');
+        $finding = self::fillFinding('No more spots to place 1 item. Unplaced items: Sword (Progressive) (Player 1) Unfilled locations: Chest (Upper) (Alice), Chest (Lower) (Alice) Already placed 0:');
 
         self::assertSame('Alice', $finding->slotName);
         self::assertStringContainsString('1 objet n\'a pas trouvé d\'emplacement', $finding->message);
     }
 
-    public function testACutLastLocationIsSkipped(): void
+    public function testACutMessageBlamesNobody(): void
     {
-        self::assertSame('Alice', self::fillFinding('No more spots to place 2 items. Unplaced items: Token (Player 1) Unfilled locations: Gig (Alice), Chest (Alice), Tower (Al')->slotName);
+        self::assertNull(self::fillFinding('No more spots to place 2 items. Unplaced items: Token (Player 1) Unfilled locations: Gig (Alice), Chest (Alice), Tower (Al')->slotName);
     }
 
     public function testAFillErrorWithoutLocationListIsUnchanged(): void
@@ -371,7 +404,7 @@ LOG;
         $log = '###ARCHILAN-FAILURE### '.json_encode([
             'type' => 'FillError',
             'slot' => 'Bob',
-            'message' => 'No more spots to place 1 item. Unplaced items: Token (Player 1) Unfilled locations: Gig (Alice)',
+            'message' => 'No more spots to place 1 item. Unplaced items: Token (Player 1) Unfilled locations: Gig (Alice) Already placed 0:',
         ], JSON_THROW_ON_ERROR);
 
         $finding = GenerationFailureParser::parse($log)->findings[0];

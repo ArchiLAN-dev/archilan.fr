@@ -268,7 +268,11 @@ final readonly class SessionLifecycleManager implements SessionReconcilerInterfa
         // names them, so the right player sees the world's actionable message instead of a
         // generic "ça a planté".
         $report = GenerationFailureParser::parse($reason);
-        $session->recordValidationErrors($this->crashValidationErrors($sessionId, $report));
+        $knownSlotNames = array_map(
+            static fn (SessionSlot $slot): string => $slot->getSlotName(),
+            $this->slots->findBySessionId($sessionId),
+        );
+        $session->recordValidationErrors($this->crashValidationErrors($knownSlotNames, $report));
         if ('' !== $report->cleanedLog) {
             $session->recordLogs($report->cleanedLog);
         }
@@ -307,9 +311,10 @@ final readonly class SessionLifecycleManager implements SessionReconcilerInterfa
         // Story 33.35: a generation refused by a player's file (an option out of bounds, an invalid YAML, a world
         // crashing on its settings) is shown to that player and the owner already - content to fix, not a fault of
         // the application, so it stays out of the error tracker. A failure nobody's slot explains stays an error.
+        // A name the session does not know (a guess from a failure text) blames nobody.
         $blamesASlot = [] !== array_filter(
             $report->findings,
-            static fn (GenerationFailureFinding $finding): bool => null !== $finding->slotName,
+            static fn (GenerationFailureFinding $finding): bool => null !== $finding->slotName && in_array($finding->slotName, $knownSlotNames, true),
         );
         $this->logger->log(
             $blamesASlot ? LogLevel::WARNING : LogLevel::ERROR,
@@ -344,15 +349,12 @@ final readonly class SessionLifecycleManager implements SessionReconcilerInterfa
      * their slot in the standard validation-errors channel; anything unattributable keeps the
      * generic "Génération" pseudo-slot entry (story 9.40).
      *
+     * @param list<string> $knownSlotNames
+     *
      * @return list<array{slotName: string, errors: list<string>}>
      */
-    private function crashValidationErrors(string $sessionId, GenerationFailureReport $report): array
+    private function crashValidationErrors(array $knownSlotNames, GenerationFailureReport $report): array
     {
-        $knownSlotNames = array_map(
-            static fn (SessionSlot $slot): string => $slot->getSlotName(),
-            $this->slots->findBySessionId($sessionId),
-        );
-
         /** @var array<string, list<string>> $bySlot */
         $bySlot = [];
         $generic = [];

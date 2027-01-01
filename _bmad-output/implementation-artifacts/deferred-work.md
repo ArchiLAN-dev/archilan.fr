@@ -87,3 +87,10 @@ de la campagne, ou purement cosmétiques ; aucun n'empêche un pack de se charge
 - **`SaveFunc` / `LoadFunc`, `AsyncProgress`** : déjà reportés par la 54.8, inchangés.
 - **Twilight Princess** : récursion sans fin dans le pack (`scripts/control.lua`, lignes 5-6, `has` → `hasAll` →
   `has`), arrêtée par le garde-fou ; à signaler à l'auteur du pack.
+
+## Deferred from: code review of 33-36-filleerror-d-un-seul-slot.md (2027-01-01)
+
+- **`Player N` non recoupé avec le slot** : un `FillError` dont tous les objets sont au joueur 2 et tous les
+  emplacements vides chez Alice accuse Alice, même si Alice n'est pas le joueur 2 (règles d'objets croisées entre
+  mondes). Cas rare ; recouper demanderait de fiabiliser le numéro Archipelago de chaque slot (ordre des YAML dans
+  Generate.py). À reprendre si un cas réel se présente.
