@@ -1,6 +1,6 @@
 # Story 9.63: Les emplacements exclus à la génération sont mis de côté d'office
 
-**Status:** ready-for-dev
+**Status:** review
 **Epic:** 9 - Sessions et génération
 **Date:** 2027-01-01
 **Origine :** phase 2 de la story 9.62 (proposition d'un membre sur le Discord, 2026-12-15). La 9.62 laisse le
@@ -62,35 +62,35 @@ afin de ne pas avoir à les retirer un par un alors que je les ai déjà écart�
 
 ### Image archipelago (dépôt satellite, PR à part)
 
-- [ ] `reachable.py` : dans `_SlotTracker.__init__`, calculer la liste des emplacements `EXCLUDED` du joueur
+- [x] `reachable.py` : dans `_SlotTracker.__init__`, calculer la liste des emplacements `EXCLUDED` du joueur
       (`mw.get_locations(player_id)`, adresse entière) ; l'ajouter au dict de `compute()` sous
       `excluded_locations`, triée par nom (AC 1, 2).
-- [ ] Tests (`archipelago/tests/`) : un YAML avec `exclude_locations` par nom et par groupe, chemin repli et chemin
+- [x] Tests (`archipelago/tests/`) : un YAML avec `exclude_locations` par nom et par groupe, chemin repli et chemin
       exact ; un YAML sans exclusion rend une liste vide. S'appuyer sur les bancs existants du suivi.
-- [ ] Bump de l'image (tag) et note de version du dépôt satellite.
+- [ ] Bump de l'image (tag) et note de version du dépôt satellite : après fusion de archilan-archipelago#66, avec l'accord de Jean.
 
 ### API (ce dépôt)
 
-- [ ] Migration : `session_set_aside_check.set_aside_by` devient nullable et gagne une colonne `origin`
+- [x] Migration : `session_set_aside_check.set_aside_by` devient nullable et gagne une colonne `origin`
       (`VARCHAR(16) NOT NULL DEFAULT 'player'`, valeurs `player` / `excluded`) ; nouvelle table
       `session_set_aside_seed (session_id VARCHAR(64), slot_index INT, seeded_at TIMESTAMPTZ, PK (session_id,
       slot_index))`. Nouvelle migration, ne pas retoucher `Version20261222100000` (AC 3, 5).
-- [ ] Domaine : `SetAsideCheck::createExcluded(sessionId, slotIndex, locationId, locationName, now)` (origine
+- [x] Domaine : `SetAsideCheck::createExcluded(sessionId, slotIndex, locationId, locationName, now)` (origine
       `excluded`, pas d'auteur) à côté de `create()` ; getter `getOrigin()`. Entité `SetAsideSeed` + repository.
-- [ ] Application : commande `SeedExcludedSetAsideChecks::seed(sessionId, slotIndex, array $payload)` : clé absente
+- [x] Application : commande `SeedExcludedSetAsideChecks::seed(sessionId, slotIndex, array $payload)` : clé absente
       = rien ; slot déjà amorcé = rien ; sinon crée les lignes manquantes pour les exclus non faits, puis l'amorce
       (une unité de travail). Entrées mal formées ignorées (AC 3, 4, 7).
-- [ ] `ReachablePushController` : appeler l'amorçage après `publicSnapshots->record` et avant
+- [x] `ReachablePushController` : appeler l'amorçage après `publicSnapshots->record` et avant
       `pruneSetAside->prune`, dans un `try/catch` qui journalise en WARNING (AC 7). Attention AC-P4 : le contrôleur
       appelle déjà deux services ; regrouper l'enregistrement, l'amorçage et l'élagage dans un service applicatif
       unique si le validateur DDD l'exige.
-- [ ] `SetAsideChecksQuery::forSlot` renvoie aussi `origin` ; la route `GET .../set-aside-checks` l'expose.
-- [ ] Front : `set-aside-api.ts` lit `origin` (par défaut `player`) ; `CheckListPanel` affiche « exclu à la
+- [x] `SetAsideChecksQuery::forSlot` renvoie aussi `origin` ; la route `GET .../set-aside-checks` l'expose.
+- [x] Front : `set-aside-api.ts` lit `origin` (par défaut `player`) ; `CheckListPanel` affiche « exclu à la
       génération » sur une ligne d'origine `excluded` dans la section repliée (AC 5).
-- [ ] Tests : unitaires de la commande (clé absente, déjà amorcé, exclus déjà faits, entrée mal formée, liste vide) ;
+- [x] Tests : unitaires de la commande (clé absente, déjà amorcé, exclus déjà faits, entrée mal formée, liste vide) ;
       fonctionnel via `reachable-push` (amorçage puis reprise par le joueur, second push sans recréation) ; jest pour
       la mention.
-- [ ] Gates : `./scripts/gates.sh`.
+- [x] Gates : `./scripts/gates.sh`.
 
 ## Dev Notes
 
@@ -118,8 +118,48 @@ afin de ne pas avoir à les retirer un par un alors que je les ai déjà écart�
 
 ### Agent Model Used
 
+Claude Opus 5.5
+
 ### Debug Log References
+
+- Les tests de l'image n'importent pas Archipelago (compilation de morceaux de `reachable.py` par `ast`, modules
+  bouchonnés) : l'extraction est une fonction pure de module, `_excluded_locations`, testée ainsi. Le banc de
+  `test_item_names_by_game.py` compile désormais aussi cette fonction, appelée par le constructeur du tracker.
 
 ### Completion Notes List
 
+- Image (archilan-archipelago#66) : `_excluded_locations(locations, id_to_name, seed_ids)` garde les emplacements
+  `EXCLUDED` à adresse entière **présents dans la seed** (`arch_locs`), nommés comme dans le datapackage (repli sur
+  le nom du world), triés par nom ; calculé dans `_SlotTracker.__init__`, renvoyé par `compute()`.
+- API : `SeedExcludedSetAsideChecks` (clé absente = rien ; slot amorcé = rien ; sinon crée les exclus ni faits ni
+  déjà mis de côté par le joueur, puis amorce, en une seule écriture via `SetAsideCheckRepositoryInterface::seed`).
+  Les entrées mal formées sont ignorées (`DomainException` de `createExcluded` rattrapée).
+- AC-P4 : le contrôleur du push appelle un seul service, `ReachablePushRecorder` (snapshot public, amorçage dans un
+  `try/catch` qui journalise `sessions.set_aside.seed_failed` en WARNING, élagage).
+- Le calcul des checks faits est partagé entre l'élagage et l'amorçage (`Application/Support/DoneLocationIds`).
+- Un check déjà mis de côté par le joueur garde son origine `player`.
+- `excluded_locations` ne contient ni objet ni destinataire : rien à retirer dans les vues joueur de Mercure.
+
 ### File List
+
+Image (archilan-archipelago) : `reachable.py`, `tests/test_excluded_locations.py` (nouveau),
+`tests/test_item_names_by_game.py`.
+
+API :
+- `api/migrations/Version20270101100000.php` (nouveau)
+- `api/src/Sessions/Domain/Entity/SetAsideCheck.php`, `SetAsideSeed.php` (nouveau)
+- `api/src/Sessions/Domain/Repository/SetAsideCheckRepositoryInterface.php`
+- `api/src/Sessions/Infrastructure/Doctrine/DoctrineSetAsideCheckRepository.php`
+- `api/src/Sessions/Application/Command/SeedExcludedSetAsideChecks.php` (nouveau), `PruneDoneSetAsideChecks.php`
+- `api/src/Sessions/Application/Service/ReachablePushRecorder.php` (nouveau)
+- `api/src/Sessions/Application/Support/DoneLocationIds.php` (nouveau)
+- `api/src/Sessions/Application/Query/SetAsideChecksQuery.php`
+- `api/src/Sessions/Presentation/Controller/ReachablePushController.php`
+- `api/tests/Functional/SetAsideCheckTest.php`, `api/tests/Unit/Sessions/SetAsideCheckTest.php`,
+  `SeedExcludedSetAsideChecksTest.php` (nouveau), `ReachablePushRecorderTest.php` (nouveau)
+
+Front :
+- `frontend/src/features/reachability/set-aside-api.ts`, `use-set-aside-checks.ts`, `check-panels.tsx`,
+  `check-row.tsx`, `set-aside.test.tsx`
+- `frontend/src/features/admin/admin-slot-reachability-page.tsx`,
+  `frontend/src/features/personal-runs/personal-run-slot-detail-page.tsx`
