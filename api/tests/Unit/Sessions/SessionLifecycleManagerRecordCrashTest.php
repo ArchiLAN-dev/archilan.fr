@@ -188,10 +188,21 @@ LOG;
 
         $manager->recordCrash('session-1', '###ARCHILAN-FAILURE### '.json_encode([
             'type' => 'FillError',
-            'message' => 'No more spots to place 2 items. Remaining locations are invalid. Unplaced items: Heywood Access Token (Player 2), Pacifica Access Token (Player 2) Unfilled locations: Gig: Psychofan (nova54_C2), Ending Reached (nova54_C2)',
+            'message' => 'No more spots to place 2 items. Remaining locations are invalid. Unplaced items: Heywood Access Token (Player 2), Pacifica Access Token (Player 2) Unfilled locations: Gig: Psychofan (nova54_C2), Ending Reached (nova54_C2) Already placed 0:',
         ], JSON_THROW_ON_ERROR));
 
         self::assertSame([LogLevel::WARNING], $levels);
+    }
+
+    /** Story 33.36 review: a slot name the session does not have is a guess from the text, not a player to blame. */
+    public function testRecordCrashBlamingAnUnknownSlotStaysAnError(): void
+    {
+        $levels = [];
+        $manager = $this->manager($this->generatingSession(), [$this->slot('someone_else')], logger: $this->crashLevels($levels));
+
+        $manager->recordCrash('session-1', self::ABL_STDERR);
+
+        self::assertSame([LogLevel::ERROR], $levels);
     }
 
     public function testRecordCrashOnAFillErrorOfSeveralSlotsStaysAnError(): void
