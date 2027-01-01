@@ -1,6 +1,7 @@
 # Patch PHP épinglé (et non le tag flottant 8.5) : PHP2Shell, CVE-2026-109618 / CVE-2026-109619,
 # corrigées en 8.5.12. Le tag 8.5-cli-alpine servait encore 8.5.11 le jour du correctif.
-FROM php:8.5.12-cli-alpine
+# 8.5.14 (2026-12-31) : aligne sur l'image web (FrankenPHP 1.14.3).
+FROM php:8.5.14-cli-alpine
 
 # Les paquets Alpine de l'image de base vieillissent avec le tag php auquel elle est épinglée.
 # `apk upgrade` récupère les correctifs de sécurité publiés depuis. Sans lui, le worker est resté
@@ -12,7 +13,7 @@ FROM php:8.5.12-cli-alpine
 # Dockerfile inchangé pendant des mois continue de servir une couche apk figée. Quand une CVE
 # corrigée apparaît sans changement de code, forcer la reconstruction en purgeant le scope de
 # cache buildx (aucun run en vol) ou en touchant cette ligne.
-RUN apk upgrade --no-cache  # rebuild 2026-12-08 : CVE-2026-119373/119374/119379 (sqlite-libs 3.54.1)
+RUN apk upgrade --no-cache  # rebuild 2026-12-31 : CVE-2026-124747/38754 (busybox), CVE-2026-119586/154739/154740 (sqlite-libs)
 
 # Increase upload limits for large .apworld files
 RUN echo "upload_max_filesize = 200M" > /usr/local/etc/php/conf.d/uploads.ini \
