@@ -172,7 +172,7 @@ final class RecapSuperlativesCalculator
             }
         }
 
-        if (null === $winner || null === $best) {
+        if (null === $winner) {
             return null;
         }
 
