@@ -1,4 +1,4 @@
-import { Check, Lightbulb, Loader2, Shovel, X } from "lucide-react";
+import { Check, EyeOff, Lightbulb, Loader2, Shovel, Undo2, X } from "lucide-react";
 import { useState } from "react";
 
 import type { CheckEntry } from "./types";
@@ -67,6 +67,50 @@ export function HintButton({
        status === "ok"      ? <Check className="size-3" /> :
        status === "err"     ? <X className="size-3" /> :
                               <Lightbulb className="size-3" />}
+    </button>
+  );
+}
+
+/**
+ * Story 9.62: set a check aside, or take it back. The list moves at once (optimistic); a refusal shows a cross
+ * for a moment while the list rolls back.
+ */
+export function SetAsideButton({
+  name,
+  setAside,
+  onToggle,
+}: {
+  name: string;
+  setAside: boolean;
+  onToggle: () => Promise<void>;
+}) {
+  const [status, setStatus] = useState<"idle" | "loading" | "err">("idle");
+  const label = setAside ? `Reprendre « ${name} »` : `Mettre « ${name} » de côté`;
+
+  function toggle() {
+    if (status !== "idle") return;
+    setStatus("loading");
+    onToggle().then(
+      () => { setStatus("idle"); },
+      () => { setStatus("err"); setTimeout(() => { setStatus("idle"); }, 2000); },
+    );
+  }
+
+  return (
+    <button
+      aria-label={label}
+      className={`inline-flex shrink-0 items-center rounded border px-1.5 py-0.5 transition-colors disabled:opacity-40 ${
+        status === "err" ? "border-danger/40 bg-danger/10 text-danger" : "border-border bg-surface-2 text-muted-foreground hover:text-foreground"
+      }`}
+      disabled={status === "loading"}
+      onClick={toggle}
+      title={setAside ? "Reprendre ce check" : "Mettre de côté : je ne ferai pas ce check"}
+      type="button"
+    >
+      {status === "loading" ? <Loader2 className="size-3 animate-spin" /> :
+       status === "err"     ? <X className="size-3" /> :
+       setAside             ? <Undo2 className="size-3" /> :
+                              <EyeOff className="size-3" />}
     </button>
   );
 }
@@ -157,6 +201,8 @@ export function CheckRow({
   hintCost = 0,
   hideSpoilers = false,
   pelleHint,
+  setAside = false,
+  onToggleSetAside,
 }: {
   check: CheckEntry;
   currentSlot: number;
@@ -166,22 +212,33 @@ export function CheckRow({
   hintCost?: number;
   hideSpoilers?: boolean;
   pelleHint?: PelleHintOffer<number>;
+  /** Story 9.62: the player said they will not do this check. */
+  setAside?: boolean;
+  onToggleSetAside?: (check: CheckEntry) => Promise<void>;
 }) {
   const isOwnItem = check.item?.slot === currentSlot;
+  const nameTone = setAside
+    ? "text-muted-foreground/70 line-through"
+    : variant === "reachable" ? "text-foreground" : "text-muted-foreground";
   return (
     <li className="grid gap-0.5 px-4 py-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className={`text-sm ${variant === "reachable" ? "text-foreground" : "text-muted-foreground"}`}>
+        <span className={`min-w-0 text-sm ${nameTone}`}>
           {check.name}
         </span>
-        {onHintRequest ? (
-          <HintButton
-            free={hintFree}
-            hintCost={hintCost}
-            onHint={() => onHintRequest(check.id)}
-            pelle={pelleHint ? { price: pelleHint.price, unit: pelleHint.unit, affordable: pelleHint.affordable, onBuy: () => pelleHint.onBuy(check.id) } : undefined}
-          />
-        ) : null}
+        <span className="flex shrink-0 items-center gap-1.5">
+          {onToggleSetAside ? (
+            <SetAsideButton name={check.name} onToggle={() => onToggleSetAside(check)} setAside={setAside} />
+          ) : null}
+          {onHintRequest && !setAside ? (
+            <HintButton
+              free={hintFree}
+              hintCost={hintCost}
+              onHint={() => onHintRequest(check.id)}
+              pelle={pelleHint ? { price: pelleHint.price, unit: pelleHint.unit, affordable: pelleHint.affordable, onBuy: () => pelleHint.onBuy(check.id) } : undefined}
+            />
+          ) : null}
+        </span>
       </div>
       {!hideSpoilers && check.item ? (
         <span className="flex flex-wrap items-baseline gap-1.5 text-xs text-muted-foreground/70">

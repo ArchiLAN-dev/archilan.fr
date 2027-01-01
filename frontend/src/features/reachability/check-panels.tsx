@@ -214,6 +214,8 @@ export function CheckListPanel({
   hintCost = 0,
   hideSpoilers = false,
   pelleHint,
+  setAsideIds,
+  onToggleSetAside,
 }: {
   title: string;
   checks: CheckEntry[];
@@ -225,12 +227,21 @@ export function CheckListPanel({
   hintCost?: number;
   hideSpoilers?: boolean;
   pelleHint?: PelleHintOffer<number>;
+  /** Story 9.62: the checks the player set aside; they leave the list for a folded section at the bottom. */
+  setAsideIds?: ReadonlySet<number>;
+  /** Only for a player of the slot: absent, the section is read-only. */
+  onToggleSetAside?: (check: CheckEntry) => Promise<void>;
 }) {
   const [filter, setFilter] = useState("");
   const q = filter.trim().toLowerCase();
-  const filtered = (q
+  const matching = (q
     ? checks.filter((c) => c.name.toLowerCase().includes(q) || (c.item?.name.toLowerCase().includes(q) ?? false))
     : checks).slice().sort((a, b) => a.name.localeCompare(b.name));
+  const isAside = (c: CheckEntry) => setAsideIds?.has(c.id) ?? false;
+  const filtered = matching.filter((c) => !isAside(c));
+  const filteredAside = matching.filter(isAside);
+  const toDo = checks.filter((c) => !isAside(c)).length;
+  const asideTotal = checks.length - toDo;
 
   const isReachable = variant === "reachable";
 
@@ -245,7 +256,7 @@ export function CheckListPanel({
         <h2 className="font-heading text-sm font-semibold text-foreground">
           {title}
           <span className="ml-2 font-mono text-xs font-normal text-muted-foreground">
-            ({q ? `${filtered.length}/` : ""}{checks.length})
+            ({q ? `${filtered.length}/` : ""}{toDo})
           </span>
         </h2>
         <div className="relative ml-auto">
@@ -259,17 +270,33 @@ export function CheckListPanel({
           />
         </div>
       </div>
-      {checks.length === 0 ? (
+      {toDo === 0 ? (
         <p className="px-4 py-6 text-sm text-muted-foreground">{emptyMessage}</p>
       ) : filtered.length === 0 ? (
         <p className="px-4 py-6 text-sm text-muted-foreground">Aucun résultat pour « {filter} ».</p>
       ) : (
         <ul className="max-h-96 divide-y divide-border overflow-y-auto">
           {filtered.map((check) => (
-            <CheckRow check={check} currentSlot={currentSlot} hideSpoilers={hideSpoilers} hintCost={hintCost} hintFree={hintFree} key={check.id} onHintRequest={onHintRequest} pelleHint={pelleHint} variant={variant} />
+            <CheckRow check={check} currentSlot={currentSlot} hideSpoilers={hideSpoilers} hintCost={hintCost} hintFree={hintFree} key={check.id} onHintRequest={onHintRequest} onToggleSetAside={onToggleSetAside} pelleHint={pelleHint} variant={variant} />
           ))}
         </ul>
       )}
+      {asideTotal > 0 ? (
+        <details className="border-t border-border">
+          <summary className="cursor-pointer px-4 py-2 text-xs text-muted-foreground hover:text-foreground">
+            Mis de côté ({q ? `${filteredAside.length}/` : ""}{asideTotal})
+          </summary>
+          {filteredAside.length === 0 ? (
+            <p className="px-4 py-3 text-xs text-muted-foreground">Aucun résultat pour « {filter} ».</p>
+          ) : (
+            <ul className="max-h-64 divide-y divide-border overflow-y-auto">
+              {filteredAside.map((check) => (
+                <CheckRow check={check} currentSlot={currentSlot} hideSpoilers={hideSpoilers} key={check.id} onToggleSetAside={onToggleSetAside} setAside variant={variant} />
+              ))}
+            </ul>
+          )}
+        </details>
+      ) : null}
     </div>
   );
 }

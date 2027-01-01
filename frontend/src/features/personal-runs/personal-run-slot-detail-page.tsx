@@ -46,6 +46,7 @@ import { fetchSlotOwners, type SlotOwners } from "@/features/reachability/reacha
 import { ItemToast } from "@/features/reachability/item-toast";
 import { newlyReceived } from "@/features/reachability/received-items";
 import { SphereLine } from "@/features/reachability/sphere-line";
+import { useSetAsideChecks } from "@/features/reachability/use-set-aside-checks";
 import type { HintEntry, HintsData, ItemLocation, ReachabilityData, ToastItem } from "@/features/reachability/types";
 import { HINT_STATUS_NAMES, REACHABILITY_INVALID_MESSAGE, REACHABILITY_RETRY_MS, isHintsUpdate, isReachabilityData, reachableAnswerOf } from "@/features/reachability/types";
 import { fetchSubscribeToken, reconnectWithFreshToken } from "@/features/realtime/realtime-api";
@@ -299,6 +300,8 @@ function SlotDetailPage({ source, slotIndex }: { source: SlotSource; slotIndex: 
   const [hints, setHints] = useState<HintsData | null>(null);
   const [hintFree, setHintFree] = useState(false);
   // Story 41.3: hints bought with pelles, when the party sells them.
+  // Story 9.62: the checks the slot's players set aside, read by whoever reads the slot, written by its players.
+  const setAside = useSetAsideChecks(sessionId, slotIndex);
   const pelleHints = usePelleHintOffers(sessionId === null || readOnly ? null : sessionSlotUrl(sessionId, slotIndex));
   const [itemSearch, setItemSearch] = useState("");
   const [itemSuggestOpen, setItemSuggestOpen] = useState(false);
@@ -1057,7 +1060,9 @@ function SlotDetailPage({ source, slotIndex }: { source: SlotSource; slotIndex: 
                     hintCost={hints?.hintCost ?? 0}
                     hintFree={isAdminUser ? hintFree : false}
                     onHintRequest={readOnly ? undefined : handleHintLocation}
+                    onToggleSetAside={readOnly ? undefined : setAside.toggle}
                     pelleHint={readOnly ? undefined : pelleHints.location}
+                    setAsideIds={setAside.ids}
                     title="Checks faisables maintenant"
                     variant="reachable"
                   />
@@ -1069,7 +1074,9 @@ function SlotDetailPage({ source, slotIndex }: { source: SlotSource; slotIndex: 
                     hintCost={hints?.hintCost ?? 0}
                     hintFree={isAdminUser ? hintFree : false}
                     onHintRequest={readOnly ? undefined : handleHintLocation}
+                    onToggleSetAside={readOnly ? undefined : setAside.toggle}
                     pelleHint={readOnly ? undefined : pelleHints.location}
+                    setAsideIds={setAside.ids}
                     title="Checks non faisables"
                     variant="unreachable"
                   />
