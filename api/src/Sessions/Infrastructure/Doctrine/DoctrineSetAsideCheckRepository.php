@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Sessions\Infrastructure\Doctrine;
 
 use App\Sessions\Domain\Entity\SetAsideCheck;
+use App\Sessions\Domain\Entity\SetAsideSeed;
 use App\Sessions\Domain\Repository\SetAsideCheckRepositoryInterface;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -57,6 +58,20 @@ final readonly class DoctrineSetAsideCheckRepository implements SetAsideCheckRep
     public function remove(SetAsideCheck $check): void
     {
         $this->entityManager->remove($check);
+        $this->entityManager->flush();
+    }
+
+    public function isSeeded(string $sessionId, int $slotIndex): bool
+    {
+        return null !== $this->entityManager->find(SetAsideSeed::class, ['sessionId' => $sessionId, 'slotIndex' => $slotIndex]);
+    }
+
+    public function seed(SetAsideSeed $seed, array $checks): void
+    {
+        foreach ($checks as $check) {
+            $this->entityManager->persist($check);
+        }
+        $this->entityManager->persist($seed);
         $this->entityManager->flush();
     }
 }

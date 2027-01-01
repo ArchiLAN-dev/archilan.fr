@@ -1062,6 +1062,7 @@ function SlotDetailPage({ source, slotIndex }: { source: SlotSource; slotIndex: 
                     onHintRequest={readOnly ? undefined : handleHintLocation}
                     onToggleSetAside={readOnly ? undefined : setAside.toggle}
                     pelleHint={readOnly ? undefined : pelleHints.location}
+                    excludedIds={setAside.excludedIds}
                     setAsideIds={setAside.ids}
                     title="Checks faisables maintenant"
                     variant="reachable"
@@ -1076,6 +1077,7 @@ function SlotDetailPage({ source, slotIndex }: { source: SlotSource; slotIndex: 
                     onHintRequest={readOnly ? undefined : handleHintLocation}
                     onToggleSetAside={readOnly ? undefined : setAside.toggle}
                     pelleHint={readOnly ? undefined : pelleHints.location}
+                    excludedIds={setAside.excludedIds}
                     setAsideIds={setAside.ids}
                     title="Checks non faisables"
                     variant="unreachable"

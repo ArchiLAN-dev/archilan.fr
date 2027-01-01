@@ -102,10 +102,45 @@ describe("the progress grid's counter (story 9.62)", () => {
   });
 });
 
+describe("excluded at generation (story 9.63)", () => {
+  test("a check the site set aside says why, and can be taken back like any other", () => {
+    const html = renderToStaticMarkup(
+      <CheckListPanel
+        checks={checks}
+        currentSlot={2}
+        emptyMessage="Rien"
+        excludedIds={new Set([2])}
+        onToggleSetAside={noop}
+        setAsideIds={new Set([2, 3])}
+        title="Faisables"
+        variant="reachable"
+      />,
+    );
+
+    expect(html.match(/exclu à la génération/g)).toHaveLength(1);
+    expect(html).toContain("Reprendre « Shop Item 1 »");
+  });
+
+  test("the mention only shows in the set-aside section", () => {
+    const html = renderToStaticMarkup(<CheckRow check={checks[0]} currentSlot={2} excludedAtGeneration variant="reachable" />);
+
+    expect(html).not.toContain("exclu à la génération");
+  });
+});
+
 describe("set-aside API", () => {
   test("the list is read, and a malformed answer is an empty list", async () => {
     server.use(http.get(`${BASE}/sessions/s1/slots/2/set-aside-checks`, () => HttpResponse.json({ checks: [{ locationId: 5, locationName: "Chest" }] })));
-    expect(await fetchSetAsideChecks("s1", 2)).toEqual([{ locationId: 5, locationName: "Chest" }]);
+    // An API older than story 9.63 sends no origin: the row is a player's.
+    expect(await fetchSetAsideChecks("s1", 2)).toEqual([{ locationId: 5, locationName: "Chest", origin: "player" }]);
+
+    server.use(http.get(`${BASE}/sessions/s1/slots/2/set-aside-checks`, () => HttpResponse.json({
+      checks: [{ locationId: 6, locationName: "Pit", origin: "excluded" }, { locationId: 7, locationName: "Cave", origin: "other" }],
+    })));
+    expect(await fetchSetAsideChecks("s1", 2)).toEqual([
+      { locationId: 6, locationName: "Pit", origin: "excluded" },
+      { locationId: 7, locationName: "Cave", origin: "player" },
+    ]);
 
     server.use(http.get(`${BASE}/sessions/s1/slots/2/set-aside-checks`, () => HttpResponse.json({ checks: [{ locationId: "5" }] })));
     expect(await fetchSetAsideChecks("s1", 2)).toEqual([]);

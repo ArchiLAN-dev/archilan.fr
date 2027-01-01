@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Sessions\Presentation\Controller;
 
-use App\Sessions\Application\Command\PruneDoneSetAsideChecks;
-use App\Sessions\Application\Port\PublicReachabilitySnapshotsInterface;
+use App\Sessions\Application\Service\ReachablePushRecorder;
 use App\Shared\Application\Support\ReachabilityForPlayer;
 use App\Shared\Infrastructure\Http\ApiAccessGuard;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -20,8 +19,7 @@ final readonly class ReachablePushController
         private ApiAccessGuard $apiAccessGuard,
         private HubInterface $mercureHub,
         private ReachabilityForPlayer $reachability,
-        private PublicReachabilitySnapshotsInterface $publicSnapshots,
-        private PruneDoneSetAsideChecks $pruneSetAside,
+        private ReachablePushRecorder $recorder,
         private string $centralApiSecret,
     ) {
     }
@@ -55,9 +53,7 @@ final readonly class ReachablePushController
             }
         }
 
-        $this->publicSnapshots->record($sessionId, $slotIndex, $this->reachability->forPlayer($payload, false));
-        // Story 9.62: a check set aside and done after all is no longer set aside.
-        $this->pruneSetAside->prune($sessionId, $slotIndex, $payload);
+        $this->recorder->record($sessionId, $slotIndex, $payload, $this->reachability->forPlayer($payload, false));
 
         return new JsonResponse(['data' => ['ok' => true]]);
     }

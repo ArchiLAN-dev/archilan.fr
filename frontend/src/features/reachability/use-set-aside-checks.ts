@@ -33,6 +33,11 @@ export function useSetAsideChecks(sessionId: string | null, slotIndex: number | 
   });
 
   const ids = useMemo(() => new Set(checks.map((c) => c.locationId)), [checks]);
+  // Story 9.63: the ones the site set aside because the generation excluded them.
+  const excludedIds = useMemo(
+    () => new Set(checks.filter((c) => c.origin === "excluded").map((c) => c.locationId)),
+    [checks],
+  );
 
   const toggle = useCallback(
     async (check: CheckEntry): Promise<void> => {
@@ -44,7 +49,7 @@ export function useSetAsideChecks(sessionId: string | null, slotIndex: number | 
         listKey,
         wasAside
           ? before.filter((c) => c.locationId !== check.id)
-          : [...before, { locationId: check.id, locationName: check.name }],
+          : [...before, { locationId: check.id, locationName: check.name, origin: "player" }],
       );
 
       const ok = wasAside
@@ -60,5 +65,5 @@ export function useSetAsideChecks(sessionId: string | null, slotIndex: number | 
     [queryClient, sessionId, slotIndex],
   );
 
-  return { ids, toggle };
+  return { ids, excludedIds, toggle };
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Sessions\Domain\Repository;
 
 use App\Sessions\Domain\Entity\SetAsideCheck;
+use App\Sessions\Domain\Entity\SetAsideSeed;
 
 interface SetAsideCheckRepositoryInterface
 {
@@ -23,4 +24,16 @@ interface SetAsideCheckRepositoryInterface
     public function save(SetAsideCheck $check): void;
 
     public function remove(SetAsideCheck $check): void;
+
+    /**
+     * Story 9.63: whether the slot's excluded locations were already set aside once.
+     */
+    public function isSeeded(string $sessionId, int $slotIndex): bool;
+
+    /**
+     * Story 9.63: stores the excluded checks and the mark that the slot is seeded, in one unit of work.
+     *
+     * @param list<SetAsideCheck> $checks
+     */
+    public function seed(SetAsideSeed $seed, array $checks): void;
 }

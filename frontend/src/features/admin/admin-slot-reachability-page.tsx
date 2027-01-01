@@ -709,6 +709,7 @@ export function AdminSlotReachabilityPage({
                   hintCost={hints?.hintCost ?? 0}
                   hintFree={hintFree}
                   onHintRequest={handleHintLocation}
+                  excludedIds={setAside.excludedIds}
                   setAsideIds={setAside.ids}
                   title="Checks faisables maintenant"
                   variant="reachable"
@@ -720,6 +721,7 @@ export function AdminSlotReachabilityPage({
                   hintCost={hints?.hintCost ?? 0}
                   hintFree={hintFree}
                   onHintRequest={handleHintLocation}
+                  excludedIds={setAside.excludedIds}
                   setAsideIds={setAside.ids}
                   title="Checks non faisables"
                   variant="unreachable"
