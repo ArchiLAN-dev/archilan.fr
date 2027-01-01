@@ -180,6 +180,33 @@ LOG;
         self::assertSame([LogLevel::ERROR], $levels);
     }
 
+    /** Story 33.36: a Fill.py failure that only one slot's items and locations explain is that player's to fix. */
+    public function testRecordCrashOnAFillErrorOfOneSlotIsLoggedAsAWarning(): void
+    {
+        $levels = [];
+        $manager = $this->manager($this->generatingSession(), [$this->slot('nova54_C2')], logger: $this->crashLevels($levels));
+
+        $manager->recordCrash('session-1', '###ARCHILAN-FAILURE### '.json_encode([
+            'type' => 'FillError',
+            'message' => 'No more spots to place 2 items. Remaining locations are invalid. Unplaced items: Heywood Access Token (Player 2), Pacifica Access Token (Player 2) Unfilled locations: Gig: Psychofan (nova54_C2), Ending Reached (nova54_C2)',
+        ], JSON_THROW_ON_ERROR));
+
+        self::assertSame([LogLevel::WARNING], $levels);
+    }
+
+    public function testRecordCrashOnAFillErrorOfSeveralSlotsStaysAnError(): void
+    {
+        $levels = [];
+        $manager = $this->manager($this->generatingSession(), [$this->slot('nova54_C2')], logger: $this->crashLevels($levels));
+
+        $manager->recordCrash('session-1', '###ARCHILAN-FAILURE### '.json_encode([
+            'type' => 'FillError',
+            'message' => 'No more spots to place 2 items. Unplaced items: Token (Player 2), Sword (Player 3) Unfilled locations: Gig (nova54_C2), Chest (Alice)',
+        ], JSON_THROW_ON_ERROR));
+
+        self::assertSame([LogLevel::ERROR], $levels);
+    }
+
     /**
      * A logger that collects the level of each `session.crash.failed` record.
      *

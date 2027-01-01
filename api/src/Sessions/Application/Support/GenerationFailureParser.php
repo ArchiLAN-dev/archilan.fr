@@ -158,8 +158,73 @@ final class GenerationFailureParser
         }
 
         $type = is_string($record['type'] ?? null) ? trim($record['type']) : '';
+        $detail = self::formatMessage('' !== $type ? $type.': '.$message : $message);
 
-        return new GenerationFailureFinding($slot, self::formatMessage('' !== $type ? $type.': '.$message : $message));
+        // Story 33.36: Fill.py raises outside any world, so the record names no slot. When every item left
+        // over and every location left empty belong to one slot, that slot's own options are what failed.
+        if (null === $slot && 'FillError' === $type) {
+            $fillSlot = self::singleFillErrorSlot($message);
+            if (null !== $fillSlot) {
+                return new GenerationFailureFinding($fillSlot, self::fillErrorPlayerMessage($message, $detail));
+            }
+        }
+
+        return new GenerationFailureFinding($slot, $detail);
+    }
+
+    /**
+     * The one slot a Fill.py failure comes from, or null when it cannot be told for sure. Archipelago
+     * prints an empty location as `Name (slot name)` and an unplaced item, which has no location, as
+     * `Name (Player N)`: every location must name the same slot, and every item the same player number.
+     */
+    private static function singleFillErrorSlot(string $message): ?string
+    {
+        $locationsAt = strpos($message, 'Unfilled locations:');
+        $itemsAt = strpos($message, 'Unplaced items:');
+        if (false === $locationsAt || false === $itemsAt || $itemsAt > $locationsAt) {
+            return null;
+        }
+
+        $items = substr($message, $itemsAt + \strlen('Unplaced items:'), $locationsAt - $itemsAt - \strlen('Unplaced items:'));
+        $locations = substr($message, $locationsAt + \strlen('Unfilled locations:'));
+
+        $slots = self::trailingParentheses($locations);
+        $players = self::trailingParentheses($items);
+        if (1 !== count($slots) || 1 !== count($players) || 1 !== preg_match('/^Player \d+$/', $players[0])) {
+            return null;
+        }
+
+        return $slots[0];
+    }
+
+    /**
+     * The distinct last parenthesis of each complete entry of a `, `-separated list. An entry cut
+     * without its closing parenthesis (a truncated message) is skipped; a location name keeps its own
+     * parentheses, only the last group counts.
+     *
+     * @return list<string>
+     */
+    private static function trailingParentheses(string $list): array
+    {
+        preg_match_all('/\(([^()]+)\)(?=, |\s*$)/u', trim($list), $matches);
+
+        return array_values(array_unique(array_map(trim(...), $matches[1])));
+    }
+
+    private static function fillErrorPlayerMessage(string $message, string $detail): string
+    {
+        $count = 1 === preg_match('/No more spots to place (\d+) items?/', $message, $matches) ? (int) $matches[1] : null;
+        $missing = match (true) {
+            null === $count => 'certains objets n\'ont pas trouvé d\'emplacement',
+            1 === $count => '1 objet n\'a pas trouvé d\'emplacement',
+            default => sprintf('%d objets n\'ont pas trouvé d\'emplacement', $count),
+        };
+        $sentence = sprintf(
+            'Les options de ce slot ne laissent pas assez de place à ses propres objets : %s. Réduis les objets ajoutés ou ouvre plus d\'emplacements dans ton YAML.',
+            $missing,
+        );
+
+        return self::formatMessage($sentence.' Détail : '.$detail);
     }
 
     /**
