@@ -1,5 +1,5 @@
 # Patch PHP épinglé (et non le tag flottant 8.6) : le tag flottant 8.5-cli-alpine servait encore 8.5.11 le jour du
-# correctif PHP2Shell (CVE-2026-109618 / CVE-2026-109619, corrigées en 8.5.12). PHP 8.6 depuis la story 33.35, en
+# correctif PHP2Shell (CVE-2026-109618 / CVE-2026-109619, corrigées en 8.5.12). PHP 8.6 depuis la story 33.37, en
 # même temps que l image web.
 FROM php:8.6.0-cli-alpine
 

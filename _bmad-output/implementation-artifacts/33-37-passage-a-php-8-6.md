@@ -1,4 +1,4 @@
-# Story 33.35: Passage à PHP 8.6 (images et CI)
+# Story 33.37: Passage à PHP 8.6 (images et CI)
 
 **Status:** blocked (extension amqp, voir Blocage)
 **Epic:** 33 - Nettoyage et standards

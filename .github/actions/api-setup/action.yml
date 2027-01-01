@@ -14,7 +14,7 @@ runs:
   using: composite
   steps:
     # NB: single PHP leg on purpose - CI runs the version the prod image ships
-    # (php:8.6-cli-alpine since story 33.35); composer.json requires ^8.4,
+    # (php:8.6-cli-alpine since story 33.37); composer.json requires ^8.4,
     # which 8.6 satisfies.
     - name: Setup PHP
       uses: shivammathur/setup-php@v2
