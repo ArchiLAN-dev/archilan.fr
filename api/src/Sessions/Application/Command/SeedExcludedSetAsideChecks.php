@@ -9,6 +9,7 @@ use App\Sessions\Domain\Entity\SetAsideCheck;
 use App\Sessions\Domain\Entity\SetAsideSeed;
 use App\Sessions\Domain\Repository\SetAsideCheckRepositoryInterface;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * The locations the generation excluded are set aside once per slot (story 9.63).
@@ -23,6 +24,7 @@ final readonly class SeedExcludedSetAsideChecks
     public function __construct(
         private SetAsideCheckRepositoryInterface $checks,
         private ClockInterface $clock,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -52,7 +54,15 @@ final readonly class SeedExcludedSetAsideChecks
             }
             try {
                 $created[] = SetAsideCheck::createExcluded($sessionId, $slotIndex, $id, $name, $now);
-            } catch (\DomainException) {
+            } catch (\DomainException $e) {
+                // A name the column cannot hold (empty, over 200 characters): that location stays in the list.
+                $this->logger->warning('sessions.set_aside.excluded_skipped', [
+                    'sessionId' => $sessionId,
+                    'slotIndex' => $slotIndex,
+                    'locationId' => $id,
+                    'error' => $e->getMessage(),
+                ]);
+
                 continue;
             }
             $taken[$id] = true;

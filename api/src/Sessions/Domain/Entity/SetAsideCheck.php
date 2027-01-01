@@ -112,4 +112,14 @@ final class SetAsideCheck
     {
         return $this->origin;
     }
+
+    public function getSetAsideBy(): ?string
+    {
+        return $this->setAsideBy;
+    }
+
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
 }

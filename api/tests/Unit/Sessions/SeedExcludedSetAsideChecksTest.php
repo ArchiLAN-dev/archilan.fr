@@ -9,6 +9,8 @@ use App\Sessions\Domain\Entity\SetAsideCheck;
 use App\Sessions\Domain\Entity\SetAsideSeed;
 use App\Sessions\Domain\Repository\SetAsideCheckRepositoryInterface;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
 
 /**
@@ -82,8 +84,23 @@ final class SeedExcludedSetAsideChecksTest extends TestCase
         $this->command($repository)->seed('s-1', 2, ['excluded_locations' => []]);
     }
 
-    private function command(SetAsideCheckRepositoryInterface $repository): SeedExcludedSetAsideChecks
+    /** Story 9.63 review: a name the column cannot hold is skipped, and said so in the logs. */
+    public function testANameTooLongIsSkippedAndLogged(): void
     {
-        return new SeedExcludedSetAsideChecks($repository, new MockClock('2027-01-01T10:00:00+00:00'));
+        $repository = $this->createMock(SetAsideCheckRepositoryInterface::class);
+        $repository->method('isSeeded')->willReturn(false);
+        $repository->method('findBySlot')->willReturn([]);
+        $repository->expects(self::once())->method('seed')->with(self::isInstanceOf(SetAsideSeed::class), []);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning')->with('sessions.set_aside.excluded_skipped', self::callback(
+            static fn (array $context): bool => 7 === ($context['locationId'] ?? null),
+        ));
+
+        $this->command($repository, $logger)->seed('s-1', 2, ['excluded_locations' => [['id' => 7, 'name' => str_repeat('x', 201)]]]);
+    }
+
+    private function command(SetAsideCheckRepositoryInterface $repository, ?LoggerInterface $logger = null): SeedExcludedSetAsideChecks
+    {
+        return new SeedExcludedSetAsideChecks($repository, new MockClock('2027-01-01T10:00:00+00:00'), $logger ?? new NullLogger());
     }
 }

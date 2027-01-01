@@ -11,6 +11,7 @@ use App\Sessions\Application\Service\ReachablePushRecorder;
 use App\Sessions\Domain\Repository\SetAsideCheckRepositoryInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
 
 /**
@@ -32,7 +33,7 @@ final class ReachablePushRecorderTest extends TestCase
 
         new ReachablePushRecorder(
             $snapshots,
-            new SeedExcludedSetAsideChecks($repository, new MockClock()),
+            new SeedExcludedSetAsideChecks($repository, new MockClock(), new NullLogger()),
             new PruneDoneSetAsideChecks($repository),
             $logger,
         )->record('s-1', 2, ['excluded_locations' => [], 'reachable_checked' => [['id' => 5]]], ['public' => true]);
