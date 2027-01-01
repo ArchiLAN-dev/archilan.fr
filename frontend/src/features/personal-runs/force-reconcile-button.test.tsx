@@ -5,7 +5,12 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 import { forceReconcileSession } from "./personal-runs-api";
-import { FORCE_RECONCILE_DELAY_MS, ForceReconcileButton, forceReconcileDelayLeft } from "./force-reconcile-button";
+import {
+  FORCE_RECONCILE_DELAY_MS,
+  FORCE_RECONCILE_STILL_STARTING,
+  ForceReconcileButton,
+  forceReconcileDelayLeft,
+} from "./force-reconcile-button";
 
 jest.mock("./personal-runs-api", () => ({
   forceReconcileSession: jest.fn(),
@@ -84,7 +89,8 @@ describe("ForceReconcileButton", () => {
     await act(async () => button()?.click());
 
     expect(reconcile).toHaveBeenCalledWith("s1");
-    expect(container.textContent).toContain("La partie démarre encore");
+    expect(container.textContent).toContain(FORCE_RECONCILE_STILL_STARTING);
+    expect(container.textContent).toContain("arrêtée automatiquement");
     expect(onResolved).not.toHaveBeenCalled();
   });
 
@@ -97,6 +103,17 @@ describe("ForceReconcileButton", () => {
     await act(async () => button()?.click());
 
     expect(onResolved).toHaveBeenCalledTimes(1);
+  });
+
+  test("a refresh that fails gives the button back, with a message", async () => {
+    reconcile.mockResolvedValue({ kind: "resolved" });
+    mount(() => Promise.reject(new Error("network")));
+    act(() => jest.advanceTimersByTime(FORCE_RECONCILE_DELAY_MS));
+
+    await act(async () => button()?.click());
+
+    expect(button()?.disabled).toBe(false);
+    expect(container.textContent).toContain("recharge-la");
   });
 
   test("an error shows the server's message", async () => {
