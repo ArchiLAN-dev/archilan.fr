@@ -30,8 +30,9 @@ final readonly class ReachablePushRecorder
     public function record(string $sessionId, int $slotIndex, array $reachability, array $publicView): void
     {
         $this->publicSnapshots->record($sessionId, $slotIndex, $publicView);
+        $this->pruneSetAside->prune($sessionId, $slotIndex, $reachability);
 
-        // A set-aside nicety: it never costs the snapshot nor the pruning.
+        // A set-aside nicety, last: it never costs the snapshot nor the pruning.
         try {
             $this->seedExcluded->seed($sessionId, $slotIndex, $reachability);
         } catch (\Throwable $e) {
@@ -41,7 +42,5 @@ final readonly class ReachablePushRecorder
                 'error' => $e->getMessage(),
             ]);
         }
-
-        $this->pruneSetAside->prune($sessionId, $slotIndex, $reachability);
     }
 }

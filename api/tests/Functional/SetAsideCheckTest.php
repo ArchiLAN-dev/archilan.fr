@@ -8,7 +8,10 @@ use App\Identity\Domain\Entity\User;
 use App\Sessions\Domain\Entity\Session;
 use App\Sessions\Domain\Entity\SessionPlayersSnapshot;
 use App\Sessions\Domain\Entity\SessionSlot;
+use App\Sessions\Domain\Entity\SetAsideCheck;
+use App\Sessions\Domain\Entity\SetAsideSeed;
 use App\Sessions\Domain\Entity\SlotCoPlayer;
+use App\Sessions\Domain\Repository\SetAsideCheckRepositoryInterface;
 
 /**
  * Story 9.62: a player of a slot sets its checks aside; whoever reads the slot sees them; a check done after all
@@ -229,6 +232,35 @@ final class SetAsideCheckTest extends FunctionalTestCase
 
         $this->pushReachability($session, ['excluded_locations' => [['id' => 13, 'name' => 'Pit']]]);
         self::assertSame([['locationId' => 13, 'locationName' => 'Pit', 'origin' => 'excluded']], $this->listed($session, 2));
+    }
+
+    /**
+     * Story 9.63 review: two pushes of the same slot at once both see it unseeded. The one that loses the race writes
+     * nothing and raises nothing, nor does a player's row written meanwhile: the entity manager stays open.
+     */
+    public function testASeedLosingTheRaceWritesNothingAndKeepsTheEntityManagerOpen(): void
+    {
+        $repository = self::getContainer()->get(SetAsideCheckRepositoryInterface::class);
+        self::assertInstanceOf(SetAsideCheckRepositoryInterface::class, $repository);
+        $now = new \DateTimeImmutable();
+        $repository->save(SetAsideCheck::create('s-race', 2, 12, 'Cave', 'user-1', $now));
+
+        $repository->seed(new SetAsideSeed('s-race', 2, $now), [
+            SetAsideCheck::createExcluded('s-race', 2, 12, 'Cave', $now),
+            SetAsideCheck::createExcluded('s-race', 2, 13, 'Pit', $now),
+        ]);
+        $repository->seed(new SetAsideSeed('s-race', 2, $now), [SetAsideCheck::createExcluded('s-race', 2, 14, 'Tower', $now)]);
+
+        self::assertTrue($this->entityManager->isOpen());
+        self::assertTrue($repository->isSeeded('s-race', 2));
+        $this->entityManager->clear();
+        self::assertSame(
+            ['Cave' => 'player', 'Pit' => 'excluded'],
+            array_column(array_map(
+                static fn (SetAsideCheck $check): array => ['name' => $check->getLocationName(), 'origin' => $check->getOrigin()],
+                $repository->findBySlot('s-race', 2),
+            ), 'origin', 'name'),
+        );
     }
 
     private function url(Session $session, int $slotIndex, int $locationId): string

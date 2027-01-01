@@ -88,6 +88,16 @@ de la campagne, ou purement cosmétiques ; aucun n'empêche un pack de se charge
 - **Twilight Princess** : récursion sans fin dans le pack (`scripts/control.lua`, lignes 5-6, `has` → `hasAll` →
   `has`), arrêtée par le garde-fou ; à signaler à l'auteur du pack.
 
+## Deferred from: code review of 9-63-exclusions-mises-de-cote.md (2027-01-01)
+
+- **Session régénérée sous le même id** : `STOPPED -> GENERATING` garde les lignes de `session_set_aside_check` (joueur
+  comme exclus) et celle de `session_set_aside_seed`. Les exclusions de la nouvelle génération ne sont pas posées, les
+  anciennes restent. Même comportement qu'en 9.62 pour les mises de côté du joueur ; à traiter ensemble (purge à la
+  transition vers la génération, ou clé par seed Archipelago).
+- **Sessions hebdo** : l'amorçage écrit pour tout slot poussé, comme l'élagage de la 9.62 ; lignes sans usage.
+- **Tests de l'image sans vrai YAML** : la fonction et le câblage sont testés, pas une génération réelle (Archipelago
+  absent hors image). À voir sur une vraie partie après le tag.
+
 ## Deferred from: code review of 33-38-forcer-la-resolution-pendant-le-demarrage.md (2027-01-01)
 
 - **`NullRunnerGateway::$nextSessionInfo` statique** : le double de test de l'orchestrateur garde sa réponse dans une

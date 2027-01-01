@@ -92,6 +92,29 @@ afin de ne pas avoir à les retirer un par un alors que je les ai déjà écart�
       la mention.
 - [x] Gates : `./scripts/gates.sh`.
 
+### Review Findings
+
+Relecture du 2027-01-01 (trois relecteurs : aveugle, cas limites, critères d'acceptation), corrigée dans la PR de
+revue de la story et sur archilan-archipelago#66. La story reste en revue jusqu'au tag de l'image.
+
+- [x] [Review][Patch] Deux pushs simultanés du même slot (ou un joueur qui met de côté un de ces checks au même
+      moment) violaient une clé au flush : l'EntityManager se fermait, l'élagage suivant échouait et le push
+      répondait 500. Amorçage en `INSERT ... ON CONFLICT DO NOTHING` dans une transaction, la ligne du slot sert de
+      verrou ; l'élagage passe avant l'amorçage
+      [api/src/Sessions/Infrastructure/Doctrine/DoctrineSetAsideCheckRepository.php, ReachablePushRecorder.php]
+- [x] [Review][Patch] Un nom trop long pour la colonne était ignoré sans trace : journalisé
+      (`sessions.set_aside.excluded_skipped`) [api/src/Sessions/Application/Command/SeedExcludedSetAsideChecks.php]
+- [x] [Review][Patch] Un emplacement exclu peut porter un objet de progression ou utile qu'un world y verrouille
+      lui-même : l'image ne liste plus que les exclus qui portent un objet de remplissage ou un piège, d'après le
+      placement de la seed. Cela limite aussi l'effet d'une liste du chemin de repli, figée au premier push
+      [archipelago/reachable.py]
+- [x] [Review][Defer] Une session arrêtée puis régénérée sous le même id garde ses mises de côté et son amorçage -
+      deferred, pre-existing (même comportement pour les mises de côté du joueur en 9.62)
+- [x] [Review][Defer] Une session hebdo reçoit aussi des lignes d'amorçage inutiles - deferred, pre-existing
+      (l'élagage de la 9.62 fait de même, impact nul)
+- [x] [Review][Defer] Les tests de l'image ne passent pas par un vrai YAML - deferred, règle du dépôt satellite
+      (Archipelago absent hors image)
+
 ## Dev Notes
 
 - Ordre de déploiement : **l'API d'abord** (elle ignore un champ absent, AC 4), l'image ensuite. Une session
