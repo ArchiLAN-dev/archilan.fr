@@ -163,7 +163,7 @@ final class GenerationFailureParser
         // Story 33.36: Fill.py raises outside any world, so the record names no slot. When every item left
         // over and every location left empty belong to one slot, that slot's own options are what failed.
         if (null === $slot && 'FillError' === $type) {
-            $fillSlot = self::singleFillErrorSlot($message);
+            $fillSlot = self::singleFillErrorSlot($text, $message);
             if (null !== $fillSlot) {
                 return new GenerationFailureFinding($fillSlot, self::fillErrorPlayerMessage($message, $detail));
             }
@@ -176,18 +176,59 @@ final class GenerationFailureParser
      * The one slot a Fill.py failure comes from, or null when it cannot be told for sure. Archipelago
      * prints an empty location as `Name (slot name)` and an unplaced item, which has no location, as
      * `Name (Player N)`: every location must name the same slot, and every item the same player number.
+     *
+     * Only a complete list proves it: the record's message is cut at 1200 characters, so a big failure loses the
+     * tail of its locations there, where another slot may hide. The traceback above the record carries the
+     * message whole; either one counts only when its location list runs up to the "Already placed" section
+     * Fill.py prints after it.
      */
-    private static function singleFillErrorSlot(string $message): ?string
+    private static function singleFillErrorSlot(string $text, string $message): ?string
     {
-        $locationsAt = strpos($message, 'Unfilled locations:');
-        $itemsAt = strpos($message, 'Unplaced items:');
-        if (false === $locationsAt || false === $itemsAt || $itemsAt > $locationsAt) {
+        $sentinelAt = strrpos($text, self::FAILURE_SENTINEL);
+        $traceback = false === $sentinelAt ? '' : substr($text, 0, $sentinelAt);
+
+        foreach ([$traceback, $message] as $source) {
+            $lists = self::completeFillLists($source);
+            if (null !== $lists) {
+                return self::fillListsSlot(...$lists);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The unplaced items and the unfilled locations of the last Fill.py failure message of the text, or null when
+     * its location list does not end on the "Already placed" section (a cut message).
+     *
+     * @return array{string, string}|null
+     */
+    private static function completeFillLists(string $source): ?array
+    {
+        $itemsAt = strrpos($source, 'Unplaced items:');
+        if (false === $itemsAt) {
+            return null;
+        }
+        $locationsAt = strpos($source, 'Unfilled locations:', $itemsAt);
+        if (false === $locationsAt) {
+            return null;
+        }
+        $placedAt = strpos($source, 'Already placed', $locationsAt);
+        if (false === $placedAt) {
             return null;
         }
 
-        $items = substr($message, $itemsAt + \strlen('Unplaced items:'), $locationsAt - $itemsAt - \strlen('Unplaced items:'));
-        $locations = substr($message, $locationsAt + \strlen('Unfilled locations:'));
+        $itemsStart = $itemsAt + \strlen('Unplaced items:');
+        $locationsStart = $locationsAt + \strlen('Unfilled locations:');
 
+        return [
+            substr($source, $itemsStart, $locationsAt - $itemsStart),
+            substr($source, $locationsStart, $placedAt - $locationsStart),
+        ];
+    }
+
+    private static function fillListsSlot(string $items, string $locations): ?string
+    {
         $slots = self::trailingParentheses($locations);
         $players = self::trailingParentheses($items);
         if (1 !== count($slots) || 1 !== count($players) || 1 !== preg_match('/^Player \d+$/', $players[0])) {
