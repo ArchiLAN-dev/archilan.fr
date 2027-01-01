@@ -36,8 +36,8 @@ final class RegistrationEligibilityTest extends FunctionalTestCase
         $event = $this->makeEvent(
             Event::STATUS_PUBLISHED,
             isPublic: false,
-            registrationOpensAt: new \DateTimeImmutable('2026-01-01T00:00:00+00:00'),
-            registrationClosesAt: new \DateTimeImmutable('2027-01-01T00:00:00+00:00'),
+            registrationOpensAt: new \DateTimeImmutable('-1 year'),
+            registrationClosesAt: new \DateTimeImmutable('+1 year'),
         );
 
         $this->client->jsonRequest('GET', sprintf('/api/v1/events/%s/registration-eligibility', $event->getId()));
@@ -97,8 +97,8 @@ final class RegistrationEligibilityTest extends FunctionalTestCase
 
         $event = $this->makeEvent(
             Event::STATUS_PUBLISHED,
-            registrationOpensAt: new \DateTimeImmutable('2026-01-01T00:00:00+00:00'),
-            registrationClosesAt: new \DateTimeImmutable('2027-01-01T00:00:00+00:00'),
+            registrationOpensAt: new \DateTimeImmutable('-1 year'),
+            registrationClosesAt: new \DateTimeImmutable('+1 year'),
         );
 
         $this->client->jsonRequest('GET', sprintf('/api/v1/events/%s/registration-eligibility', $event->getId()));
@@ -134,8 +134,8 @@ final class RegistrationEligibilityTest extends FunctionalTestCase
 
         $event = $this->makeEvent(
             Event::STATUS_IN_PROGRESS,
-            registrationOpensAt: new \DateTimeImmutable('2026-01-01T00:00:00+00:00'),
-            registrationClosesAt: new \DateTimeImmutable('2027-01-01T00:00:00+00:00'),
+            registrationOpensAt: new \DateTimeImmutable('-1 year'),
+            registrationClosesAt: new \DateTimeImmutable('+1 year'),
         );
 
         $this->client->jsonRequest('GET', sprintf('/api/v1/events/%s/registration-eligibility', $event->getId()));
@@ -201,8 +201,8 @@ final class RegistrationEligibilityTest extends FunctionalTestCase
         $event = $this->makeEvent(
             Event::STATUS_PUBLISHED,
             capacity: 1,
-            registrationOpensAt: new \DateTimeImmutable('2026-01-01T00:00:00+00:00'),
-            registrationClosesAt: new \DateTimeImmutable('2027-01-01T00:00:00+00:00'),
+            registrationOpensAt: new \DateTimeImmutable('-1 year'),
+            registrationClosesAt: new \DateTimeImmutable('+1 year'),
         );
         $this->createRegistration($event->getId(), 'other-user-id');
 
@@ -223,8 +223,8 @@ final class RegistrationEligibilityTest extends FunctionalTestCase
 
         $event = $this->makeEvent(
             Event::STATUS_PUBLISHED,
-            registrationOpensAt: new \DateTimeImmutable('2026-01-01T00:00:00+00:00'),
-            registrationClosesAt: new \DateTimeImmutable('2027-01-01T00:00:00+00:00'),
+            registrationOpensAt: new \DateTimeImmutable('-1 year'),
+            registrationClosesAt: new \DateTimeImmutable('+1 year'),
         );
 
         $this->client->jsonRequest('GET', sprintf('/api/v1/events/%s/registration-eligibility', $event->getId()));
@@ -258,14 +258,14 @@ final class RegistrationEligibilityTest extends FunctionalTestCase
         string $status,
         bool $isPublic = true,
         int $capacity = 48,
-        \DateTimeImmutable $registrationOpensAt = new \DateTimeImmutable('2027-05-01T00:00:00+00:00'),
-        \DateTimeImmutable $registrationClosesAt = new \DateTimeImmutable('2027-05-30T18:00:00+00:00'),
+        \DateTimeImmutable $registrationOpensAt = new \DateTimeImmutable('+20 months'),
+        \DateTimeImmutable $registrationClosesAt = new \DateTimeImmutable('+23 months'),
     ): Event {
         $now = new \DateTimeImmutable('2026-04-30T10:00:00+00:00');
         $event = $this->createEvent(
             'Spring Sync 2027',
-            new \DateTimeImmutable('2027-05-31T10:00:00+00:00'),
-            new \DateTimeImmutable('2027-05-31T22:00:00+00:00'),
+            new \DateTimeImmutable('+2 years'),
+            new \DateTimeImmutable('+2 years +12 hours'),
             capacity: $capacity,
             isPublic: $isPublic,
             registrationOpensAt: $registrationOpensAt,
