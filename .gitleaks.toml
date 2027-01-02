@@ -12,6 +12,8 @@ paths = [
     '''frontend/src/features/streaming/media-publish\.test\.tsx$''',
     # v0.66.1: a made-up 32-hex régie token (0123...cdef), the shape of a real one.
     '''frontend/src/features/admin/admin-local-streams\.test\.tsx$''',
+    # Revue 33.35: made-up Discord role ids (1234567890123456789, 987654321098765432), the shape of a real one.
+    '''api/tests/Unit/Identity/SyncDiscordRoleMessageHandlerTest\.php$''',
     '''packages/[^/]+/vendor/''',
     '''bridge/BRIDGE_API\.md$''',
     '''bridge/tests/''',
