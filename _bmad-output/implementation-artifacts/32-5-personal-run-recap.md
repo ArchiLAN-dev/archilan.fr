@@ -1,6 +1,6 @@
 # Story 32.5: Recap and exchange graph for personal runs
 
-**Status:** review
+**Status:** done
 **Epic:** 32 - Recaps
 **Date:** 2026-07-24
 

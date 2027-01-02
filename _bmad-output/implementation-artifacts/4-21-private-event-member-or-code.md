@@ -1,6 +1,6 @@
 # Story 4.21: Événement privé - adhérent ou code d'accès
 
-**Status:** review
+**Status:** done
 **Epic:** 4 - Inscription aux événements
 **Date:** 2026-10-12
 

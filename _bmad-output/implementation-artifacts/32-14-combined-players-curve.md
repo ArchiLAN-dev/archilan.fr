@@ -1,6 +1,6 @@
 # Story 32.14: Timeline - combined all-players curve
 
-**Status:** review
+**Status:** done
 **Epic:** 32 - Recaps
 **Date:** 2026-07-28
 

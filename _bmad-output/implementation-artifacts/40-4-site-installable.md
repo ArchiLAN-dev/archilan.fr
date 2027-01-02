@@ -1,6 +1,6 @@
 # Story 40.4: Le site s'installe comme une application (push sur iPhone)
 
-**Status:** review
+**Status:** done
 **Epic:** 40 - Sortie de BK et notifications push
 **Date:** 2026-10-06
 

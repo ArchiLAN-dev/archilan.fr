@@ -1,6 +1,6 @@
 # Story 47.3 - La mosaïque publique
 
-**Status:** review
+**Status:** done
 **Epic:** 47 - Multistream des participants (`_bmad-output/planning-artifacts/epics/epic-47-multistream.md`)
 **Date:** 2026-10-31
 **Branche:** `feature/epic-47-story-3-mosaique-publique` (depuis `develop`, indépendante de 47.1 et 47.2)

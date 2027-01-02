@@ -1,6 +1,6 @@
 # Story 16.25 - La fanfare de goal moins forte
 
-**Status:** review
+**Status:** done
 **Epic:** 16 - Parties privées
 **Date:** 2026-10-24
 **Origine :** demande de Jean le 2026-10-24 : le son du goal est beaucoup trop fort.

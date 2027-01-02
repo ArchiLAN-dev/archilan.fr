@@ -1,6 +1,6 @@
 # Story 40.6: Les notifications en message privé Discord
 
-**Status:** review
+**Status:** done
 **Epic:** 40 - BK et push
 **Date:** 2026-10-11
 

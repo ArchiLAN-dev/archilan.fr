@@ -1,6 +1,6 @@
 # Story 41.29: Ma collection
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Les Pelles, monnaie virtuelle d'ArchiLAN
 **Date:** 2026-10-07
 

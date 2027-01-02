@@ -1,6 +1,6 @@
 # Story 51.7 - Sondages sans événement, pour la communauté (API + admin)
 
-**Status:** review
+**Status:** done
 **Epic:** 51 - Sondages (`_bmad-output/planning-artifacts/epics/epic-51-sondages.md`)
 **Date:** 2026-12-02
 **Branche:** `feature/epic-51-story-7-sondages-communaute` (depuis `develop`)

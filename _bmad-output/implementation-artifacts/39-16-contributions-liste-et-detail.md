@@ -1,6 +1,6 @@
 # Story 39.16: Contributions de tutoriel - une liste et une page par contribution
 
-**Status:** review
+**Status:** done
 **Epic:** 39 - Modération synchronisée avec Discord
 **Date:** 2026-10-05
 

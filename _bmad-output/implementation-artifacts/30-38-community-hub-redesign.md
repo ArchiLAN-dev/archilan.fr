@@ -1,6 +1,6 @@
 # Story 30.38: /communaute reconstruite en hub communautaire (absorbe /classements)
 
-**Status:** review
+**Status:** done
 **Epic:** 30 - Community & account
 **Date:** 2026-08-05
 

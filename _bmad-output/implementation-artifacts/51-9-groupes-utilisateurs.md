@@ -1,6 +1,6 @@
 # Story 51.9 - Groupes d'utilisateurs gérés par l'admin, public d'un sondage
 
-**Status:** review
+**Status:** done
 **Epic:** 51 - Sondages (`_bmad-output/planning-artifacts/epics/epic-51-sondages.md`)
 **Date:** 2026-12-02
 **Branche:** `feature/epic-51-story-9-groupes-utilisateurs` (depuis la branche de 51.7 ; indépendante de 51.8)

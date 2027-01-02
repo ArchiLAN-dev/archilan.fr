@@ -1,6 +1,6 @@
 # Story 23.14: Weekly completion time measured from the player's launch, not the run start
 
-**Status:** review
+**Status:** done
 **Epic:** 23 - Weekly runs
 **Date:** 2026-06-14
 

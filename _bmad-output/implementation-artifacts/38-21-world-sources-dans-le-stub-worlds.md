@@ -1,6 +1,6 @@
 # Story 38.21 - `worlds.world_sources` dans le stub `worlds`
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-10-23
 **Origine :** Pokémon Noir et Blanc (`pokemon_bw` 0.4.2) n'a pas de template : la génération échoue sur

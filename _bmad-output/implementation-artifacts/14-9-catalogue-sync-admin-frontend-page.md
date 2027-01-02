@@ -1,6 +1,6 @@
 # Story 14.9: Catalogue sync - admin frontend page
 
-**Status:** review
+**Status:** done
 **Epic:** 14 - APWorld Community Catalogue & Update Tracker
 **Date:** 2026-05-11
 

@@ -1,6 +1,6 @@
 # Story 16.5: Frontend - Run Creation and Dashboard
 
-**Status:** review
+**Status:** done
 **Epic:** 16 - Personal Runs - Private User-Created Archipelago Games
 **Date:** 2026-05-12
 

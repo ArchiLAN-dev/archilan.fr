@@ -1,6 +1,6 @@
 # Story 33.30: Vider les tables de test sans TRUNCATE
 
-**Status:** review
+**Status:** done
 **Epic:** 33 - Nettoyage et standards
 **Date:** 2026-11-09
 **Origine :** incident local du 2026-11-09. Après un arrêt brutal de Docker Desktop, Postgres a mis plus de 30 minutes

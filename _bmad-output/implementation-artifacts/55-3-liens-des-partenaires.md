@@ -1,6 +1,6 @@
 # Story 55.3 - Liens des partenaires
 
-**Status:** review
+**Status:** done
 **Epic:** 55 - Liens suivis (`_bmad-output/planning-artifacts/epics/epic-55-liens-suivis.md`)
 **Date:** 2026-11-17
 **Dépend de:** 55.1 (55.2 pour afficher les chiffres).

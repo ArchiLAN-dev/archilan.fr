@@ -1,6 +1,6 @@
 # Story 17.35: Une génération longue n'est plus déclarée en échec par le garde-fou
 
-**Status:** review
+**Status:** done
 **Epic:** 17 - Sessions et orchestrateur
 **Date:** 2026-11-10
 **Origine :** session de l'ArchiLAN 4 (plus de 80 mondes, 8 997 lieux) : la génération a réussi en 30 min environ

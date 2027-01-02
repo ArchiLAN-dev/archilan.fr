@@ -1,6 +1,6 @@
 # Story 9.60: `start_inventory` verrouillé dans les éditeurs de YAML
 
-**Status:** review
+**Status:** done
 **Epic:** 9 - Sélection des jeux et YAML
 **Date:** 2026-10-28
 **Origine :** Jean le 2026-10-28 : « Le start inventory est cassé un peu sur les éditeurs yaml non ? »

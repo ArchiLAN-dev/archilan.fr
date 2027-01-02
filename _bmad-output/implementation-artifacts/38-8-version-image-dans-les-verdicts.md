@@ -1,6 +1,6 @@
 # Story 38.8: Version de l'image dans les verdicts
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-09-24
 **Dépend de :** rien. Prérequis de 38.9.

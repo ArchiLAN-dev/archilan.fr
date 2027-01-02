@@ -1,6 +1,6 @@
 # Story 41.39: Correctifs de la revue des pelles de bronze (41.36 à 41.38)
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-19
 **Origine :** revue des PR #865 (41.36), #866 (41.37) et #867 (41.38) du 2026-10-18, demandée par Jean.

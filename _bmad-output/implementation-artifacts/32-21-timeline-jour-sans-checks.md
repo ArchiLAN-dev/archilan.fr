@@ -1,6 +1,6 @@
 # Story 32.21: La timeline ne disparaît plus quand le dernier jour n'a pas de check
 
-**Status:** review
+**Status:** done
 **Epic:** 32 - Recaps
 **Date:** 2026-10-08
 

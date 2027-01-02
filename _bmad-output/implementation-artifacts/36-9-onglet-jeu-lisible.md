@@ -1,6 +1,6 @@
 # Story 36.9: Un onglet « Jeu et pelles » qu'on lit d'un coup d'œil
 
-**Status:** review
+**Status:** done
 **Epic:** 36 - Fiche utilisateur admin
 **Date:** 2026-10-05
 

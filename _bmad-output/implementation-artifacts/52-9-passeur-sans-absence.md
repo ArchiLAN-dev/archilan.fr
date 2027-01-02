@@ -1,6 +1,6 @@
 # Story 52.9 - Le Passeur sans condition d'absence
 
-**Status:** review
+**Status:** done
 **Epic:** 52 - Le Passeur (`_bmad-output/planning-artifacts/epics/epic-52-passeur.md`)
 **Date:** 2026-11-10
 **Branche:** `feature/epic-52-story-9-passeur-sans-absence` (depuis `develop`)

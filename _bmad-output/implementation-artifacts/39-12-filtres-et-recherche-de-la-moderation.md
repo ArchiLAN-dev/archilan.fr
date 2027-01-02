@@ -1,6 +1,6 @@
 # Story 39.12: Filtres, recherche et tri de la modération repensés
 
-**Status:** review
+**Status:** done
 **Epic:** 39 - Modération synchronisée avec Discord
 **Date:** 2026-09-29
 

@@ -1,6 +1,6 @@
 # Story 38.17 - La liste de chansons de Beat Saber dans l'image
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-10-16
 **Origine :** échange avec Jean le 2026-10-16 - Beat Saber échoue au test de génération sur

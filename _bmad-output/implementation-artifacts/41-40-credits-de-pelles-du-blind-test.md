@@ -1,6 +1,6 @@
 # Story 41.40: Pelles d'event gagnées au blind test de mashups
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-24
 **Origine :** demande de Jean le 2026-10-24 : un blind test de mashups (façon SiIvaGunner) tourne 48 h dans la salle

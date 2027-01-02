@@ -1,6 +1,6 @@
 # Story 17.13: Weekly-run session lifecycle + relaunch (parity with private runs)
 
-**Status:** review
+**Status:** done
 **Epic:** 17 - Session restart / idle lifecycle
 **Date:** 2026-06-14
 

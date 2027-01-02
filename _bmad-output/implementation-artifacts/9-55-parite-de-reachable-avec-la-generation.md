@@ -1,6 +1,6 @@
 # Story 9.55: Le suivi prépare Archipelago comme la génération
 
-**Status:** review
+**Status:** done
 **Epic:** 9 - Multiworld generation pipeline & apworld introspection
 **Date:** 2026-09-26
 **Vient de :** revue de la PR archipelago #27 (suivi exact avec la vraie seed), qui a relevé que `reachable.py` ne

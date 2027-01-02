@@ -1,6 +1,6 @@
 # Story 41.41: App de blind test, le cœur (sans interface)
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-24
 **Dépôt :** `ArchiLAN-dev/archilan-blind-test` (service séparé, comme l'orchestrateur)

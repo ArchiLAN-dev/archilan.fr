@@ -1,6 +1,6 @@
 # Story 43.25: Une carte d'annonce de partie plus lisible
 
-**Status:** review
+**Status:** done
 **Epic:** 43 - Amis
 **Date:** 2026-10-11
 

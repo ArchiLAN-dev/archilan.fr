@@ -1,6 +1,6 @@
 # Story 17.37: Les volumes de session sont supprimés en fin de partie, la sauvegarde archivée
 
-**Status:** review
+**Status:** done
 **Epic:** 17 - Sessions
 **Date:** 2026-11-19
 **Origine :** nettoyage de prod du 2026-11-19 sur `ns310193` : 824 volumes de session orphelins (environ 5 par jour

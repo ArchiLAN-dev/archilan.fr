@@ -1,6 +1,6 @@
 # Story 43.23: Voir sa propre partie dans les annonces
 
-**Status:** review
+**Status:** done
 **Epic:** 43 - Amis
 **Date:** 2026-10-11
 

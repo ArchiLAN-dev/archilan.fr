@@ -1,6 +1,6 @@
 # Story 30.53: Où j'en suis d'un succès
 
-**Status:** review
+**Status:** done
 **Epic:** 30 - Communauté
 **Date:** 2026-10-08
 

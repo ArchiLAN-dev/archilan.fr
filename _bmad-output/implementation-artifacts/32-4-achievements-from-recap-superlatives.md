@@ -1,6 +1,6 @@
 # Story 32.4: Achievements from recap superlatives
 
-Status: review
+Status: done
 
 ## Story
 

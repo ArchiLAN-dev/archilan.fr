@@ -1,6 +1,6 @@
 # Story 41.19: Quêtes payées en quelques minutes, checks d'hebdo exacts
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Les Pelles, monnaie virtuelle d'ArchiLAN
 **Date:** 2026-10-06
 

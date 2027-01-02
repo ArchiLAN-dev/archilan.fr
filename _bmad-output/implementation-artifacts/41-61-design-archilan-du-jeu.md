@@ -1,6 +1,6 @@
 # Story 41.61: Le look d'archilan.fr sur les éléments du jeu
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-26
 **Dépôt :** `archilan-blind-test` (app seule)

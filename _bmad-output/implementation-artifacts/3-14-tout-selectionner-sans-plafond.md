@@ -1,6 +1,6 @@
 # Story 3.14: « Tout sélectionner » n'est plus bridé par la limite par inscription
 
-**Status:** review
+**Status:** done
 **Epic:** 3 - Bibliothèque de jeux et sélection par événement
 **Date:** 2026-10-24
 **Origine :** relevé le 2026-10-24 en discutant d'un plafond de jeux par event ; Jean a confirmé que la limite par

@@ -1,6 +1,6 @@
 # Story 41.33: Une hebdo compte pour les quêtes quand elle est terminée
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Les Pelles, monnaie virtuelle d'ArchiLAN
 **Date:** 2026-10-08
 

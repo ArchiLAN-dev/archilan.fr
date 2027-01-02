@@ -1,6 +1,6 @@
 # Story 38.31 - Une introspection fiable, et un world sans lieu qu'on peut mettre en ligne
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-10-31
 **Origine :** deux candidats impossibles à forcer le 2026-10-31, tous deux avec un 503 « Le runner est indisponible »

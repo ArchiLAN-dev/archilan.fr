@@ -1,6 +1,6 @@
 # Story 42.1: Page de statistiques admin, Communauté et Pelles
 
-**Status:** review
+**Status:** done
 **Epic:** 42 - Statistiques admin
 **Date:** 2026-10-03
 

@@ -1,6 +1,6 @@
 # Story 9.42: "Tester ma config" - solo preflight generation with the player's real YAML
 
-Status: review
+Status: done
 Depends on: 9.38 (apworld upload preflight - provides the one-shot preflight container infra)
 Related: 9.40 (failure parsing - reused for the verdict message)
 

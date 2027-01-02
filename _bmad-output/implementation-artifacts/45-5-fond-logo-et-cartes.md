@@ -1,6 +1,6 @@
 # Story 45.5 - Logos clairs sur fond sombre, cartes partenaires moins écrasées
 
-**Status:** review
+**Status:** done
 **Epic:** 45 - Mettre en avant nos partenaires (`_bmad-output/planning-artifacts/epics/epic-45-partenaires.md`)
 **Date:** 2026-10-30
 **Branche:** `feature/epic-45-story-5-fond-logo-et-cartes` (depuis `develop`, epic 45.1-45.4 mergée)

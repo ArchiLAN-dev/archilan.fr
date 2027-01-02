@@ -1,6 +1,6 @@
 # Story 30.42: Photo de profil animée sur le profil, au survol ailleurs
 
-**Status:** review
+**Status:** done
 **Epic:** 30 - Communauté
 **Date:** 2026-09-30
 

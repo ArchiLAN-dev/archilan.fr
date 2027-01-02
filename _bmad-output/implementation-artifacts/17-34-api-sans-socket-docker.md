@@ -1,6 +1,6 @@
 # Story 17.34: L'API ne monte plus le socket Docker
 
-**Status:** review
+**Status:** done
 **Epic:** 17 - Sessions et orchestrateur
 **Date:** 2026-10-24
 **Origine :** reste de la story 17.33 (le code qui lisait les logs par le socket Docker a été retiré) ; traité à la

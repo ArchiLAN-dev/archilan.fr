@@ -1,6 +1,6 @@
 # Story 38.26 - Une bibliothèque embarquée dans l'apworld n'est plus remplacée par un bouchon
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-10-31
 **Origine :** Super Junkoid (`superjunkoid`, hash `7e747eac28ba`) a un incident « Erreur de génération » ouvert

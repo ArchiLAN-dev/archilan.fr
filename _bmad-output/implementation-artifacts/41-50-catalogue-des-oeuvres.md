@@ -1,6 +1,6 @@
 # Story 41.50: Le catalogue des œuvres et la réponse choisie dans une liste
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-25
 **Dépôt :** `ArchiLAN-dev/archilan-blind-test` (app)

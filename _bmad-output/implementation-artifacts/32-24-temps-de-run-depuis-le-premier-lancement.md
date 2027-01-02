@@ -1,6 +1,6 @@
 # Story 32.24: Temps de run comptés depuis le premier lancement, jamais négatifs
 
-**Status:** review
+**Status:** done
 **Epic:** 32 - Récap de partie
 **Date:** 2026-10-22
 

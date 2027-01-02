@@ -1,6 +1,6 @@
 # Story 41.42: App de blind test, régie, téléphones et écran
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-24
 **Dépôt :** `ArchiLAN-dev/archilan-blind-test`

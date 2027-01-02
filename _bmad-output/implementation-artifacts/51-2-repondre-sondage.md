@@ -1,6 +1,6 @@
 # Story 51.2 - Le joueur répond à un sondage
 
-**Status:** review
+**Status:** done
 **Epic:** 51 - Sondages (`_bmad-output/planning-artifacts/epics/epic-51-sondages.md`)
 **Date:** 2026-11-09
 **Branche:** `feature/epic-51-story-2-repondre-sondage` (depuis `develop`)

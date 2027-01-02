@@ -1,6 +1,6 @@
 # Story 44.7 - « Tester ma config » avec la ROM
 
-**Status:** review
+**Status:** done
 **Epic:** 44 - Fichiers requis à la génération (ROM fournie par le joueur)
 **Date:** 2026-10-16
 **Origine :** demande de Jean le 2026-10-16 - le test individuel d'un slot (`/runs/{id}/jeux`) échoue toujours pour un

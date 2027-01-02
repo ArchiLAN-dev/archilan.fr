@@ -1,6 +1,6 @@
 # Story 11.11 - Tester la config d'un slot depuis une session d'événement
 
-**Status:** review
+**Status:** done
 **Branche:** `feature/epic-11-story-11-tester-config-slot-event` (depuis `develop`)
 **Epic:** 11 - Session Management UX/UI Overhaul (`_bmad-output/planning-artifacts/epics/epic-11-session-management-uxui-overhaul.md`)
 **Date:** 2026-11-10

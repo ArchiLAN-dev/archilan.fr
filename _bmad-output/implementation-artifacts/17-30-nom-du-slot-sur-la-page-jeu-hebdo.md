@@ -1,6 +1,6 @@
 # Story 17.30: Le nom du slot sur la page d'un jeu hebdo
 
-**Status:** review
+**Status:** done
 **Epic:** 17 - Parties privées et connexion
 **Date:** 2026-10-09
 

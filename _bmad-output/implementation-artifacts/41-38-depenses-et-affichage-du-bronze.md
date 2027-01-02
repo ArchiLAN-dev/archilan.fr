@@ -1,6 +1,6 @@
 # Story 41.38: Pelles de bronze - dépenses et affichage
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles, la monnaie du site
 **Date:** 2026-10-18
 **Dépend de :** 41.36 (socle), 41.37 (gains).

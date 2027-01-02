@@ -1,6 +1,6 @@
 # Story 33.29: Accélérer la CI backend
 
-**Status:** review
+**Status:** done
 **Epic:** 33 - Nettoyage et standards
 **Date:** 2026-11-06
 **Issue:** #1205

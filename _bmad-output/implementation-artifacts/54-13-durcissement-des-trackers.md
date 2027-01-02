@@ -1,6 +1,6 @@
 # Story 54.13 - Durcissement des trackers
 
-**Status:** review
+**Status:** done
 **Epic:** 54 - Trackers PopTracker
 **Date:** 2026-11-19
 **Dépend de:** 54.1 (import), 54.3 (mises à jour), 54.4 (moteur), 54.6 (autotracking), 54.8 (banc d'essai).

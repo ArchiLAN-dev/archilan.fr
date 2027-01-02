@@ -1,6 +1,6 @@
 # Story 53.10: « Mon event » en tableau de bord
 
-**Status:** review
+**Status:** done
 **Epic:** 53 - Mon event (espace inscrit)
 **Date:** 2026-11-17
 

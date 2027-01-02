@@ -1,6 +1,6 @@
 # Story 43.2: Suggestions d'amis d'après les parties jouées ensemble
 
-**Status:** review
+**Status:** done
 **Epic:** 43 - Des amis qui servent à jouer
 **Date:** 2026-10-02
 

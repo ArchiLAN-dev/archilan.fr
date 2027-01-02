@@ -1,6 +1,6 @@
 # Story 13.3: Refresh Endpoint with Token Rotation and Reuse Detection
 
-**Status:** review
+**Status:** done
 **Epic:** 13 - Secure Token Lifecycle - Refresh Token
 **Date:** 2026-05-05
 

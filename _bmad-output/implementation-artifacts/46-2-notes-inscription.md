@@ -1,6 +1,6 @@
 # Story 46.2 - Notes sur une inscription (admin)
 
-**Status:** review
+**Status:** done
 **Epic:** 46 - Notes admin (`_bmad-output/planning-artifacts/epics/epic-46-notes-admin.md`)
 **Date:** 2026-10-30
 **Branche:** `feature/epic-46-story-2-notes-inscription` (depuis `feature/epic-46-story-1-socle-notes`, PR #958)

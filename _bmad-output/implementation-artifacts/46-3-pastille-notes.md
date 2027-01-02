@@ -1,6 +1,6 @@
 # Story 46.3 - La note saute aux yeux sur la liste des inscriptions
 
-**Status:** review
+**Status:** done
 **Epic:** 46 - Notes admin (`_bmad-output/planning-artifacts/epics/epic-46-notes-admin.md`)
 **Date:** 2026-10-30
 **Branche:** `feature/epic-46-story-3-pastille-notes` (depuis `feature/epic-46-story-2-notes-inscription`, PR #959)

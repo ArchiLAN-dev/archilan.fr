@@ -1,6 +1,6 @@
 # Story 50.4 - Scans de sécurité en CI
 
-Status: review
+Status: done
 
 ## Contexte
 

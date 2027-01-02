@@ -1,6 +1,6 @@
 # Story 36.3: Volet adhésion et inscriptions sur la fiche utilisateur
 
-**Status:** review
+**Status:** done
 **Epic:** 36 - Espace de contrôle utilisateur (admin)
 **Date:** 2026-08-06
 **Dépend de :** story 36.1 (la fiche qui accueille le volet)

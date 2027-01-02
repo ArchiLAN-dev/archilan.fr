@@ -1,6 +1,6 @@
 # Story 9.43: Structured generation failure record (stop screen-scraping our own traceback)
 
-Status: review
+Status: done
 Related: 9.40 (failure parsing), 9.38 / 9.42 (preflight verdicts), 9.41 (notifications)
 
 ## Story

@@ -1,6 +1,6 @@
 # Story 38.23: La liste des jeux que je suis
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé des apworlds
 **Date:** 2026-10-24
 **Origine :** suite de la 38.22, dont elle était hors périmètre ; demandée par Jean le 2026-10-24.

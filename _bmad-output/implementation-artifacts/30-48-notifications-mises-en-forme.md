@@ -1,6 +1,6 @@
 # Story 30.48: Notifications mises en forme
 
-**Status:** review
+**Status:** done
 **Epic:** 30 - Communauté
 **Date:** 2026-10-07
 

@@ -1,6 +1,6 @@
 # Story 17.12: A crashed / stale session must stay relaunchable
 
-**Status:** review
+**Status:** done
 **Epic:** 17 - Session restart / idle lifecycle
 **Date:** 2026-06-13
 

@@ -1,6 +1,6 @@
 # Story 32.23: Superlatifs à partir de deux joueurs, parties perso comprises
 
-**Status:** review
+**Status:** done
 **Epic:** 32 - Récap de partie
 **Date:** 2026-10-11
 

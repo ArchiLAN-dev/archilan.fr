@@ -1,6 +1,6 @@
 # Story 11.7: Les onglets de l'éditeur de jeu qui attendent l'admin sont mis en avant
 
-**Status:** review
+**Status:** done
 **Epic:** 11 - Bibliothèque de jeux admin
 **Date:** 2026-10-05
 

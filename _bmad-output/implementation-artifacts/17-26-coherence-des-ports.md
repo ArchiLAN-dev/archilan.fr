@@ -1,6 +1,6 @@
 # Story 17.26: Cohérence des ports attribués aux sessions
 
-**Status:** review
+**Status:** done
 **Epic:** 17 - Cycle de vie des sessions (inactivité, relance)
 **Date:** 2026-09-26
 **Origine :** signalement de Jean le 2026-09-26 - le même port semble attribué à deux sessions différentes, et une

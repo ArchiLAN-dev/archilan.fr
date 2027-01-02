@@ -1,6 +1,6 @@
 # Story 38.28 - Le test d'une nouvelle version accepte la ROM
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds (avec l'epic 44 - fichiers requis)
 **Date:** 2026-10-31
 **Origine :** Chrono Trigger Rando-Dalton Imperial (SNES), 2026-10-31. Jean importe la v0.0.4 (qui embarque enfin

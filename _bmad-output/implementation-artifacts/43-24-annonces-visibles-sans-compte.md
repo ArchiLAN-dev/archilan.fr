@@ -1,6 +1,6 @@
 # Story 43.24: Annonces de parties visibles sans compte
 
-**Status:** review
+**Status:** done
 **Epic:** 43 - Amis
 **Date:** 2026-10-11
 

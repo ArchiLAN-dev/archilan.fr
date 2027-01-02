@@ -1,6 +1,6 @@
 # Story 38.11: Passe de mise à jour à la demande
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-09-27
 **Origine :** demande de Jean le 2026-09-27 - pouvoir lancer la chaîne de mise à jour (soumission, test,

@@ -1,6 +1,6 @@
 # Story 47.10 - Correctifs de la revue de la v0.66.0 (hotfix v0.66.1)
 
-**Status:** review
+**Status:** done
 
 ## Contexte
 

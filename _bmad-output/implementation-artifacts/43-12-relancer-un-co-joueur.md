@@ -1,6 +1,6 @@
 # Story 43.12: Relancer un co-joueur inactif
 
-**Status:** review
+**Status:** done
 **Epic:** 43 - Des amis qui servent à jouer
 **Date:** 2026-10-02
 

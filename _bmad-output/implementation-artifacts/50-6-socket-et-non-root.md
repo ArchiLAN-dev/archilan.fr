@@ -1,6 +1,6 @@
 # Story 50.6 - Bridge sans Docker, serveur non root, limites des conteneurs
 
-Status: review
+Status: done
 
 ## Contexte
 

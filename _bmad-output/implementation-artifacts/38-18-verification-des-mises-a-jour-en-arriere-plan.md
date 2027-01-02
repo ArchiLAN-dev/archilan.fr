@@ -1,6 +1,6 @@
 # Story 38.18: Vérification des mises à jour en arrière-plan
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-10-18
 **Origine :** signalement de Jean le 2026-10-18 - le bouton « Vérifier les mises à jour » de la page catalogue

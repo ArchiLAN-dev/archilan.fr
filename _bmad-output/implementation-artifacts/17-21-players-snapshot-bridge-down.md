@@ -1,6 +1,6 @@
 # Story 17.21: Player progress viewable when the bridge is down
 
-**Status:** review
+**Status:** done
 **Epic:** 17 - Session lifecycle (idle & restart)
 **Date:** 2026-07-30
 

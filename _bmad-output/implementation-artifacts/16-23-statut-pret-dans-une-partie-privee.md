@@ -1,6 +1,6 @@
 # Story 16.23: Statut « Prêt » des joueurs d'une partie privée
 
-**Status:** review
+**Status:** done
 **Epic:** 16 - Personal Runs - Private User-Created Archipelago Games
 **Date:** 2026-10-17
 

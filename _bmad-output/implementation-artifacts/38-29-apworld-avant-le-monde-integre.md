@@ -1,6 +1,6 @@
 # Story 38.29 - Un apworld passe devant le monde intégré du même nom
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-10-31
 **Origine :** The Legend Zelda: Ocarina of Time (updated, not Ship), mise à jour rejetée (candidat release7 de

@@ -1,6 +1,6 @@
 # Story 40.5: La notification de déblocage mène à la progression du slot
 
-**Status:** review
+**Status:** done
 **Epic:** 40 - Déblocage BK notifié et notifications push
 **Date:** 2026-10-08
 

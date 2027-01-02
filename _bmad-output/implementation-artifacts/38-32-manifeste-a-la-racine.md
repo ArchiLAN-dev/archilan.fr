@@ -1,6 +1,6 @@
 # Story 38.32 - Le manifeste d'un apworld est lu à la racine du zip
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-11-01
 **Origine :** Dungeon Defenders, mise à jour rejetée (v0.8.2 de `Haywire32/DD1-AP`, hash `b6857d410bfa`), incident

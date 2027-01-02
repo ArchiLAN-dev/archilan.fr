@@ -1,6 +1,6 @@
 # Story 9.48: Build the recap from the live feed instead of the spoiler
 
-Status: review
+Status: done
 Related: epic 32 (persisted feed), 9.16 (run archival), 32.4 (recap superlatives)
 
 ## Story

@@ -1,6 +1,6 @@
 # Story 9.31: Slot-owner paid hints on the weekly-run & personal-run pages
 
-**Status:** review
+**Status:** done
 **Date:** 2026-06-14
 
 ## Story

@@ -1,6 +1,6 @@
 # Story 38.24 - Un échec de sortie ne bloque plus la génération
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-10-31
 **Origine :** « Ocarina of Time but it's just Master Quest Water Temple » (apworld `ootbijmqwt`, hash `1a930c4ed5b6`)

@@ -1,6 +1,6 @@
 # Story 30.49: Critère « Items reçus d'autres joueurs »
 
-**Status:** review
+**Status:** done
 **Epic:** 30 - Communauté
 **Date:** 2026-10-07
 

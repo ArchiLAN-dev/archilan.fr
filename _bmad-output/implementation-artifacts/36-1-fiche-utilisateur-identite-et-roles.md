@@ -1,6 +1,6 @@
 # Story 36.1: Fiche utilisateur admin - coquille, identité et gestion complète des rôles
 
-**Status:** review
+**Status:** done
 **Epic:** 36 - Espace de contrôle utilisateur (admin)
 **Date:** 2026-08-06
 **Referme:** issue #250 (« Refacto: Page Admin User »)

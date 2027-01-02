@@ -1,6 +1,6 @@
 # Story 17.29: Le nom du slot en tête des infos de connexion
 
-**Status:** review
+**Status:** done
 **Epic:** 17 - Sessions
 **Date:** 2026-10-08
 

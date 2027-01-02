@@ -1,6 +1,6 @@
 # Story 17.33: Logs des conteneurs d'une session via l'orchestrateur, fin de l'onglet Container
 
-**Status:** review
+**Status:** done
 **Epic:** 17 - Sessions et suivi des slots
 **Date:** 2026-10-24
 

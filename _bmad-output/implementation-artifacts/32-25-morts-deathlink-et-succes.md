@@ -1,6 +1,6 @@
 # Story 32.25: Les morts DeathLink gardées, et des conditions de succès sur les morts
 
-**Status:** review
+**Status:** done
 **Epic:** 32 - Recaps
 **Date:** 2026-10-27
 **Dépôts :** `Archipelago-Bridge` (dossier `bridge/`) et `archilan.fr` (API + frontend)

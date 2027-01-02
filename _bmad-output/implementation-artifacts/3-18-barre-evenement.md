@@ -1,6 +1,6 @@
 # Story 3.18 - Barre d'événement au lieu de la colonne de gauche (admin)
 
-**Status:** review
+**Status:** done
 **Epic:** 3 - Event Lifecycle Backoffice (`_bmad-output/planning-artifacts/epics/epic-3-event-lifecycle-backoffice.md`)
 **Date:** 2026-11-10
 **Branche:** `feature/epic-3-story-18-barre-evenement` (depuis `develop`)

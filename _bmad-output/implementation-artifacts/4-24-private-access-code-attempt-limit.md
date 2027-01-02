@@ -1,6 +1,6 @@
 # Story 4.24: Limite de tentatives sur le code d'accès d'un événement privé
 
-**Status:** review
+**Status:** done
 **Epic:** 4 - Inscription aux événements
 **Date:** 2026-10-13
 

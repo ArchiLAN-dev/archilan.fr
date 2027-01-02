@@ -1,6 +1,6 @@
 # Story 45.4 - L'écran partenaires : stream et LAN
 
-**Status:** review
+**Status:** done
 **Epic:** 45 - Mettre en avant nos partenaires (`_bmad-output/planning-artifacts/epics/epic-45-partenaires.md`)
 **Date:** 2026-10-30
 **Branche:** `feature/epic-45-story-4-ecran-partenaires` (partie de `feature/epic-45-story-3-partenaires-evenement` ;

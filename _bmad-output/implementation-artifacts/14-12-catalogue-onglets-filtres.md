@@ -1,6 +1,6 @@
 # Story 14.12: Page catalogue - onglets, filtres par colonne et doublons « AP intégré »
 
-**Status:** review
+**Status:** done
 **Epic:** 14 - APWorld Community Catalogue & Update Tracker
 **Date:** 2026-10-15
 **Origine :** demande de Jean le 2026-10-15 sur `/admin/catalogue`.

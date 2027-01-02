@@ -1,6 +1,6 @@
 # Story 56.7 - Réglage automatique des options de taille
 
-**Status:** review
+**Status:** done
 **Epic:** 56 - Équilibrage des parties (`_bmad-output/planning-artifacts/epics/epic-56-equilibrage.md`)
 **Date:** 2026-11-21
 **Issue:** #1180

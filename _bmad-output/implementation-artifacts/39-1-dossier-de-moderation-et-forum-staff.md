@@ -1,6 +1,6 @@
 # Story 39.1: Dossier de modération et forum staff
 
-**Status:** review
+**Status:** done
 **Epic:** 39 - Modération synchronisée avec Discord
 **Date:** 2026-09-27
 

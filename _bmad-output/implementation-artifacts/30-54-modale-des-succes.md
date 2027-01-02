@@ -1,6 +1,6 @@
 # Story 30.54: Une modale de succès qui se lit
 
-**Status:** review
+**Status:** done
 **Epic:** 30 - Communauté
 **Date:** 2026-10-08
 

@@ -1,6 +1,6 @@
 # Story 41.43: App de blind test, image Docker et déploiement
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-24
 **Dépôts :** `ArchiLAN-dev/archilan-blind-test` (image) et `archilan.fr` (compose de prod, documentation)

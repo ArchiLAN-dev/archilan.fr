@@ -1,6 +1,6 @@
 # Story 13.9: Frontend - keep the session & tracker alive on passive pages
 
-**Status:** review
+**Status:** done
 **Epic:** 13 - Auth, refresh tokens & cleanup
 **Date:** 2026-06-11
 

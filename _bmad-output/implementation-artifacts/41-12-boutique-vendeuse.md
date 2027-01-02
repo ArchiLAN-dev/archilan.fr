@@ -1,6 +1,6 @@
 # Story 41.12: Une boutique qui donne envie
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Les Pelles, monnaie virtuelle d'ArchiLAN
 **Date:** 2026-10-04
 

@@ -1,6 +1,6 @@
 # Correctif - Sélection de jeux : réponse trop lourde (mémoire PHP épuisée)
 
-**Status:** review
+**Status:** done
 **Date:** 2026-10-15
 **Type:** correctif de prod
 

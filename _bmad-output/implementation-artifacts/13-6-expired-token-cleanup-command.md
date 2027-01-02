@@ -1,6 +1,6 @@
 # Story 13.6: Expired Token Cleanup Command
 
-**Status:** review
+**Status:** done
 **Epic:** 13 - Secure Token Lifecycle - Refresh Token
 **Date:** 2026-05-05
 

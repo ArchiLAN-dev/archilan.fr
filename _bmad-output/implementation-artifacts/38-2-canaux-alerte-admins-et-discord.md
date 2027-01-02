@@ -1,6 +1,6 @@
 # Story 38.2: Canaux d'alerte - admins in-app et Discord
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-09-24
 **Dépend de :** 38.1 (les incidents et les ids renvoyés par la réconciliation).

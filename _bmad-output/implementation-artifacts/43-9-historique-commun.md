@@ -1,6 +1,6 @@
 # Story 43.9: Historique commun sur le profil d'un ami
 
-**Status:** review
+**Status:** done
 **Epic:** 43 - Des amis qui servent à jouer
 **Date:** 2026-10-02
 **Dépend de:** 43.2 (agrégat de co-participations)

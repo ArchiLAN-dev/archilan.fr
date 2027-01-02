@@ -1,6 +1,6 @@
 # Story 36.4: Volet jeu sur la fiche utilisateur - runs, parties, progression, comptes liés
 
-**Status:** review
+**Status:** done
 **Epic:** 36 - Espace de contrôle utilisateur (admin)
 **Date:** 2026-08-07
 **Dépend de :** story 36.1 (la fiche qui accueille le volet)

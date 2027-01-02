@@ -1,6 +1,6 @@
 # Story 3.15: L'admin choisit l'événement mis en avant sur l'accueil
 
-**Status:** review
+**Status:** done
 **Epic:** 3 - Cycle de vie des événements (backoffice)
 **Date:** 2026-10-31
 **Origine :** demande de Jean le 2026-10-31 (« J'aimerais choisir quel event mettre en avant »), cadrée le même jour.

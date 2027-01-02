@@ -1,6 +1,6 @@
 # Story 41.47: Le blind test aux couleurs d'archilan.fr
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-25
 **Dépôt :** `ArchiLAN-dev/archilan-blind-test` (app)

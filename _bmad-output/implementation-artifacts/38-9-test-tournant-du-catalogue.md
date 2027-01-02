@@ -1,6 +1,6 @@
 # Story 38.9: Test tournant du catalogue
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-09-24
 **Dépend de :** 38.1 (incidents), 38.8 (image des verdicts, image courante).

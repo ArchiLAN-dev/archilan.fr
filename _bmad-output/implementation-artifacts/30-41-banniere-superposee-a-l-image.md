@@ -1,6 +1,6 @@
 # Story 30.41: Bannière prédéfinie superposée à l'image de bannière
 
-**Status:** review
+**Status:** done
 **Epic:** 30 - Communauté
 **Date:** 2026-09-30
 

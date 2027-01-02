@@ -1,6 +1,6 @@
 # Story 41.63: La section « Adhérer » masquée par les bloqueurs de pub
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles et boutique
 **Date:** 2026-10-28
 **Origine :** Jean le 2026-10-28 : sur `/boutique?onglet=asso#adhesion`, les trois ancres du haut et la section

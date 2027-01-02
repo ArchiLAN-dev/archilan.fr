@@ -1,6 +1,6 @@
 # Story 36.6: Actions ciblées sur les objets d'un membre
 
-**Status:** review
+**Status:** done
 **Epic:** 36 - Espace de contrôle utilisateur (admin)
 **Date:** 2026-08-07
 **Dépend de :** stories 36.1 (la fiche) et 36.4 (le volet jeu, qui expose les runs)

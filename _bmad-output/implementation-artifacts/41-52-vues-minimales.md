@@ -1,6 +1,6 @@
 # Story 41.52: Vues minimales sur YouTube
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-25
 **Dépôts :** `ArchiLAN-dev/archilan-blind-test` (app) et `archilan.fr` (exemple d'env, doc)

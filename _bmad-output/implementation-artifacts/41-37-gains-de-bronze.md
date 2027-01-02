@@ -1,6 +1,6 @@
 # Story 41.37: Pelles de bronze - gains en partie
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles, la monnaie du site
 **Date:** 2026-10-18
 **Dépend de :** 41.36 (type, réglages, cycle de vie).

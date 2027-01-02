@@ -1,6 +1,6 @@
 # Story 44.4 - Le suivi exact d'une partie à ROM, sans la ROM
 
-**Status:** review
+**Status:** done
 **Epic:** 44 - Fichiers requis à la génération (ROM fournie par le joueur)
 **Date:** 2026-10-16
 **Dépend de:** 44.1 (`no_gui`, `required_file_record`), 44.2/44.3/44.5

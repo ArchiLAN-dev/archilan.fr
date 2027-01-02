@@ -1,6 +1,6 @@
 # Story 38.10: Une dérogation se lève quand le test passe
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-09-27
 **Origine :** constat de Jean le 2026-09-27 sur The Wind Waker HD - « Test de génération réussi » et, juste

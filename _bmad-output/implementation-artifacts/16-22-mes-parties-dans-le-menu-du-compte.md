@@ -1,6 +1,6 @@
 # Story 16.22: « Mes parties » dans le menu du compte, parties en cours en tête
 
-**Status:** review
+**Status:** done
 **Epic:** 16 - Personal Runs - Private User-Created Archipelago Games
 **Date:** 2026-10-08
 

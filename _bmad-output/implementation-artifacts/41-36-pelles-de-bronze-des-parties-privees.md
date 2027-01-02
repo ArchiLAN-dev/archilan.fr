@@ -1,6 +1,6 @@
 # Story 41.36: Pelles de bronze - socle, réglages et cycle de vie
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles, la monnaie du site
 **Date:** 2026-10-18
 **Origine :** demande de Jean le 2026-10-18. Première des trois stories du bronze (41.36 socle, 41.37 gains,

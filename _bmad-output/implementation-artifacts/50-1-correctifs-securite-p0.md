@@ -1,6 +1,6 @@
 # Story 50.1 - Correctifs de sécurité P0 (import de seed, webhook HelloAsso)
 
-Status: review
+Status: done
 
 ## Contexte
 

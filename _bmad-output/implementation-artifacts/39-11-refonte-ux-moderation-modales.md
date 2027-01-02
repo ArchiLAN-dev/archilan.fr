@@ -1,6 +1,6 @@
 # Story 39.11: Refonte UX de la modération : modales et listes à plat
 
-**Status:** review
+**Status:** done
 **Epic:** 39 - Modération synchronisée avec Discord
 **Date:** 2026-09-28
 

@@ -1,6 +1,6 @@
 # Story 41.58: Plusieurs parties de blind test pendant un événement
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-26
 **Dépôt :** `archilan-blind-test` (app seule, aucun changement sur archilan.fr)

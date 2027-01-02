@@ -1,6 +1,6 @@
 # Story 14.1: ArchipelagoGame entity - catalogue metadata fields
 
-**Status:** review
+**Status:** done
 **Epic:** 14 - APWorld Community Catalogue & Update Tracker
 **Date:** 2026-05-11
 

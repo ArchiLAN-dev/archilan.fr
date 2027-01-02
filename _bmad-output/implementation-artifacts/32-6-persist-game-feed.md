@@ -1,6 +1,6 @@
 # Story 32.6: Persist the live game feed (backend socle for a run timeline)
 
-**Status:** review
+**Status:** done
 **Epic:** 32 - Recaps
 **Date:** 2026-07-24
 

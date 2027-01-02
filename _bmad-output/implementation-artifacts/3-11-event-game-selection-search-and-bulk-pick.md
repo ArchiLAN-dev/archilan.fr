@@ -1,6 +1,6 @@
 # Story 3.11: Event game-selection - rich search & bulk pick
 
-**Status:** review
+**Status:** done
 **Epic:** 3 - Events & game library management
 **Date:** 2026-06-17
 

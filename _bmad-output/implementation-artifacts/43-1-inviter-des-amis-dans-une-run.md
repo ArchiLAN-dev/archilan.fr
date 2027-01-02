@@ -1,6 +1,6 @@
 # Story 43.1: Inviter des amis dans une run perso
 
-**Status:** review
+**Status:** done
 **Epic:** 43 - Des amis qui servent à jouer
 **Date:** 2026-10-02
 

@@ -1,6 +1,6 @@
 # Story 43.20: Une seule carte pour faire venir des joueurs
 
-**Status:** review
+**Status:** done
 **Epic:** 43 - Des amis qui servent à jouer
 **Date:** 2026-10-11
 **Dépend de:** 43.1, 43.14, 43.17

@@ -1,6 +1,6 @@
 # Story 54.8 - Banc d'essai et compatibilité
 
-**Status:** review
+**Status:** done
 **Epic:** 54 - Trackers de jeu, les packs PopTracker sur le site (`_bmad-output/planning-artifacts/epics/epic-54-trackers-poptracker.md`)
 **Date:** 2026-11-16
 **Branche:** `feature/epic-54-story-8-banc-d-essai-et-compatibilite`

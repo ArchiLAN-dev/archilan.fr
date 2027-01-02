@@ -1,6 +1,6 @@
 # Story 4.22: Correctifs de l'inscription avant l'ArchiLAN 4
 
-**Status:** review
+**Status:** done
 **Epic:** 4 - Inscription aux événements
 **Date:** 2026-10-12
 

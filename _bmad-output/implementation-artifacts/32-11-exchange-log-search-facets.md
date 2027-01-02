@@ -1,6 +1,6 @@
 # Story 32.11: Exchange log - search & type facets
 
-**Status:** review
+**Status:** done
 **Epic:** 32 - Recaps
 **Date:** 2026-07-28
 

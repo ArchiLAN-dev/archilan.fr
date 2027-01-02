@@ -1,6 +1,6 @@
 # Story 4.20: Preserve nested block values in dict options (advanced_characters)
 
-**Status:** review
+**Status:** done
 **Epic:** 4 - Registration & per-game randomizer option configuration
 **Date:** 2026-08-15
 

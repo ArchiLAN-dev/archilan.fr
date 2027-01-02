@@ -1,6 +1,6 @@
 # Story 13.2: Dual-Cookie Token Issuance on Authentication
 
-**Status:** review
+**Status:** done
 **Epic:** 13 - Secure Token Lifecycle - Refresh Token
 **Date:** 2026-05-05
 

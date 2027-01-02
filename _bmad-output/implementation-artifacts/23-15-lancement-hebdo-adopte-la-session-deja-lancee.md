@@ -1,6 +1,6 @@
 # Story 23.15: Le lancement d'une hebdo adopte la session déjà lancée
 
-**Status:** review
+**Status:** done
 **Epic:** 23 - Weekly runs
 **Date:** 2026-10-08
 

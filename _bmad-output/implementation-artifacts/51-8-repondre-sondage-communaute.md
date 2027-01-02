@@ -1,6 +1,6 @@
 # Story 51.8 - Le membre voit et répond aux sondages communauté (compte, accueil, mail)
 
-**Status:** review
+**Status:** done
 **Epic:** 51 - Sondages (`_bmad-output/planning-artifacts/epics/epic-51-sondages.md`)
 **Date:** 2026-12-02
 **Branche:** `feature/epic-51-story-8-repondre-sondage-communaute` (depuis develop, 51.7 mergée)

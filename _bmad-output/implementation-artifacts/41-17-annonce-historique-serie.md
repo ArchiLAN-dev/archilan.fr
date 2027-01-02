@@ -1,6 +1,6 @@
 # Story 41.17: Annonce du lundi, historique et série des quêtes
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Les Pelles, monnaie virtuelle d'ArchiLAN
 **Date:** 2026-10-06
 

@@ -1,6 +1,6 @@
 # Story 47.6 - L'agent de la régie et l'état des flux
 
-**Status:** review
+**Status:** done
 **Epic:** 47 - Multistream des participants, partie 2 « Diffusion locale par MediaMTX »
 (`_bmad-output/planning-artifacts/epics/epic-47-multistream.md`)
 **Date:** 2026-11-11

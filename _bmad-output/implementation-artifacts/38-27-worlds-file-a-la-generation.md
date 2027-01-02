@@ -1,6 +1,6 @@
 # Story 38.27 - `worlds.__file__` aussi à la génération
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-10-31
 **Origine :** Yu-Gi-Oh! GX - Duel Academy (GBA), mise à jour rejetée (candidat `yugiohgx`, hash `90975e097cfc`),

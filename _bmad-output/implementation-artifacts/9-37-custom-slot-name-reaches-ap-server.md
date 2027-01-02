@@ -1,6 +1,6 @@
 # Story 9.37: Honor the player's custom slot name (it reaches the AP server)
 
-**Status:** review
+**Status:** done
 **Epic:** 9 - Sessions, bridge & slots
 **Date:** 2026-06-29
 

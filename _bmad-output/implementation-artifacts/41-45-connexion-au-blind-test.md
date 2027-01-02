@@ -1,6 +1,6 @@
 # Story 41.45: Se connecter au blind test avec son compte archilan.fr
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-24
 **Dépôts :** `archilan.fr` (site) et `ArchiLAN-dev/archilan-blind-test` (app)

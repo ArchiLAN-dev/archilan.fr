@@ -1,6 +1,6 @@
 # Story 38.15 - Refonte de l'onglet APWorld de la fiche jeu
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-10-16
 **Origine :** demande de Jean le 2026-10-16 - l'onglet APWorld accumule trop de choses, ses sections sont collées,

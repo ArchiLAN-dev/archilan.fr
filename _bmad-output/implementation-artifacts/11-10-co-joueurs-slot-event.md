@@ -1,6 +1,6 @@
 # Story 11.10 - Co-joueurs d'un slot de session d'événement
 
-**Status:** review
+**Status:** done
 **Branche:** `feature/epic-11-story-10-co-joueurs-slot-event` (depuis `feature/epic-11-story-9-selection-des-slots`)
 **Epic:** 11 - Session Management UX/UI Overhaul (`_bmad-output/planning-artifacts/epics/epic-11-session-management-uxui-overhaul.md`)
 **Date:** 2026-11-10

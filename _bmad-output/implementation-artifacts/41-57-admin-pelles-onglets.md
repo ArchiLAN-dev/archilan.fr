@@ -1,6 +1,6 @@
 # Story 41.57: La page Pelles de l'événement en onglets
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-26
 **Dépôt :** `archilan.fr` (frontend seul)

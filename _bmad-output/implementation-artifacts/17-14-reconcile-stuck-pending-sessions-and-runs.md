@@ -1,6 +1,6 @@
 # Story 17.14: Reconcile sessions & runs stuck in a transitional ("pending") status
 
-**Status:** review
+**Status:** done
 **Epic:** 17 - Session restart / idle lifecycle
 **Date:** 2026-06-17
 

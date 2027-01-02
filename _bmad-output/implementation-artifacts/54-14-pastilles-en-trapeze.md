@@ -1,6 +1,6 @@
 # Story 54.14 - Pastilles en trapèze
 
-**Status:** review
+**Status:** done
 **Epic:** 54 - Trackers PopTracker
 **Date:** 2026-11-23
 **Dépend de:** 54.5 (écran du tracker), 54.9 (pastilles comme PopTracker), 54.11 (parité PopTracker 0.35.4).

@@ -1,6 +1,6 @@
 # Story 51.6 - Des résultats de sondage lisibles à 57 inscrits
 
-**Status:** review
+**Status:** done
 **Epic:** 51 - Sondages (`_bmad-output/planning-artifacts/epics/epic-51-sondages.md`)
 **Date:** 2026-11-10
 **Branche:** `feature/epic-51-story-6-resultats-sondage` (depuis `feature/epic-52-story-10-presences-longues`)

@@ -1,6 +1,6 @@
 # Story 32.14: Release et collect faits par le joueur, exclus des stats
 
-**Status:** review
+**Status:** done
 **Epic:** 32 - Récaps et stats
 **Date:** 2026-09-28
 **Dépôts :** `archilan.fr` (API), `bridge`

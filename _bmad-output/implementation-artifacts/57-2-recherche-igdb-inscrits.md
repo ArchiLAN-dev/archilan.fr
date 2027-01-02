@@ -1,6 +1,6 @@
 # Story 57.2 - Recherche IGDB pour les inscrits
 
-**Status:** review
+**Status:** done
 **Epic:** 57 - Events hors Archipelago (`_bmad-output/planning-artifacts/epics/epic-57-events-hors-archipelago.md`)
 **Date:** 2026-12-08
 **Issue:** #1255

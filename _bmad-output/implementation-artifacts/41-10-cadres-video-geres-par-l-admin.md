@@ -1,6 +1,6 @@
 # Story 41.10: Cadres vidéo gérés par l'admin
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Les Pelles, monnaie virtuelle d'ArchiLAN
 **Date:** 2026-10-03
 
