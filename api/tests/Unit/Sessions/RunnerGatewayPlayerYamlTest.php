@@ -100,8 +100,9 @@ final class RunnerGatewayPlayerYamlTest extends TestCase
     {
         $sent = $this->sentPlayerYaml('slot_A', $playerYaml);
 
-        $expected = preg_replace('/^name:[^\n]*/m', "name: 'slot_A'", $playerYaml, 1);
-        self::assertSame($expected, $sent);
+        // Every file opens on its `name:` line: the expected text is built without the pattern under test.
+        [, $rest] = explode("\n", $playerYaml, 2);
+        self::assertSame("name: 'slot_A'\n".$rest, $sent);
     }
 
     public function testOnlyTheTopLevelNameIsForced(): void
@@ -115,6 +116,64 @@ final class RunnerGatewayPlayerYamlTest extends TestCase
     {
         self::assertSame("name: 'slot_A'\ngame: Foo\n", $this->sentPlayerYaml('slot_A', "game: Foo\n"));
         self::assertSame("---\nname: 'slot_A'\ngame: Foo\n", $this->sentPlayerYaml('slot_A', "---\ngame: Foo\n"));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function nameKeys(): iterable
+    {
+        yield 'a space before the colon' => ["name : Player1\ngame: Foo\n", "name: 'slot_A'\ngame: Foo\n"];
+        yield 'a single-quoted key' => ["'name': Player1\ngame: Foo\n", "name: 'slot_A'\ngame: Foo\n"];
+        yield 'a double-quoted key' => ["\"name\": Player1\ngame: Foo\n", "name: 'slot_A'\ngame: Foo\n"];
+        yield 'a block scalar' => ["name: |\n  Player1\n  more\ngame: Foo\n", "name: 'slot_A'\ngame: Foo\n"];
+        yield 'a weighted mapping' => ["name:\n  Alice: 50\n  Bob: 50\ngame: Foo\n", "name: 'slot_A'\ngame: Foo\n"];
+    }
+
+    #[DataProvider('nameKeys')]
+    public function testTheTopLevelNameIsFoundHoweverItIsWritten(string $playerYaml, string $expected): void
+    {
+        self::assertSame($expected, $this->sentPlayerYaml('slot_A', $playerYaml));
+    }
+
+    public function testANameIsAddedAfterTheCommentsAndDirectivesBeforeTheDocumentMarker(): void
+    {
+        self::assertSame(
+            "# my file\n%YAML 1.1\n---\nname: 'slot_A'\ngame: Foo\n",
+            $this->sentPlayerYaml('slot_A', "# my file\n%YAML 1.1\n---\ngame: Foo\n"),
+        );
+    }
+
+    public function testAnAddedNameKeepsCarriageReturnLineEndings(): void
+    {
+        self::assertSame("name: 'slot_A'\r\ngame: Foo\r\n", $this->sentPlayerYaml('slot_A', "game: Foo\r\n"));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function severalDocuments(): iterable
+    {
+        yield 'two players' => ["name: A\ngame: Foo\n---\nname: B\ngame: Foo\n"];
+        yield 'two marked documents' => ["---\nname: A\ngame: Foo\n---\nname: B\ngame: Bar\n"];
+        yield 'a document after an end marker' => ["game: Foo\n...\ngame: Bar\n"];
+    }
+
+    #[DataProvider('severalDocuments')]
+    public function testAFileWithSeveralDocumentsIsRefusedBeforeReachingTheGenerator(string $playerYaml): void
+    {
+        $result = $this->gateway()->configureSession('session-1', [[
+            'apworldHash' => self::HASH,
+            'slotName' => 'slot_A',
+            'playerYaml' => $playerYaml,
+        ]]);
+
+        self::assertFalse($result['valid']);
+        self::assertNull($this->capturedBody);
+    }
+
+    public function testMarkersAroundASingleDocumentAreNotSeveralDocuments(): void
+    {
+        self::assertSame(
+            "---\nname: 'slot_A'\ngame: Foo\n...\n# end\n",
+            $this->sentPlayerYaml('slot_A', "---\nname: x\ngame: Foo\n...\n# end\n"),
+        );
     }
 
     public function testASlotNameWithAQuoteIsEscaped(): void
