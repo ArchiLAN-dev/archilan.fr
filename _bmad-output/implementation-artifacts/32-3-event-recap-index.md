@@ -1,6 +1,6 @@
 # Story 32.3: Per-event recap index ("toutes les parties de cet event")
 
-Status: review
+Status: done
 
 ## Story
 

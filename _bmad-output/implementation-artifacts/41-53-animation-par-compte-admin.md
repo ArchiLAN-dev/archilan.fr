@@ -1,6 +1,6 @@
 # Story 41.53: Entrer dans l'animation du blind test avec son compte admin
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-25
 **Dépôts :** `archilan.fr` (site) et `ArchiLAN-dev/archilan-blind-test` (app)

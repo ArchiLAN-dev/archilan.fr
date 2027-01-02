@@ -1,6 +1,6 @@
 # Story 30.45: Statut « En jeu » basé sur le dernier check
 
-**Status:** review
+**Status:** done
 **Epic:** 30 - Communauté
 **Date:** 2026-10-02
 

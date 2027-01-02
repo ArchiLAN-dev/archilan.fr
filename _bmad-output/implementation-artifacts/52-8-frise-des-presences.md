@@ -1,6 +1,6 @@
 # Story 52.8 - Une frise des présences lisible (admin)
 
-**Status:** review
+**Status:** done
 **Epic:** 52 - Le Passeur (`_bmad-output/planning-artifacts/epics/epic-52-passeur.md`)
 **Date:** 2026-11-10
 **Branche:** `feature/epic-52-story-8-frise-des-presences` (depuis `feature/epic-3-story-17-hub-evenement`, PR #1058)

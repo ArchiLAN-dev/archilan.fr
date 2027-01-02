@@ -1,6 +1,6 @@
 # Story 57.7 - Inscription en un clic et marges des pages admin d'un événement
 
-**Status:** review
+**Status:** done
 **Epic:** 57 - Events hors Archipelago (`_bmad-output/planning-artifacts/epics/epic-57-events-hors-archipelago.md`)
 **Date:** 2026-12-09
 **Issue:** #1270

@@ -1,6 +1,6 @@
 # Story 41.20: Succès des quêtes hebdo
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Les Pelles, monnaie virtuelle d'ArchiLAN
 **Date:** 2026-10-06
 

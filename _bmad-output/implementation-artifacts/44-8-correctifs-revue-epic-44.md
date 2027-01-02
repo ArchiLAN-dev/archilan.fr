@@ -1,6 +1,6 @@
 # Story 44.8 - Correctifs de la revue de l'epic 44
 
-**Status:** review
+**Status:** done
 **Epic:** 44 - Fichiers requis à la génération (ROM fournie par le joueur)
 **Date:** 2026-10-16
 **Origine :** revue de code de l'epic 44 demandée par Jean le 2026-10-16 (PR #849, #852, #855, orchestrateur #33),

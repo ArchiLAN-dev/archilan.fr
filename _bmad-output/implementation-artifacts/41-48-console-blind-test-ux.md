@@ -1,6 +1,6 @@
 # Story 41.48: Une console du blind test qu'on comprend
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-25
 **Dépôts :** `ArchiLAN-dev/archilan-blind-test` (app) et `archilan.fr` (site, liste des événements)

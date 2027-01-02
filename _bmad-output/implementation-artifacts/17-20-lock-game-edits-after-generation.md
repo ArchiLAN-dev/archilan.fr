@@ -1,6 +1,6 @@
 # Story 17.20: Lock game selection / YAML / game config once a run is generated
 
-**Status:** review
+**Status:** done
 **Epic:** 17 - Session lifecycle & restart
 **Date:** 2026-06-27
 

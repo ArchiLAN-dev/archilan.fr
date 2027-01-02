@@ -1,6 +1,6 @@
 # Story 30.43: Cadrage de la photo de profil et de l'image de bannière
 
-**Status:** review
+**Status:** done
 **Epic:** 30 - Communauté
 **Date:** 2026-09-30
 **Dépend de:** 30.42 (PR #663, composant `AvatarImage`)

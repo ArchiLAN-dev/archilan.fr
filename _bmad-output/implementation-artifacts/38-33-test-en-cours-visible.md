@@ -1,6 +1,6 @@
 # Story 38.33 - Voir qu'un test de génération tourne vraiment
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-11-01
 **Origine :** Super Mario RPG (nouveau jeu, SMRPG-0.3 importé à la main le 2026-11-01). La fiche affiche « Nouvelle

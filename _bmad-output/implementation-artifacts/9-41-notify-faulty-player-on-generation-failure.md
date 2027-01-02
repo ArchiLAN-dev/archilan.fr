@@ -1,6 +1,6 @@
 # Story 9.41: Notify the player whose slot broke the generation
 
-Status: review
+Status: done
 Depends on: 9.40 (generation failure parsing / per-slot attribution)
 
 ## Story

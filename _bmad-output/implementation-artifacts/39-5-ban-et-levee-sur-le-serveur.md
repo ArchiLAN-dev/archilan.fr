@@ -1,6 +1,6 @@
 # Story 39.5: Ban et levée appliqués sur le serveur Discord
 
-**Status:** review
+**Status:** done
 **Epic:** 39 - Modération synchronisée avec Discord
 **Date:** 2026-09-27
 

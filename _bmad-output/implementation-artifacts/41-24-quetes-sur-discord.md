@@ -1,6 +1,6 @@
 # Story 41.24: Les quêtes de la semaine sur Discord
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Les Pelles, monnaie virtuelle d'ArchiLAN
 **Date:** 2026-10-06
 

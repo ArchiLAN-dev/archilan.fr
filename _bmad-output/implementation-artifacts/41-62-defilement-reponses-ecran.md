@@ -1,6 +1,6 @@
 # Story 41.62: Les réponses trop longues défilent seules sur l'écran de la salle
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-26
 **Dépôt :** `archilan-blind-test` (app seule)

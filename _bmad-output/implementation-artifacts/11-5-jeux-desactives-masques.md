@@ -1,6 +1,6 @@
 # Story 11.5: Masquer les jeux désactivés hors de l'admin
 
-**Status:** review
+**Status:** done
 **Epic:** 11 - Bibliothèque de jeux admin
 **Date:** 2026-10-02
 **Co-joueurs :** inchangés (décision de Jean, 2026-10-02 : seul le propriétaire de la partie les gère).

@@ -1,6 +1,6 @@
 # Story 9.40: Parse generation failures and attribute them to the faulty slot
 
-Status: review
+Status: done
 
 ## Story
 

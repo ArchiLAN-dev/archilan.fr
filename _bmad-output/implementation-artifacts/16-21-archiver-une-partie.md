@@ -1,6 +1,6 @@
 # Story 16.21: Archiver une partie
 
-**Status:** review
+**Status:** done
 **Epic:** 16 - Personal Runs - Private User-Created Archipelago Games
 **Date:** 2026-10-05
 

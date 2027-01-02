@@ -1,6 +1,6 @@
 # Story 41.56: La page joueur, une carte par morceau
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-26
 **Dépôt :** `ArchiLAN-dev/archilan-blind-test` (app)

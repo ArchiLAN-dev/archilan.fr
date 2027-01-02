@@ -1,6 +1,6 @@
 # Story 30.55: Une page « Stats » sur le profil, avec tout ce qu'on suit d'un joueur
 
-**Status:** review
+**Status:** done
 **Epic:** 30 - Communauté
 **Date:** 2026-10-27
 **Origine :** Jean le 2026-10-27, après les stories 32.25 (morts DeathLink) et 32.26 (temps de jeu) : une page de

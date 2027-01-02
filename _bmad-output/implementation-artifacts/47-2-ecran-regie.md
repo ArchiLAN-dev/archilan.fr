@@ -1,6 +1,6 @@
 # Story 47.2 - L'écran régie : tous les lives en mosaïque
 
-**Status:** review
+**Status:** done
 **Epic:** 47 - Multistream des participants (`_bmad-output/planning-artifacts/epics/epic-47-multistream.md`)
 **Date:** 2026-10-31
 **Branche:** `feature/epic-47-story-2-ecran-regie` (depuis `feature/epic-47-story-1-consentement-regie`, la 47.1

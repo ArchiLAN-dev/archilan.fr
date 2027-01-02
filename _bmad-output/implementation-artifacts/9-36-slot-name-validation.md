@@ -1,6 +1,6 @@
 # Story 9.36: Validate slot/player names (charset + length)
 
-**Status:** review
+**Status:** done
 **Epic:** 9 - Sessions, bridge & slots
 **Date:** 2026-06-28
 

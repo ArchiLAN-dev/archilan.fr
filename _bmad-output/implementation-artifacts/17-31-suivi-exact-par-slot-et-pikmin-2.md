@@ -1,6 +1,6 @@
 # Story 17.31: Suivi « faisable » exact slot par slot, et Pikmin 2 rejoué en secours
 
-**Status:** review
+**Status:** done
 **Epic:** 17 - Sessions et suivi des slots
 **Date:** 2026-10-17
 

@@ -1,6 +1,6 @@
 # Story 16.24 - La fanfare de goal est coupée par défaut
 
-**Status:** review
+**Status:** done
 **Epic:** 16 - Parties privées
 **Date:** 2026-10-22
 **Origine :** demande de Jean le 2026-10-22 : « Faudrait ne pas activer par défaut la musique d'atteinte de goal ».

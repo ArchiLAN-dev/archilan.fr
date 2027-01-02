@@ -1,6 +1,6 @@
 # Story 38.22: Suivre un jeu pour être prévenu de ses nouveaux apworlds
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé des apworlds
 **Date:** 2026-10-24
 **Origine :** demande de Jean le 2026-10-24 : pouvoir marquer un jeu pour être tenu au courant de ses mises à jour

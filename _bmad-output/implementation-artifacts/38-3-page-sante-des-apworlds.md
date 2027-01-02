@@ -1,6 +1,6 @@
 # Story 38.3: Page Santé des apworlds
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-09-24
 **Dépend de :** 38.1. Les alertes de 38.2 pointent vers cette page.

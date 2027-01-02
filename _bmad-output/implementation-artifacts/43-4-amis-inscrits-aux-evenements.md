@@ -1,6 +1,6 @@
 # Story 43.4: Amis inscrits aux événements
 
-**Status:** review
+**Status:** done
 **Epic:** 43 - Des amis qui servent à jouer
 **Date:** 2026-10-02
 

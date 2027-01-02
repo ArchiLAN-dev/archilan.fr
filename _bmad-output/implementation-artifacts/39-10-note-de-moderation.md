@@ -1,6 +1,6 @@
 # Story 39.10: Note de modération, sans prévenir le membre
 
-**Status:** review
+**Status:** done
 **Epic:** 39 - Modération synchronisée avec Discord
 **Date:** 2026-09-28
 

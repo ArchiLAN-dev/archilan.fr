@@ -1,6 +1,6 @@
 # Story 9.46: Regenerate the template from the stored apworld
 
-Status: review
+Status: done
 Related: 9.45 (editable default template), 9.38 (upload preflight), 9.44 (honest world imports)
 
 ## Story

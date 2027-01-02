@@ -1,6 +1,6 @@
 # Story 41.60: Les morceaux révélés, un par un, à la demande
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-26
 **Dépôt :** `archilan-blind-test` (app seule)

@@ -1,6 +1,6 @@
 # Story 9.45: Editable default YAML template
 
-Status: review
+Status: done
 Related: 9.38 (upload preflight), 9.42 (per-slot preflight), 9.46 (reset from apworld)
 
 ## Story

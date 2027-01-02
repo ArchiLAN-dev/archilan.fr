@@ -1,6 +1,6 @@
 # Story 38.6: Mise à jour en trois temps
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-09-24
 **Dépend de :** 38.1 (réconciliation et incidents), 38.5 (liste des mises à jour disponibles).

@@ -1,6 +1,6 @@
 # Story 28.10: Case-insensitive alphabetical ordering of game lists
 
-**Status:** review
+**Status:** done
 **Epic:** 28 - Jeux catalogue & game selection
 **Date:** 2026-06-27
 

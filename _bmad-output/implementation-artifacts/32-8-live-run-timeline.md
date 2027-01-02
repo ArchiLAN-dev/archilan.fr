@@ -1,6 +1,6 @@
 # Story 32.8: Live run timeline (Mercure)
 
-**Status:** review
+**Status:** done
 **Epic:** 32 - Recaps
 **Date:** 2026-07-24
 

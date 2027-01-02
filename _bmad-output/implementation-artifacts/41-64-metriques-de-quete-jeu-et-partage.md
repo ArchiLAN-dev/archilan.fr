@@ -1,6 +1,6 @@
 # Story 41.64: Métriques de quête - partage et temps de jeu
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Les Pelles, monnaie virtuelle d'ArchiLAN
 **Date:** 2026-11-01
 

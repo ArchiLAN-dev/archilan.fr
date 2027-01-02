@@ -1,6 +1,6 @@
 # Story 40.7: Les réglages de notification en tableau
 
-**Status:** review
+**Status:** done
 **Epic:** 40 - BK et push
 **Date:** 2026-10-11
 

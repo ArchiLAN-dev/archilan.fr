@@ -1,6 +1,6 @@
 # Story 32.10: Timeline view options - cumulative toggle & items-received curve
 
-**Status:** review
+**Status:** done
 **Epic:** 32 - Recaps
 **Date:** 2026-07-28
 

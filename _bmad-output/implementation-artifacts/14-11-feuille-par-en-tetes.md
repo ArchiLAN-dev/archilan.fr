@@ -1,6 +1,6 @@
 # Story 14.11: Lire la feuille du catalogue par ses en-têtes
 
-**Status:** review
+**Status:** done
 **Epic:** 14 - APWorld Community Catalogue & Update Tracker
 **Date:** 2026-09-26
 **Origine :** signalement de Jean le 2026-09-26 - le lien GitHub n'est jamais repris à la création guidée d'un jeu,

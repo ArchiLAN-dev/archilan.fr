@@ -1,6 +1,6 @@
 # Story 43.27: Les annonces de parties sur Discord
 
-**Status:** review
+**Status:** done
 **Epic:** 43 - Amis
 **Date:** 2026-10-11
 

@@ -1,6 +1,6 @@
 # Story 34.11 - Images de l'accueil nettes sur grand écran
 
-**Status:** review
+**Status:** done
 **Epic:** 34 - SEO et performance
 **Date:** 2026-12-09
 **Issue:** #1273

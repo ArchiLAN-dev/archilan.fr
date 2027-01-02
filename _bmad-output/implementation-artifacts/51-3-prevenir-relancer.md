@@ -1,6 +1,6 @@
 # Story 51.3 - Prévenir et relancer (mail, notification, push)
 
-**Status:** review
+**Status:** done
 **Epic:** 51 - Sondages (`_bmad-output/planning-artifacts/epics/epic-51-sondages.md`)
 **Date:** 2026-11-09
 **Branche:** `feature/epic-51-story-3-prevenir-relancer` (depuis la branche de 51.4, PR empilée)

@@ -1,6 +1,6 @@
 # Story 2.10: Choose your profile URL (change account slug)
 
-**Status:** review
+**Status:** done
 **Epic:** 2 - Identity & account
 **Date:** 2026-06-28
 

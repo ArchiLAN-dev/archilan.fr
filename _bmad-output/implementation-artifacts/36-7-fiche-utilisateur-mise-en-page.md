@@ -1,6 +1,6 @@
 # Story 36.7: Fiche utilisateur admin : mise en page et séparation des sections
 
-**Status:** review
+**Status:** done
 **Epic:** 36 - Fiche utilisateur admin
 **Date:** 2026-09-29
 

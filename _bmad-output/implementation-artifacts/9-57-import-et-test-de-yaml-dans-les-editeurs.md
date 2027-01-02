@@ -1,6 +1,6 @@
 # Story 9.57: Importer un YAML dans les éditeurs, vérifier sa structure et le tester
 
-**Status:** review
+**Status:** done
 **Epic:** 9 - Sélection des jeux et YAML
 **Date:** 2026-10-19
 

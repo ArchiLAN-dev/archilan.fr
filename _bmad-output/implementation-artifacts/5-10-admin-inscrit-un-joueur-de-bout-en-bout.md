@@ -1,6 +1,6 @@
 # Story 5.10: L'admin inscrit un joueur de bout en bout
 
-**Status:** review
+**Status:** done
 **Epic:** 5 - Administration des inscriptions
 **Date:** 2026-11-09
 **Origine :** demande de Jean le 2026-11-09 : « Faut qu'un admin puisse faire une inscription de bout en bout si

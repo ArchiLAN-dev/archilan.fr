@@ -1,6 +1,6 @@
 # Story 56.5 - Durée cible, avertissement au YAML et préréglages par jeu
 
-**Status:** review
+**Status:** done
 **Epic:** 56 - Équilibrage des parties (`_bmad-output/planning-artifacts/epics/epic-56-equilibrage.md`)
 **Date:** 2026-11-21
 **Issue:** #1178

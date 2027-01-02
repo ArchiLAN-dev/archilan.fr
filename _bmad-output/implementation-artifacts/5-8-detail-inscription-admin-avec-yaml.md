@@ -1,6 +1,6 @@
 # Story 5.8: Le détail d'inscription admin affiche le YAML du joueur
 
-**Status:** review
+**Status:** done
 **Epic:** 5 - Administration des inscriptions
 **Date:** 2026-10-24
 **Origine :** signalement de Jean le 2026-10-24 : ouvrir l'inscription d'un joueur sur un event plante dès qu'il a

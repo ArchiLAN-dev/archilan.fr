@@ -1,6 +1,6 @@
 # Story 32.12: Extend the persisted feed to hints & goals
 
-**Status:** review
+**Status:** done
 **Epic:** 32 - Recaps
 **Date:** 2026-07-28
 

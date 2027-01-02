@@ -1,6 +1,6 @@
 # Story 14.8: Stability patch endpoint
 
-**Status:** review
+**Status:** done
 **Epic:** 14 - APWorld Community Catalogue & Update Tracker
 **Date:** 2026-05-11
 

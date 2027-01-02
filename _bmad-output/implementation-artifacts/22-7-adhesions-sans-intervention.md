@@ -1,6 +1,6 @@
 # Story 22.7: Une adhésion payée s'applique sans intervention
 
-**Status:** review
+**Status:** done
 **Epic:** 22 - Adhésions
 **Date:** 2026-09-27
 **Origine :** signalement de Jean le 2026-09-27 - les adhésions ont du mal à s'appliquer automatiquement ; même

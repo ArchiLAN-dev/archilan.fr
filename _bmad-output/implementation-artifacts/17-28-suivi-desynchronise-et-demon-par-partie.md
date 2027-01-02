@@ -1,6 +1,6 @@
 # Story 17.28: Suivi des slots - démon désynchronisé, un démon par partie, calcul asynchrone
 
-**Status:** review
+**Status:** done
 **Epic:** 17 - Sessions et serveurs de partie
 **Date:** 2026-10-07
 

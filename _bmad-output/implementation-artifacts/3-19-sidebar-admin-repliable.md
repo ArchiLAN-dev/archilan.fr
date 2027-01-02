@@ -1,6 +1,6 @@
 # Story 3.19 - Barre latérale de l'admin repliable
 
-**Status:** review
+**Status:** done
 **Epic:** 3 - Event Lifecycle Backoffice (`_bmad-output/planning-artifacts/epics/epic-3-event-lifecycle-backoffice.md`)
 **Date:** 2026-11-10
 **Branche:** `feature/epic-3-story-19-sidebar-admin-repliable` (depuis `feature/epic-51-story-6-resultats-sondage`)

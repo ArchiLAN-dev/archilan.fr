@@ -1,6 +1,6 @@
 # Story 55.1 - Liens suivis et redirection
 
-**Status:** review
+**Status:** done
 **Epic:** 55 - Liens suivis (`_bmad-output/planning-artifacts/epics/epic-55-liens-suivis.md`)
 **Date:** 2026-11-17
 **Branche:** `feature/epic-55-story-1-liens-suivis`

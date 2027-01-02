@@ -1,6 +1,6 @@
 # Story 41.27: Un vrai design pour les titres de profil
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Les Pelles, monnaie virtuelle d'ArchiLAN
 **Date:** 2026-10-07
 

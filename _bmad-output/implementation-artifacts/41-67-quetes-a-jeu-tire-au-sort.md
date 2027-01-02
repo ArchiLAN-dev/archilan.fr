@@ -1,6 +1,6 @@
 # Story 41.67: Quêtes figées à la semaine et jeu tiré au sort
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Les Pelles, monnaie virtuelle d'ArchiLAN
 **Date:** 2026-11-01
 

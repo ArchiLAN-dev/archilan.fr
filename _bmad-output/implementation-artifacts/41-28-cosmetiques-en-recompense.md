@@ -1,6 +1,6 @@
 # Story 41.28: Cosmétiques en récompense des succès et des quêtes
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Les Pelles, monnaie virtuelle d'ArchiLAN
 **Date:** 2026-10-07
 

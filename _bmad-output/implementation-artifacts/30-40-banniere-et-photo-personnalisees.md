@@ -1,6 +1,6 @@
 # Story 30.40: Bannière image et photo de profil animée, selon le statut
 
-**Status:** review
+**Status:** done
 **Epic:** 30 - Communauté
 **Date:** 2026-09-30
 

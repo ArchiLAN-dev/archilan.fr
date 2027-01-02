@@ -1,6 +1,6 @@
 # Story 36.5: Journal d'activité du compte - exposer les audits déjà écrits
 
-**Status:** review
+**Status:** done
 **Epic:** 36 - Espace de contrôle utilisateur (admin)
 **Date:** 2026-08-06
 **Dépend de :** story 36.1 (la fiche qui accueille le volet)

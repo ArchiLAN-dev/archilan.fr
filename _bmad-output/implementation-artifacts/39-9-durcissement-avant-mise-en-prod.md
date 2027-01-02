@@ -1,6 +1,6 @@
 # Story 39.9: Durcissement avant mise en prod
 
-**Status:** review
+**Status:** done
 **Epic:** 39 - Modération synchronisée avec Discord
 **Date:** 2026-09-28
 

@@ -1,6 +1,6 @@
 # Story 29.6: Show hints in clear on the log overlay
 
-**Status:** review
+**Status:** done
 **Epic:** 29 - OBS stream overlays
 **Date:** 2026-07-30
 

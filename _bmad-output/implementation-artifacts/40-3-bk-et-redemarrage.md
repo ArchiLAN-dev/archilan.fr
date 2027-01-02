@@ -1,6 +1,6 @@
 # Story 40.3: Pas de fausse sortie de BK au redémarrage du serveur
 
-**Status:** review
+**Status:** done
 **Epic:** 40 - Sortie de BK et notifications push
 **Date:** 2026-10-06
 

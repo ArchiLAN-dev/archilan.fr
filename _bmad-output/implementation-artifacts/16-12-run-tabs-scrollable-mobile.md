@@ -1,6 +1,6 @@
 # Story 16.12: Run page tabs - scrollable bar on mobile
 
-**Status:** review
+**Status:** done
 **Epic:** 16 - Personal runs frontend
 **Date:** 2026-07-28
 

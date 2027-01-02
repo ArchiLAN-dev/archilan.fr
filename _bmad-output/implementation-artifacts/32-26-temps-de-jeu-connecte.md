@@ -1,6 +1,6 @@
 # Story 32.26: Le temps de jeu, compté sur le temps connecté avec un vrai client de jeu
 
-**Status:** review
+**Status:** done
 **Epic:** 32 - Recaps
 **Date:** 2026-10-27
 **Dépôts :** `Archipelago-Bridge` (dossier `bridge/`) et `archilan.fr` (API + frontend)

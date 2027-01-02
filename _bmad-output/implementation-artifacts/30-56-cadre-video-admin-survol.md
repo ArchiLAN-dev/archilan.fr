@@ -1,6 +1,6 @@
 # Story 30.56: Un cadre vidéo ajouté en admin reste sur son image fixe là où sa vidéo ferait un carré noir
 
-**Status:** review
+**Status:** done
 **Epic:** 30 - Communauté
 **Date:** 2026-10-29
 **Origine :** Jean le 2026-10-29, en essayant le cadre `neon_runner` uploadé dans `/admin/cadres` : sur `/compte`, au

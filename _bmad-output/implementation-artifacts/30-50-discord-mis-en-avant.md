@@ -1,6 +1,6 @@
 # Story 30.50: Le Discord mis en avant
 
-**Status:** review
+**Status:** done
 **Epic:** 30 - Communauté
 **Date:** 2026-10-07
 

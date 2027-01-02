@@ -1,6 +1,6 @@
 # Story 41.55: La musique sans sa « version » SiIvaGunner
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-26
 **Dépôt :** `ArchiLAN-dev/archilan-blind-test` (app)

@@ -1,6 +1,6 @@
 # Story 41.49: Préparer le blind test étape par étape
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-25
 **Dépôt :** `ArchiLAN-dev/archilan-blind-test` (app)

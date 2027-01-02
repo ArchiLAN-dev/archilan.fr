@@ -1,6 +1,6 @@
 # Story 13.5: Logout with Server-Side Token Revocation
 
-**Status:** review
+**Status:** done
 **Epic:** 13 - Secure Token Lifecycle - Refresh Token
 **Date:** 2026-05-05
 

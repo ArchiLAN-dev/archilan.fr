@@ -1,6 +1,6 @@
 # Story 56.1 - Taille et part de progression d'un slot à la génération
 
-**Status:** review
+**Status:** done
 **Epic:** 56 - Équilibrage des parties (`_bmad-output/planning-artifacts/epics/epic-56-equilibrage.md`)
 **Date:** 2026-11-21
 **Issue:** #1174

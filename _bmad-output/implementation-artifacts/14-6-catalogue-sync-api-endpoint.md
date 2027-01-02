@@ -1,6 +1,6 @@
 # Story 14.6: Catalogue sync API endpoint
 
-**Status:** review
+**Status:** done
 **Epic:** 14 - APWorld Community Catalogue & Update Tracker
 **Date:** 2026-05-11
 

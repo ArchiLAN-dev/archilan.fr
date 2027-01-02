@@ -1,6 +1,6 @@
 # Story 13.8: Refresh tokens - per-family revocation + reuse grace (stop nuking every session)
 
-**Status:** review
+**Status:** done
 **Epic:** 13 - Auth, refresh tokens & cleanup
 **Date:** 2026-06-11
 

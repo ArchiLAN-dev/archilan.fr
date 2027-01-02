@@ -1,6 +1,6 @@
 # Story 56.6 - Plafond de part de progression dans l'image archipelago
 
-**Status:** review
+**Status:** done
 **Epic:** 56 - Équilibrage des parties (`_bmad-output/planning-artifacts/epics/epic-56-equilibrage.md`)
 **Date:** 2026-11-21
 **Issue:** #1179

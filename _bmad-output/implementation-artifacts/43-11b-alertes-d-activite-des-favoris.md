@@ -1,6 +1,6 @@
 # Story 43.11b: Alertes d'activité des favoris et préférences de notification
 
-**Status:** review
+**Status:** done
 **Epic:** 43 - Des amis qui servent à jouer
 **Date:** 2026-10-10
 **Découpée de:** 43.11 (partie alertes)

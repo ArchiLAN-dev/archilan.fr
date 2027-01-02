@@ -1,6 +1,6 @@
 # Story 32.13: Timeline robustness & mobile
 
-**Status:** review
+**Status:** done
 **Epic:** 32 - Recaps
 **Date:** 2026-07-28
 

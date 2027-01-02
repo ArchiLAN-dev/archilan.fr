@@ -1,6 +1,6 @@
 # Story 38.5: Veille quotidienne des versions
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-09-24
 **Dépend de :** rien. 38.6 consomme sa sortie.

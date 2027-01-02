@@ -1,6 +1,6 @@
 # Story 32.22: L'historique d'un profil ne montre que les parties publiques
 
-**Status:** review
+**Status:** done
 **Epic:** 32 - Récaps de partie
 **Date:** 2026-10-09
 

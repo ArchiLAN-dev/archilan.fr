@@ -1,6 +1,6 @@
 # Story 9.35: Hint priority writes actually reach the Archipelago server
 
-**Status:** review
+**Status:** done
 **Epic:** 9 - Sessions, bridge & hints
 **Date:** 2026-06-28
 

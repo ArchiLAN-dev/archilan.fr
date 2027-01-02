@@ -1,6 +1,6 @@
 # Story 13.1: Refresh Token Domain Model and Storage
 
-**Status:** review
+**Status:** done
 **Epic:** 13 - Secure Token Lifecycle - Refresh Token
 **Date:** 2026-05-05
 

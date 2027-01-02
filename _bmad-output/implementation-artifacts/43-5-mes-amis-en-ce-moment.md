@@ -1,6 +1,6 @@
 # Story 43.5: Encart « Mes amis en ce moment »
 
-**Status:** review
+**Status:** done
 **Epic:** 43 - Des amis qui servent à jouer
 **Date:** 2026-10-02
 **Dépend de:** 43.6 (visibilité de la présence)

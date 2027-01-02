@@ -1,6 +1,6 @@
 # Story 12.1: YAML-Driven Player Configuration - Remove randomizerOptions Infrastructure
 
-**Status:** review  
+**Status:** done  
 **Epic:** 12 - YAML-Driven Game Configuration  
 **Date:** 2026-05-04
 

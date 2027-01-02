@@ -1,6 +1,6 @@
 # Story 52.10 - Les présences d'un événement de plusieurs semaines (admin)
 
-**Status:** review
+**Status:** done
 **Epic:** 52 - Le Passeur (`_bmad-output/planning-artifacts/epics/epic-52-passeur.md`)
 **Date:** 2026-11-10
 **Branche:** `feature/epic-52-story-10-presences-longues` (depuis `feature/epic-3-story-18-barre-evenement`)

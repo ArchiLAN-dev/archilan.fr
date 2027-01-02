@@ -1,6 +1,6 @@
 # Story 42.3: Section Événements des statistiques admin
 
-**Status:** review
+**Status:** done
 **Epic:** 42 - Statistiques admin
 **Date:** 2026-10-03
 

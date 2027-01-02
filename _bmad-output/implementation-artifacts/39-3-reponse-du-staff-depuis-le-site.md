@@ -1,6 +1,6 @@
 # Story 39.3: Réponse du staff depuis le site
 
-**Status:** review
+**Status:** done
 **Epic:** 39 - Modération synchronisée avec Discord
 **Date:** 2026-09-27
 

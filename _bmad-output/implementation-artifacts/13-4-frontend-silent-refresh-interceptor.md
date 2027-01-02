@@ -1,6 +1,6 @@
 # Story 13.4: Frontend Silent Refresh Interceptor
 
-**Status:** review
+**Status:** done
 **Epic:** 13 - Secure Token Lifecycle - Refresh Token
 **Date:** 2026-05-05
 

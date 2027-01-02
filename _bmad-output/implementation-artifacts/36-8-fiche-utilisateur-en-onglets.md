@@ -1,6 +1,6 @@
 # Story 36.8: La fiche utilisateur en onglets
 
-**Status:** review
+**Status:** done
 **Epic:** 36 - Fiche utilisateur admin
 **Date:** 2026-10-05
 

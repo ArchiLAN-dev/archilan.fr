@@ -1,6 +1,6 @@
 # Story 38.1: Incidents apworld
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-09-24
 **Dépend de :** rien. Fondation des stories 38.2, 38.3, 38.4, 38.6 et 38.9.

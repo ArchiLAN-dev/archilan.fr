@@ -1,6 +1,6 @@
 # Story 27.13: Le push du suivi en direct ne dévoile plus le contenu des emplacements
 
-**Status:** review
+**Status:** done
 **Epic:** 27 - Configuration des sessions
 **Date:** 2026-10-24
 **Origine :** point ouvert relevé pendant la story 27.12 ; traité à la demande de Jean le 2026-10-24.

@@ -1,6 +1,6 @@
 # Story 4.23: Statuts de l'événement, accès privé et réservations non confirmées
 
-**Status:** review
+**Status:** done
 **Epic:** 4 - Inscription aux événements
 **Date:** 2026-10-12
 

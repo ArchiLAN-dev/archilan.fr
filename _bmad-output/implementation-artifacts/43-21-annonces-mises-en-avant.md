@@ -1,6 +1,6 @@
 # Story 43.21: Mettre en avant les annonces de parties
 
-**Status:** review
+**Status:** done
 **Epic:** 43 - Amis
 **Date:** 2026-10-11
 

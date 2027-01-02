@@ -1,6 +1,6 @@
 # Story 41.32: Essayer un cosmétique sur tout son profil
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-08
 

@@ -1,6 +1,6 @@
 # Story 9.44: Honest world imports - stop lying to apworlds about missing modules
 
-Status: review
+Status: done
 Related: 9.38 / 9.42 (preflight verdicts), 9.43 (structured failure record)
 
 ## Story

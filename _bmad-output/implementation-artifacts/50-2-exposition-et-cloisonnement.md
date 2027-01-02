@@ -1,6 +1,6 @@
 # Story 50.2 - Exposition et cloisonnement des sessions
 
-Status: review
+Status: done
 
 ## Contexte
 

@@ -1,6 +1,6 @@
 # Story 9.34: Let players set hint priority (Archipelago hint status) on the indices page
 
-**Status:** review
+**Status:** done
 **Epic:** 9 - Sessions, bridge & hints
 **Date:** 2026-06-27
 

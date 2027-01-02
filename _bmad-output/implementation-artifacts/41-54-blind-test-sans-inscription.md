@@ -1,6 +1,6 @@
 # Story 41.54: Jouer au blind test sans être inscrit à l'événement
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-25
 **Dépôt :** `archilan.fr` (site). L'app du blind test ne change pas : elle fait confiance au site pour l'entrée et

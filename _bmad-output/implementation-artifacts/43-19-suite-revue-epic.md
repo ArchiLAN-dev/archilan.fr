@@ -1,6 +1,6 @@
 # Story 43.19: Suite de la revue de l'epic 43
 
-**Status:** review
+**Status:** done
 **Epic:** 43 - Des amis qui servent à jouer
 **Date:** 2026-10-10
 **Dépend de:** 43.18

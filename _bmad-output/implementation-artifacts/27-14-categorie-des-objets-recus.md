@@ -1,6 +1,6 @@
 # Story 27.14: Les objets reçus portent leur catégorie
 
-**Status:** review
+**Status:** done
 **Epic:** 27 - Configuration des sessions
 **Date:** 2026-10-24
 **Origine :** revue de la story 27.13, le 2026-10-24 ; Jean a demandé la story le même jour.

@@ -1,6 +1,6 @@
 # Story 38.12: Accessibilité non tenue en avertissement, comme le Launcher
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé des apworlds
 **Date:** 2026-09-28
 **Dépôts :** `archipelago` (générateur), `orchestrateur`, `archilan-orchestrateur-client`, `archilan.fr` (API, admin)

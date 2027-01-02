@@ -1,6 +1,6 @@
 # Story 43.3: Ajout d'ami par lien personnel et QR code
 
-**Status:** review
+**Status:** done
 **Epic:** 43 - Des amis qui servent à jouer
 **Date:** 2026-10-02
 

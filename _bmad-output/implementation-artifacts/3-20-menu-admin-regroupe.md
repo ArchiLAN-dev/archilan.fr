@@ -1,6 +1,6 @@
 # Story 3.20 - Menu de l'admin regroupé en pages à onglets
 
-**Status:** review
+**Status:** done
 **Epic:** 3 - Event Lifecycle Backoffice (`_bmad-output/planning-artifacts/epics/epic-3-event-lifecycle-backoffice.md`)
 **Date:** 2026-11-10
 **Branche:** `feature/epic-3-story-20-menu-admin-regroupe` (depuis `feature/epic-3-story-19-sidebar-admin-repliable`)

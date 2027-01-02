@@ -1,6 +1,6 @@
 # Story 33.32: Remontée d'erreurs avec Bugsink
 
-**Status:** review
+**Status:** done
 **Epic:** 33 - Nettoyage et standards
 **Date:** 2026-11-18
 **Origine :** incident du 2026-11-18 (v0.70.2) : des identifiants Archipelago au-delà de 2^31 faisaient échouer chaque

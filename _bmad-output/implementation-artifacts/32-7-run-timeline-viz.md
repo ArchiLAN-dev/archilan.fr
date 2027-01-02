@@ -1,6 +1,6 @@
 # Story 32.7: Run timeline - checks-over-time curves + exchange log
 
-**Status:** review
+**Status:** done
 **Epic:** 32 - Recaps
 **Date:** 2026-07-24
 

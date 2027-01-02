@@ -1,6 +1,6 @@
 # Story 30.44: Pseudo à titre, légendaire pour les admins, épique pour les adhérents
 
-**Status:** review
+**Status:** done
 **Epic:** 30 - Communauté
 **Date:** 2026-09-30 (révisée le 2026-10-01)
 

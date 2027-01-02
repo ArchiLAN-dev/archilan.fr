@@ -1,6 +1,6 @@
 # Story 43.6: Visibilité de la présence (mode discret)
 
-**Status:** review
+**Status:** done
 **Epic:** 43 - Des amis qui servent à jouer
 **Date:** 2026-10-02
 

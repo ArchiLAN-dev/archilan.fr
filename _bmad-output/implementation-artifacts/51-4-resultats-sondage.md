@@ -1,6 +1,6 @@
 # Story 51.4 - Résultats d'un sondage (admin)
 
-**Status:** review
+**Status:** done
 **Epic:** 51 - Sondages (`_bmad-output/planning-artifacts/epics/epic-51-sondages.md`)
 **Date:** 2026-11-09
 **Branche:** `feature/epic-51-story-4-resultats-sondage` (depuis la branche de 51.2, PR empilée)

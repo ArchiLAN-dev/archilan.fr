@@ -1,6 +1,6 @@
 # Story 16.27 - Co-organisateur d'une partie privée
 
-**Status:** review
+**Status:** done
 **Epic:** 16 - Parties privées
 **Date:** 2026-11-22
 **Issue:** #387

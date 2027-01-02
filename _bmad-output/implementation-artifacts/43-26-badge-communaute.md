@@ -1,6 +1,6 @@
 # Story 43.26: Badge des parties ouvertes sur « Communauté »
 
-**Status:** review
+**Status:** done
 **Epic:** 43 - Amis
 **Date:** 2026-10-11
 

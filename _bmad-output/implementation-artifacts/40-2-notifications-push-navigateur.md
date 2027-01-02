@@ -1,6 +1,6 @@
 # Story 40.2: Notifications push du navigateur
 
-**Status:** review
+**Status:** done
 **Epic:** 40 - Déblocage BK notifié et notifications push
 **Date:** 2026-09-29
 

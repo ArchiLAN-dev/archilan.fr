@@ -1,6 +1,6 @@
 # Story 17.1: Activity Tracking on Sessions
 
-**Status:** review
+**Status:** done
 **Epic:** 17 - Session Lifecycle - Inactivity Timeout and Restart
 **Date:** 2026-05-12
 

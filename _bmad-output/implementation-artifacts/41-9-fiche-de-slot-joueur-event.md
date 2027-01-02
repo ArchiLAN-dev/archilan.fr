@@ -1,6 +1,6 @@
 # Story 41.9: Fiche de slot des joueurs d'événement
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Les Pelles, monnaie virtuelle d'ArchiLAN
 **Date:** 2026-10-03
 

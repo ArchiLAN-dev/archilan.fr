@@ -1,6 +1,6 @@
 # Story 14.5: APWorld version checker service (GitHub)
 
-**Status:** review
+**Status:** done
 **Epic:** 14 - APWorld Community Catalogue & Update Tracker
 **Date:** 2026-05-11
 

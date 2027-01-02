@@ -1,6 +1,6 @@
 # Story 9.47: Manual platform override on a game
 
-Status: review
+Status: done
 Related: 28.6 (IGDB platform resolution), 9.45 (editable default template - same "IGDB describes
 the game, we describe the Archipelago world" tension)
 

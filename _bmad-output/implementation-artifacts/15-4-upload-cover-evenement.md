@@ -1,6 +1,6 @@
 # Story 15.4: Upload cover événement
 
-**Status:** review
+**Status:** done
 **Epic:** 15 - MinIO Object Storage - APWorld Files & Image Assets
 **Date:** 2026-05-12
 

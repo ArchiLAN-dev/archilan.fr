@@ -1,6 +1,6 @@
 # Story 16.3: Game Configuration for Personal Run
 
-**Status:** review
+**Status:** done
 **Epic:** 16 - Personal Runs - Private User-Created Archipelago Games
 **Date:** 2026-05-12
 

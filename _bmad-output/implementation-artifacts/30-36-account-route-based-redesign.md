@@ -1,6 +1,6 @@
 # Story 30.36: Route-based account space ("Mon espace") with an overview dashboard
 
-**Status:** review
+**Status:** done
 **Epic:** 30 - Community & account
 **Date:** 2026-06-28
 

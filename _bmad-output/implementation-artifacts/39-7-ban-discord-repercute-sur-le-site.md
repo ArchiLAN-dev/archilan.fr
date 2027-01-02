@@ -1,6 +1,6 @@
 # Story 39.7: Ban posé sur Discord, répercuté sur le site
 
-**Status:** review
+**Status:** done
 **Epic:** 39 - Modération synchronisée avec Discord
 **Date:** 2026-09-27
 

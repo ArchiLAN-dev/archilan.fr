@@ -1,6 +1,6 @@
 # Story 34.8: Public player profiles in the sitemap
 
-Status: review
+Status: done
 **Epic:** 34 - SEO & Search Visibility
 **Date:** 2026-07-29
 

@@ -1,6 +1,6 @@
 # Story 38.16 - Des erreurs de génération lisibles, partout
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-10-16
 **Origine :** demande de Jean le 2026-10-16 - revoir l'UI/UX des erreurs de génération, côté admin et côté joueur.

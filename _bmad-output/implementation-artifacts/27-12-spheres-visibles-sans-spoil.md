@@ -1,6 +1,6 @@
 # Story 27.12: Sphères visibles sans spoil, réglables par partie
 
-**Status:** review
+**Status:** done
 **Epic:** 27 - Configuration des sessions (profil par type + surcharge par partie)
 **Date:** 2026-10-24
 

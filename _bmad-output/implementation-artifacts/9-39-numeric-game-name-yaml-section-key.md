@@ -1,6 +1,6 @@
 # Story 9.39: Generation fails for games with a purely numeric name (2048)
 
-**Status:** review
+**Status:** done
 **Epic:** 9 - Sessions, bridge & slots
 **Date:** 2026-07-30
 

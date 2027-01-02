@@ -1,6 +1,6 @@
 # Story 41.44: Blind test sur YouTube, playlist tirée du wiki SiIvaGunner
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-24
 **Dépôts :** `ArchiLAN-dev/archilan-blind-test` (app) et `archilan.fr` (déploiement, documentation)

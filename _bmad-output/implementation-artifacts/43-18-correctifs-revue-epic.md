@@ -1,6 +1,6 @@
 # Story 43.18: Correctifs de la revue de l'epic 43 (avant release)
 
-**Status:** review
+**Status:** done
 **Epic:** 43 - Des amis qui servent à jouer
 **Date:** 2026-10-10
 **Dépend de:** 43.14, 43.15, 43.16, 43.17

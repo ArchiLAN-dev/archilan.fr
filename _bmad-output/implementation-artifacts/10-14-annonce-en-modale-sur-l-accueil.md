@@ -1,6 +1,6 @@
 # Story 10.14: Annonce en modale sur la page d'accueil
 
-**Status:** review
+**Status:** done
 **Epic:** 10 - Identité visuelle & médias - pages publiques
 **Date:** 2026-10-12
 

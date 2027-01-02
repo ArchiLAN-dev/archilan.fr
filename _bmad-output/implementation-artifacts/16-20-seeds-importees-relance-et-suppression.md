@@ -1,6 +1,6 @@
 # Story 16.20: Seeds importées - suivi après une relance, suppression d'une partie terminée
 
-**Status:** review
+**Status:** done
 **Epic:** 16 - Parties privées
 **Date:** 2026-09-26
 **Origine :** retour d'un membre le 2026-09-26 - partie sur une seed générée hors du site, deux checks, pause du

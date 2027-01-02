@@ -1,6 +1,6 @@
 # Story 9.32: Authoritative hint cost via connect-as-slot
 
-**Status:** review
+**Status:** done
 **Date:** 2026-06-14
 
 ## Story

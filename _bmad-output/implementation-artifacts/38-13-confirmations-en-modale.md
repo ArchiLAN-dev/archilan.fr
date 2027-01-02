@@ -1,6 +1,6 @@
 # Story 38.13: Confirmations de la santé des apworlds en fenêtre modale
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-09-29
 

@@ -1,6 +1,6 @@
 # Story 16.2: Invite Link Generation and Join Flow
 
-**Status:** review
+**Status:** done
 **Epic:** 16 - Personal Runs - Private User-Created Archipelago Games
 **Date:** 2026-05-12
 

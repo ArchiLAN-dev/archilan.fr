@@ -1,6 +1,6 @@
 # Story 53.8 - Le mail de la veille
 
-**Status:** review
+**Status:** done
 **Epic:** 53 - Mon event, l'espace de l'inscrit (`_bmad-output/planning-artifacts/epics/epic-53-espace-inscrit.md`)
 **Date:** 2026-11-11
 **Branche:** `feature/epic-53-story-8-mail-de-la-veille` (depuis la 53.6, PR empilée)

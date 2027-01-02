@@ -1,6 +1,6 @@
 # Story 38.14: Valider soi-même une version candidate, et la tester avec un YAML
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé des apworlds
 **Date:** 2026-10-02
 

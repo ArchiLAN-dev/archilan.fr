@@ -1,6 +1,6 @@
 # Story 41.31: Les rayons de la boutique
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-08
 

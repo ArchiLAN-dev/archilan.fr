@@ -1,6 +1,6 @@
 # Story 17.32: Fichiers de génération des parties d'event, comme en privé et en hebdo
 
-**Status:** review
+**Status:** done
 **Epic:** 17 - Sessions et suivi des slots
 **Date:** 2026-10-24
 

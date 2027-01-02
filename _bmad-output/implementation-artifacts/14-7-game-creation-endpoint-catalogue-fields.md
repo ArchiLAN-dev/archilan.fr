@@ -1,6 +1,6 @@
 # Story 14.7: Game creation endpoint - catalogue fields
 
-**Status:** review
+**Status:** done
 **Epic:** 14 - APWorld Community Catalogue & Update Tracker
 **Date:** 2026-05-11
 

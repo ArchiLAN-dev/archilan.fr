@@ -1,6 +1,6 @@
 # Story 39.14: Des modales de confirmation partout, plus aucun popup du navigateur
 
-**Status:** review
+**Status:** done
 **Epic:** 39 - Modération synchronisée avec Discord
 **Date:** 2026-10-05
 

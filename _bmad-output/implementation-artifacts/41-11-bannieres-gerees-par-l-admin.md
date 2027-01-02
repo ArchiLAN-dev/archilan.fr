@@ -1,6 +1,6 @@
 # Story 41.11: Bannières gérées par l'admin, animées comprises
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Les Pelles, monnaie virtuelle d'ArchiLAN
 **Date:** 2026-10-03
 

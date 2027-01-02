@@ -1,6 +1,6 @@
 # Story 32.2: Share card / OG image for the public session recap
 
-Status: review
+Status: done
 
 <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
 

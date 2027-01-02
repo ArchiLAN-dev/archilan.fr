@@ -1,6 +1,6 @@
 # Story 39.15: Des modales de confirmation qu'on lit d'un coup d'œil
 
-**Status:** review
+**Status:** done
 **Epic:** 39 - Modération synchronisée avec Discord
 **Date:** 2026-10-05
 

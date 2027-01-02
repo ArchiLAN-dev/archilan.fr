@@ -1,6 +1,6 @@
 # Story 42.4: Routes des statistiques à l'abri des bloqueurs de pub
 
-**Status:** review
+**Status:** done
 **Epic:** 42 - Statistiques admin
 **Date:** 2026-10-04
 

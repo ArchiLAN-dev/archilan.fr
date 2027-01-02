@@ -1,6 +1,6 @@
 # Story 11.6: Repère visuel des notes internes dans la liste des jeux
 
-**Status:** review
+**Status:** done
 **Epic:** 11 - Bibliothèque de jeux admin
 **Date:** 2026-10-02
 

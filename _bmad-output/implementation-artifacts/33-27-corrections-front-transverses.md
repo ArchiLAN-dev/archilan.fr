@@ -1,6 +1,6 @@
 # Story 33.27: Corrections front transverses - échecs qui collent, navigations, modales de la run
 
-**Status:** review
+**Status:** done
 **Epic:** 33 - Cleanup
 **Date:** 2026-10-05
 

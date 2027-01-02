@@ -1,6 +1,6 @@
 # Story 38.25 - `as_dict` de toutes les options, comme le Launcher
 
-**Status:** review
+**Status:** done
 **Epic:** 38 - Santé et mise à jour automatique des apworlds
 **Date:** 2026-10-31
 **Origine :** Caves of Qud (`cavesofqud` v0.8.2, hash `b07bcc592481`) a un incident « Erreur de génération » ouvert

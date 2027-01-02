@@ -1,6 +1,6 @@
 # Story 41.66: Objectifs ciblés sur des plateformes ou les nouveautés du catalogue
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Les Pelles, monnaie virtuelle d'ArchiLAN
 **Date:** 2026-11-01
 

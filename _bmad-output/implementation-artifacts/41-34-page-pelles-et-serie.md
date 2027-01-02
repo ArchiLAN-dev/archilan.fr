@@ -1,6 +1,6 @@
 # Story 41.34 - Page « Pelles » : quêtes en tête et série en cours
 
-**Status:** review
+**Status:** done
 **Epic:** 41 - Pelles
 **Date:** 2026-10-14
 

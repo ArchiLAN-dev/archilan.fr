@@ -1,6 +1,6 @@
 # Story 32.9: Timeline event markers - goal reached & progression items
 
-**Status:** review
+**Status:** done
 **Epic:** 32 - Recaps
 **Date:** 2026-07-28
 

@@ -1,6 +1,6 @@
 # Story 39.13: Filtres de la modération toujours visibles, en listes déroulantes
 
-**Status:** review
+**Status:** done
 **Epic:** 39 - Modération synchronisée avec Discord
 **Date:** 2026-09-29
 
