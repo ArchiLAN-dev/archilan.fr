@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\CatalogSync;
 
+use App\CatalogSync\Application\Exception\ApworldTooLargeException;
 use App\CatalogSync\Application\Exception\GithubRateLimitException;
 use App\CatalogSync\Application\Service\ApworldVersionChecker;
 use App\CatalogSync\Application\Support\ApworldVersionInfo;
@@ -30,6 +31,8 @@ final class ApworldVersionCheckerTest extends TestCase
         $response = new MockResponse('PK', ['response_headers' => ['content-length' => $announced]]);
         $checker = new ApworldVersionChecker(new MockHttpClient($response), new NullLogger(), 'ghp_test_token');
 
+        // Story 33.35 review: the refusal comes back as itself, so callers log it as the source's doing.
+        $this->expectException(ApworldTooLargeException::class);
         $this->expectExceptionMessage('fichier trop lourd (plus de 80 Mo)');
 
         $checker->downloadAsset('https://github.com/o/r/releases/download/v1/game.apworld');

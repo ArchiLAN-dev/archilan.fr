@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Communications;
 
 use App\Communications\Application\Email\ArchilanEmail;
 use App\Communications\Application\Service\ArchilanMailer;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
@@ -78,6 +79,30 @@ final class ArchilanMailerTest extends TestCase
 
         self::assertSame([LogLevel::ERROR], $this->failureLevels($spam));
         self::assertSame([LogLevel::ERROR], $this->failureLevels(new \RuntimeException('boom')));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function notTheRecipient(): iterable
+    {
+        yield 'bad sender mailbox' => ['553 5.1.7 <noreply@archilan.fr>: Sender address rejected'];
+        yield 'bad sender system' => ['553 5.1.8 <noreply@archilan.fr>: Sender address rejected: Domain not found'];
+        yield 'an IP holding 5.1.20' => ['554 5.7.1 Client host [10.5.1.20] blocked'];
+    }
+
+    #[DataProvider('notTheRecipient')]
+    public function testARefusalThatIsNotAboutTheRecipientStaysAnError(string $reply): void
+    {
+        // Story 33.35 review: a broken sender on our side must reach the error tracker.
+        $refusal = new UnexpectedResponseException(sprintf('Expected response code "250" but got code "%d", with message "%s".', (int) $reply, $reply), (int) $reply);
+
+        self::assertSame([LogLevel::ERROR], $this->failureLevels($refusal));
+    }
+
+    public function testAnUnknownRecipientMailboxIsAWarning(): void
+    {
+        $refusal = new UnexpectedResponseException('Expected response code "250" but got code "550", with message "550 5.1.1 <x@example.com>: Recipient address rejected: User unknown".', 550);
+
+        self::assertSame([LogLevel::WARNING], $this->failureLevels($refusal));
     }
 
     /** @return list<mixed> the level of each `archilan_mailer.send_failed` record */

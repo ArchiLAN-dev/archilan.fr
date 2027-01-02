@@ -95,17 +95,20 @@ interface RunnerGatewayInterface
      * Returns an empty array when the runner is unreachable - callers MUST fail open (never
      * block on missing data).
      *
+     * `$forPage`: a page is waiting - the short read client (story 33.35), an empty answer after 8 s. Background
+     * jobs leave it false and wait for the real list: an empty one would read as "no apworld".
+     *
      * @return array<string, array{status: string, error: string, checkedAt: string, overridden: bool, blocks: bool, image?: string|null, imageId?: string|null, warning?: string, withRequiredFiles?: bool, withPartner?: bool, startedAt?: string|null}>
      */
-    public function fetchApworldPreflights(): array;
+    public function fetchApworldPreflights(bool $forPage = false): array;
 
     /**
      * The Archipelago image the orchestrator runs (story 38.8): its reference and the id of the local
-     * image, null when not inspected. Null when the orchestrator does not answer.
+     * image, null when not inspected. Null when the orchestrator does not answer (after 8 s when `$forPage`).
      *
      * @return array{apImage: string, apImageId: string|null}|null
      */
-    public function fetchRuntime(): ?array;
+    public function fetchRuntime(bool $forPage = false): ?array;
 
     /**
      * Re-run the upload-time preflight for one apworld (asynchronous on the orchestrator).

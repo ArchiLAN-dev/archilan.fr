@@ -22,11 +22,11 @@ final readonly class CatalogSweepProgress
 
     public function progress(): ?CatalogSweepProgressView
     {
-        $runtime = $this->runnerGateway->fetchRuntime();
+        $runtime = $this->runnerGateway->fetchRuntime(forPage: true);
         if (null === $runtime) {
             return null;
         }
-        $verdicts = $this->runnerGateway->fetchApworldPreflights();
+        $verdicts = $this->runnerGateway->fetchApworldPreflights(forPage: true);
 
         $hashes = [];
         foreach ($this->servedApworlds->servedApworlds() as $served) {

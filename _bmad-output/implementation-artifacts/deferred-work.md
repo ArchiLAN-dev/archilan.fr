@@ -110,6 +110,14 @@ de la campagne, ou purement cosmétiques ; aucun n'empêche un pack de se charge
   mondes). Cas rare ; recouper demanderait de fiabiliser le numéro Archipelago de chaque slot (ordre des YAML dans
   Generate.py). À reprendre si un cas réel se présente.
 
+## Deferred from: code review of 33-35-robustesse-des-appels-sortants.md (2027-01-02)
+
+- **Plafond de téléchargement de 80 Mo** : l'OOM constaté venait d'un apworld d'environ 40 Mo ; entre ~45 et 80 Mo, le
+  contenu, le corps multipart et les tampons curl peuvent encore dépasser un worker de 128 Mo. `on_progress` compte
+  les octets reçus, pas la taille décompressée d'une réponse gzip. À revoir si un OOM réapparaît.
+- **Sentinelle « monde » sans slot** : l'AC 5 voulait passer en warning un échec attribué à un monde ; seul un slot
+  connu de la session (33.36) fait baisser le niveau.
+
 ## Deferred from: code review of 9-61-yaml-joueur-envoye-tel-quel.md (2027-01-02)
 
 - **`game:` pondéré refusé** : `game: {A Link to the Past: 1, Factorio: 1}` est valide pour Archipelago, mais

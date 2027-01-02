@@ -80,13 +80,14 @@ final readonly class ArchilanMailer
 
     /**
      * A permanent refusal of the recipient's address itself: a 5xx reply carrying an RFC 3463 addressing status
-     * (`5.1.x`: unknown mailbox, unknown domain, domain refusing all mail as with a null MX `5.1.10`).
+     * (`5.1.x`: unknown mailbox, unknown domain, domain refusing all mail as with a null MX `5.1.10`). `5.1.7` and
+     * `5.1.8` are about the sender, our setup, and stay errors; a `5.1.x` inside an IP or a version is no status.
      */
     private static function isRecipientRejected(\Throwable $e): bool
     {
         return $e instanceof UnexpectedResponseException
             && $e->getCode() >= 500 && $e->getCode() < 600
-            && 1 === preg_match('/\b5\.1\.\d{1,3}\b/', $e->getMessage());
+            && 1 === preg_match('/(?<![\d.])5\.1\.(?![78](?![\d.]))\d{1,3}(?![\d.])/', $e->getMessage());
     }
 
     /** An SMTP 4xx reply is a temporary refusal: worth another attempt. A 5xx or anything else is final. */
