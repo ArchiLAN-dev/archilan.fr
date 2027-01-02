@@ -109,3 +109,11 @@ de la campagne, ou purement cosmétiques ; aucun n'empêche un pack de se charge
   emplacements vides chez Alice accuse Alice, même si Alice n'est pas le joueur 2 (règles d'objets croisées entre
   mondes). Cas rare ; recouper demanderait de fiabiliser le numéro Archipelago de chaque slot (ordre des YAML dans
   Generate.py). À reprendre si un cas réel se présente.
+
+## Deferred from: code review of 9-61-yaml-joueur-envoye-tel-quel.md (2027-01-02)
+
+- **`game:` pondéré refusé** : `game: {A Link to the Past: 1, Factorio: 1}` est valide pour Archipelago, mais
+  `RunnerGateway::resolveGame` n'accepte qu'une chaîne et la configuration échoue (« no resolvable game »). Antérieur
+  à la 9.61.
+- **Accolades dans un nom de slot** : Archipelago remplace `{player}`, `{number}`... même entre guillemets ; un nom de
+  slot qui en contient ne correspondrait plus au slot du site. Vérifier si la saisie des noms les interdit.

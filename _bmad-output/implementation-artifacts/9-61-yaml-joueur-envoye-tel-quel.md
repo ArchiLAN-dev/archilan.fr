@@ -1,6 +1,6 @@
 # Story 9.61: le YAML du joueur part tel quel au générateur
 
-**Status:** review
+**Status:** done
 **Epic:** 9 - Sélection des jeux et YAML
 **Date:** 2026-12-12
 **Origine :** Jean le 2026-12-12 : deux slots NSMBW (`masterkafey_N`, `omicro_NSMBW`) passent la validation seule
@@ -48,6 +48,22 @@ afin qu'un slot qui passe seul ne fasse pas échouer la génération du groupe.
   `triggers`) arrivent désormais au générateur, comme en validation seule. Un `requires.version` supérieur à la
   version d'Archipelago fait donc échouer la génération, au lieu d'être ignoré ; c'était déjà le cas en validation
   seule.
+
+### Review Findings
+
+Relecture du 2027-01-02 (après livraison en v1.3.3).
+
+- [x] [Review][Patch] Un YAML à plusieurs documents devenait plusieurs joueurs dans un slot (Symfony refuse le flux, le
+  repli sur `game:` le laissait passer) : refusé à la configuration [api/src/Sessions/Infrastructure/Http/RunnerGateway.php]
+- [x] [Review][Patch] Clé `name :`, `'name':` ou `"name":` non reconnue : une seconde ligne `name:` était ajoutée et
+  PyYAML gardait celle du joueur [RunnerGateway.php]
+- [x] [Review][Patch] Valeur de `name:` sur plusieurs lignes (`name: |`, mapping pondéré) : les lignes indentées
+  restaient sous le nom forcé et le fichier devenait invalide [RunnerGateway.php]
+- [x] [Review][Patch] Ligne `name:` ajoutée en `\n` dans un fichier CRLF (AC 2) [RunnerGateway.php]
+- [x] [Review][Patch] Commentaire ou directive avant le `---` : la ligne ajoutée ouvrait un document à part [RunnerGateway.php]
+- [x] [Review][Patch] Le test principal calculait le résultat attendu avec la regex testée [api/tests/Unit/Sessions/RunnerGatewayPlayerYamlTest.php]
+- [x] [Review][Defer] `game:` pondéré (`game: {A: 1, B: 1}`) refusé - deferred, pre-existing
+- [x] [Review][Defer] Accolades dans un nom de slot réécrites par Archipelago (`{player}`, `{number}`) - deferred, pre-existing
 
 ## Dev Agent Record
 
