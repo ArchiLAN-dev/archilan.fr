@@ -21,6 +21,7 @@ interface SetAsideCheckRepositoryInterface
      */
     public function countBySession(string $sessionId): array;
 
+    /** Adds the check; one already set aside stays as it is, even when another request wrote it a moment before. */
     public function save(SetAsideCheck $check): void;
 
     public function remove(SetAsideCheck $check): void;

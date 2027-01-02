@@ -38,4 +38,25 @@ final class ReachablePushRecorderTest extends TestCase
             $logger,
         )->record('s-1', 2, ['excluded_locations' => [], 'reachable_checked' => [['id' => 5]]], ['public' => true]);
     }
+
+    /** Story 9.62 review: a pruning that fails costs the bridge no 500, and the seeding still runs. */
+    public function testAFailedPruningIsLoggedAndThePushStillRecorded(): void
+    {
+        $snapshots = $this->createMock(PublicReachabilitySnapshotsInterface::class);
+        $snapshots->expects(self::once())->method('record');
+        $repository = $this->createMock(SetAsideCheckRepositoryInterface::class);
+        $repository->method('findBySlot')->willThrowException(new \RuntimeException('db down'));
+        $repository->expects(self::once())->method('isSeeded')->willReturn(true);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning')->with('sessions.set_aside.prune_failed', self::callback(
+            static fn (array $context): bool => 'db down' === $context['error'],
+        ));
+
+        new ReachablePushRecorder(
+            $snapshots,
+            new SeedExcludedSetAsideChecks($repository, new MockClock(), new NullLogger()),
+            new PruneDoneSetAsideChecks($repository),
+            $logger,
+        )->record('s-1', 2, ['excluded_locations' => [], 'reachable_checked' => [['id' => 5]]], ['public' => true]);
+    }
 }

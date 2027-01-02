@@ -51,10 +51,13 @@ final readonly class DoctrineSetAsideCheckRepository implements SetAsideCheckRep
         return $counts;
     }
 
+    /**
+     * `INSERT ... ON CONFLICT DO NOTHING` (story 9.62 review): two players of the slot, or a double click, setting the
+     * same check aside at once must not end in a unique violation and a 500 - the second one is a no-op.
+     */
     public function save(SetAsideCheck $check): void
     {
-        $this->entityManager->persist($check);
-        $this->entityManager->flush();
+        self::insert($this->entityManager->getConnection(), $check);
     }
 
     public function remove(SetAsideCheck $check): void
@@ -89,22 +92,27 @@ final readonly class DoctrineSetAsideCheckRepository implements SetAsideCheckRep
             }
 
             foreach ($checks as $check) {
-                $connection->executeStatement(
-                    'INSERT INTO session_set_aside_check (session_id, slot_index, location_id, location_name, set_aside_by, created_at, origin)
-                     VALUES (:session, :slotIndex, :locationId, :locationName, :setAsideBy, :createdAt, :origin)
-                     ON CONFLICT DO NOTHING',
-                    [
-                        'session' => $check->getSessionId(),
-                        'slotIndex' => $check->getSlotIndex(),
-                        'locationId' => $check->getLocationId(),
-                        'locationName' => $check->getLocationName(),
-                        'setAsideBy' => $check->getSetAsideBy(),
-                        'createdAt' => $check->getCreatedAt(),
-                        'origin' => $check->getOrigin(),
-                    ],
-                    ['createdAt' => Types::DATETIMETZ_IMMUTABLE],
-                );
+                self::insert($connection, $check);
             }
         });
+    }
+
+    private static function insert(Connection $connection, SetAsideCheck $check): void
+    {
+        $connection->executeStatement(
+            'INSERT INTO session_set_aside_check (session_id, slot_index, location_id, location_name, set_aside_by, created_at, origin)
+             VALUES (:session, :slotIndex, :locationId, :locationName, :setAsideBy, :createdAt, :origin)
+             ON CONFLICT DO NOTHING',
+            [
+                'session' => $check->getSessionId(),
+                'slotIndex' => $check->getSlotIndex(),
+                'locationId' => $check->getLocationId(),
+                'locationName' => $check->getLocationName(),
+                'setAsideBy' => $check->getSetAsideBy(),
+                'createdAt' => $check->getCreatedAt(),
+                'origin' => $check->getOrigin(),
+            ],
+            ['createdAt' => Types::DATETIMETZ_IMMUTABLE],
+        );
     }
 }
