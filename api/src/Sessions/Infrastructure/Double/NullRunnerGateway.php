@@ -141,7 +141,7 @@ final class NullRunnerGateway implements RunnerGatewayInterface
         return ['valid' => $valid, 'slots' => $proposed];
     }
 
-    public function fetchApworldPreflights(): array
+    public function fetchApworldPreflights(bool $forPage = false): array
     {
         return self::$apworldPreflights;
     }
@@ -156,7 +156,7 @@ final class NullRunnerGateway implements RunnerGatewayInterface
         return self::$officialDeclaredFiles;
     }
 
-    public function fetchRuntime(): ?array
+    public function fetchRuntime(bool $forPage = false): ?array
     {
         return self::$runtime;
     }

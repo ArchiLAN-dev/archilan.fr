@@ -195,6 +195,50 @@ final class SyncDiscordRoleMessageHandlerTest extends TestCase
         self::assertSame('Discord Bot API failed to remove Discord role: expected 204, got 403.', $user->getDiscordSyncError());
     }
 
+    public function testARefusalOnOneRoleStillSyncsTheOther(): void
+    {
+        // Story 33.35 review: the admin role above the bot's used to stop the member role for good.
+        $client = $this->createMock(DiscordBotClientInterface::class);
+        $client->expects(self::once())->method('removeRole')
+            ->with(self::GUILD_ID, self::DISCORD_USER_ID, self::ROLE_ADMIN)
+            ->willThrowException(new DiscordRequestRefusedException(403, 'remove Discord role'));
+        $client->expects(self::once())->method('assignRole')->with(self::GUILD_ID, self::DISCORD_USER_ID, self::ROLE_MEMBER);
+        $user = $this->makeLinkedUser([]);
+
+        $handler = $this->makeHandler($client, $user, hasActiveMembership: true);
+        ($handler)(new SyncDiscordRoleMessage(self::USER_ID, self::DISCORD_USER_ID, []));
+
+        self::assertStringContainsString('got 403', (string) $user->getDiscordSyncError());
+    }
+
+    public function testARefusalOnUnlinkStillRemovesTheOtherRole(): void
+    {
+        $removed = [];
+        $client = self::createStub(DiscordBotClientInterface::class);
+        $client->method('removeRole')->willReturnCallback(static function (string $guild, string $member, string $role) use (&$removed): void {
+            $removed[] = $role;
+            if (self::ROLE_ADMIN === $role) {
+                throw new DiscordRequestRefusedException(403, 'remove Discord role');
+            }
+        });
+
+        $handler = $this->makeHandler($client);
+        ($handler)(new SyncDiscordRoleMessage(self::USER_ID, self::DISCORD_USER_ID, [], removeAll: true));
+
+        self::assertSame([self::ROLE_ADMIN, self::ROLE_MEMBER], $removed);
+    }
+
+    public function testDigitRoleIdsReachTheClientAsStrings(): void
+    {
+        // Discord role ids are digit strings, which PHP turns into int array keys.
+        $client = $this->createMock(DiscordBotClientInterface::class);
+        $client->expects(self::once())->method('assignRole')->with(self::GUILD_ID, self::DISCORD_USER_ID, '1234567890123456789');
+        $client->expects(self::once())->method('removeRole')->with(self::GUILD_ID, self::DISCORD_USER_ID, '987654321098765432');
+
+        $handler = $this->makeHandler($client, $this->makeLinkedUser([]), true, '987654321098765432', '1234567890123456789');
+        ($handler)(new SyncDiscordRoleMessage(self::USER_ID, self::DISCORD_USER_ID, []));
+    }
+
     public function testAnyOtherFailureIsRecordedAndRethrownForTheRetries(): void
     {
         $client = self::createStub(DiscordBotClientInterface::class);

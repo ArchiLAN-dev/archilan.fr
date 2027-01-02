@@ -46,6 +46,40 @@ final class ChunkedRequestBodyHttpClientTest extends TestCase
         self::assertSame(['plain', 'field=value'], $received);
     }
 
+    public function testAStringableChunkIsSentAndAnyOtherValueStopsTheRequest(): void
+    {
+        $stringable = new class implements \Stringable {
+            public function __toString(): string
+            {
+                return 'world';
+            }
+        };
+        self::assertSame('hello world', implode('', $this->send(self::stream(['hello ', $stringable]))));
+
+        // Story 33.35 review: it used to be dropped, and the upload went out truncated.
+        $messages = [];
+        try {
+            $this->send(self::stream(['hello', 42]));
+        } catch (\Throwable $e) {
+            for ($cause = $e; null !== $cause; $cause = $cause->getPrevious()) {
+                $messages[] = $cause->getMessage();
+            }
+        }
+        self::assertStringContainsString('must be a string, int given', implode(' | ', $messages));
+    }
+
+    /**
+     * An array body is form fields to Symfony: a streamed one is a generator.
+     *
+     * @param list<mixed> $chunks
+     *
+     * @return \Generator<int, mixed>
+     */
+    private static function stream(array $chunks): \Generator
+    {
+        yield from $chunks;
+    }
+
     /**
      * @param iterable<mixed> $body
      *

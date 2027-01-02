@@ -118,3 +118,19 @@ de la campagne, ou purement cosmétiques ; aucun n'empêche un pack de se charge
   suivi qui le nettoie (la page du slot, elle, croise avec les listes en direct).
 - **500 au lieu de 422** : un octet NUL au milieu du nom (refusé par Postgres), ou un numéro de slot au-delà de
   2^31-1 envoyé par un admin.
+
+## Deferred from: code review of 33-35-robustesse-des-appels-sortants.md (2027-01-02)
+
+- **Plafond de téléchargement de 80 Mo** : l'OOM constaté venait d'un apworld d'environ 40 Mo ; entre ~45 et 80 Mo, le
+  contenu, le corps multipart et les tampons curl peuvent encore dépasser un worker de 128 Mo. `on_progress` compte
+  les octets reçus, pas la taille décompressée d'une réponse gzip. À revoir si un OOM réapparaît.
+- **Sentinelle « monde » sans slot** : l'AC 5 voulait passer en warning un échec attribué à un monde ; seul un slot
+  connu de la session (33.36) fait baisser le niveau.
+
+## Deferred from: code review of 9-61-yaml-joueur-envoye-tel-quel.md (2027-01-02)
+
+- **`game:` pondéré refusé** : `game: {A Link to the Past: 1, Factorio: 1}` est valide pour Archipelago, mais
+  `RunnerGateway::resolveGame` n'accepte qu'une chaîne et la configuration échoue (« no resolvable game »). Antérieur
+  à la 9.61.
+- **Accolades dans un nom de slot** : Archipelago remplace `{player}`, `{number}`... même entre guillemets ; un nom de
+  slot qui en contient ne correspondrait plus au slot du site. Vérifier si la saisie des noms les interdit.

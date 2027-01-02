@@ -52,52 +52,45 @@ final readonly class SyncDiscordRoleMessageHandler
         }
 
         try {
-            if ($message->removeAll) {
-                foreach ([$this->roleIdAdmin, $this->roleIdMember] as $roleId) {
-                    if ('' !== $roleId) {
-                        $this->discordBotClient->removeRole($this->guildId, $message->discordUserId, $roleId);
-                    }
+            // Each role on its own (story 33.35 review): a refusal on one must not leave the other out of sync.
+            $refusals = [];
+            foreach ($this->wantedRoles($message, $user) as [$roleId, $shouldHave]) {
+                try {
+                    $this->syncRole($message->discordUserId, $roleId, $shouldHave);
+                } catch (DiscordRequestRefusedException $e) {
+                    $refusals[] = [$roleId, $e];
                 }
-            } else {
-                $roles = $user->getRoles();
-
-                $this->syncRole(
-                    $message->discordUserId,
-                    $this->roleIdAdmin,
-                    \in_array('ROLE_ADMIN', $roles, true),
-                );
-
-                // The live membership decides: ROLE_MEMBER outlives it, and the sync that follows an expiry
-                // would then keep the Discord role forever (story 50.3).
-                $this->syncRole(
-                    $message->discordUserId,
-                    $this->roleIdMember,
-                    $this->membershipQuery->hasActiveMembership($message->userId),
-                );
             }
 
-            $this->logger->info('discord_bot.role_synced', [
-                'userId' => $message->userId,
-                'discordUserId' => $message->discordUserId,
-                'removeAll' => $message->removeAll,
-            ]);
+            if ([] === $refusals) {
+                $this->logger->info('discord_bot.role_synced', [
+                    'userId' => $message->userId,
+                    'discordUserId' => $message->discordUserId,
+                    'removeAll' => $message->removeAll,
+                ]);
 
-            if ($user instanceof User && $user->getDiscordId() === $message->discordUserId) {
-                $user->markDiscordSyncSuccess($this->clock->now());
-                $this->userRepository->save($user);
+                if ($user instanceof User && $user->getDiscordId() === $message->discordUserId) {
+                    $user->markDiscordSyncSuccess($this->clock->now());
+                    $this->userRepository->save($user);
+                }
+
+                return;
             }
-        } catch (DiscordRequestRefusedException $e) {
+
             // Story 33.35: a refusal for good (the role above the bot's, a server owner, a member gone) - recorded
             // on the account like any failure, but not retried: three more attempts would be refused the same way.
-            $this->logger->warning('discord_bot.role_sync_refused', [
-                'userId' => $message->userId,
-                'discordUserId' => $message->discordUserId,
-                'statusCode' => $e->statusCode,
-                'error' => $e->getMessage(),
-            ]);
+            foreach ($refusals as [$roleId, $refusal]) {
+                $this->logger->warning('discord_bot.role_sync_refused', [
+                    'userId' => $message->userId,
+                    'discordUserId' => $message->discordUserId,
+                    'roleId' => $roleId,
+                    'statusCode' => $refusal->statusCode,
+                    'error' => $refusal->getMessage(),
+                ]);
+            }
 
             if ($user instanceof User && $user->getDiscordId() === $message->discordUserId) {
-                $user->markDiscordSyncFailure($e->getMessage(), $this->clock->now());
+                $user->markDiscordSyncFailure($refusals[0][1]->getMessage(), $this->clock->now());
                 $this->userRepository->save($user);
             }
         } catch (\Throwable $e) {
@@ -114,6 +107,26 @@ final readonly class SyncDiscordRoleMessageHandler
 
             throw $e;
         }
+    }
+
+    /**
+     * The configured roles and whether the member should hold each: none after an unlink, the live rights otherwise.
+     * A list of pairs, not a map: Discord role ids are digit strings PHP would turn into int keys.
+     *
+     * @return list<array{string, bool}>
+     */
+    private function wantedRoles(SyncDiscordRoleMessage $message, ?User $user): array
+    {
+        $wanted = $message->removeAll
+            ? [[$this->roleIdAdmin, false], [$this->roleIdMember, false]]
+            : [
+                [$this->roleIdAdmin, $user instanceof User && \in_array('ROLE_ADMIN', $user->getRoles(), true)],
+                // The live membership decides: ROLE_MEMBER outlives it, and the sync that follows an expiry
+                // would then keep the Discord role forever (story 50.3).
+                [$this->roleIdMember, $this->membershipQuery->hasActiveMembership($message->userId)],
+            ];
+
+        return array_values(array_filter($wanted, static fn (array $role): bool => '' !== $role[0]));
     }
 
     private function syncRole(string $discordUserId, string $roleId, bool $shouldHave): void

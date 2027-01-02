@@ -287,11 +287,11 @@ final readonly class RunnerGateway implements RunnerGatewayInterface
             : ['error' => 'template_failed'];
     }
 
-    public function fetchApworldPreflights(): array
+    public function fetchApworldPreflights(bool $forPage = false): array
     {
         try {
             $verdicts = [];
-            foreach ($this->readClient->apworlds()->list() as $entry) {
+            foreach (($forPage ? $this->readClient : $this->client)->apworlds()->list() as $entry) {
                 // Apworlds uploaded before the preflight existed have no verdict: surface
                 // them with an empty status so the backfill can find them (never blocking).
                 $verdicts[$entry->hash] = null !== $entry->preflight
@@ -348,10 +348,10 @@ final readonly class RunnerGateway implements RunnerGatewayInterface
         ];
     }
 
-    public function fetchRuntime(): ?array
+    public function fetchRuntime(bool $forPage = false): ?array
     {
         try {
-            $runtime = $this->readClient->runtime()->get();
+            $runtime = ($forPage ? $this->readClient : $this->client)->runtime()->get();
 
             return ['apImage' => $runtime->apImage, 'apImageId' => $runtime->apImageId];
         } catch (\Throwable $e) {
@@ -602,11 +602,19 @@ final readonly class RunnerGateway implements RunnerGatewayInterface
             throw new \RuntimeException(sprintf('Player YAML for slot "%s" has no resolvable game.', $slotName));
         }
 
-        $nameLine = "name: '".str_replace("'", "''", $slotName)."'";
+        // Archipelago reads every document of a file as one more player: a slot is one player (story 9.61 review).
+        if (self::documentCount($rawYaml) > 1) {
+            throw new \RuntimeException(sprintf('Player YAML for slot "%s" holds several documents; a slot is one player.', $slotName));
+        }
 
+        $nameLine = "name: '".str_replace("'", "''", $slotName)."'";
+        $eol = str_contains($rawYaml, "\r\n") ? "\r\n" : "\n";
+
+        // The top-level key however it is written (`name:`, `name :`, `'name':`, `"name":`), with the indented lines of
+        // a value that spans several (`name: |`, a weighted mapping): a second key would let PyYAML keep the player's.
         $count = 0;
         $named = preg_replace_callback(
-            '/^name:[^\r\n]*/m',
+            '/^(?:name|\'name\'|"name")[ \t]*:[^\r\n]*(?:\r?\n[ \t]+[^\r\n]*)*/m',
             static fn (): string => $nameLine,
             $rawYaml,
             1,
@@ -616,12 +624,35 @@ final readonly class RunnerGateway implements RunnerGatewayInterface
             return $named;
         }
 
-        // No top-level `name:` line: add one, after a leading document marker if there is one.
-        if (1 === preg_match('/\A---[^\r\n]*\r?\n/', $rawYaml, $marker)) {
-            return $marker[0].$nameLine."\n".substr($rawYaml, strlen($marker[0]));
+        // No top-level `name:` line: add one, after the document marker if there is one (comments and directives may
+        // come before it; a line put above them would start a document of its own).
+        if (1 === preg_match('/\A(?:[ \t]*(?:[#%][^\r\n]*)?\r?\n)*---[^\r\n]*\r?\n/', $rawYaml, $marker)) {
+            return $marker[0].$nameLine.$eol.substr($rawYaml, strlen($marker[0]));
         }
 
-        return $nameLine."\n".$rawYaml;
+        return $nameLine.$eol.$rawYaml;
+    }
+
+    /** The documents of a YAML stream holding anything but comments: `---` starts one, `...` ends one. */
+    private static function documentCount(string $rawYaml): int
+    {
+        $documents = 0;
+        $hasContent = false;
+        foreach (preg_split('/\r?\n/', $rawYaml) ?: [] as $line) {
+            if (1 === preg_match('/^(?:---|\.\.\.)(?:[ \t]|$)/', $line)) {
+                if ($hasContent) {
+                    ++$documents;
+                }
+                // Content may follow the marker on its line (`--- !tag`, `--- {a: 1}`).
+                $hasContent = str_starts_with($line, '---') && 1 === preg_match('/^---[ \t]+[^ \t#]/', $line);
+                continue;
+            }
+            if (!$hasContent && 1 === preg_match('/^[ \t]*[^ \t#%]/', $line)) {
+                $hasContent = true;
+            }
+        }
+
+        return $documents + ($hasContent ? 1 : 0);
     }
 
     /**
